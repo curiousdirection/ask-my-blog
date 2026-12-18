@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ask_my_blog.articles import load_articles, parse_article
+from ask_my_blog.articles import load_articles, parse_article, summary_markdown
 
 ARTICLE = """---
 title: Why I changed careers
@@ -92,6 +92,16 @@ def test_load_articles_sorts_by_date(tmp_path):
 def test_load_articles_rejects_empty_dir(tmp_path):
     with pytest.raises(ValueError, match="no Markdown files"):
         load_articles(tmp_path)
+
+
+def test_summary_markdown_lists_articles():
+    articles = [parse_article(ARTICLE), parse_article(STUB.replace("Gatsby vs Hugo", "A | B"))]
+    summary = summary_markdown(articles, "abc123")
+    assert "2 articles" in summary
+    assert "commit `abc123`" in summary
+    assert "| 2016-08-10 | [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) |" in summary
+    assert "A \\| B" in summary
+    assert summary.rstrip().endswith("| yes |")
 
 
 BLOG_CONTENT = os.environ.get("BLOG_CONTENT_DIR")

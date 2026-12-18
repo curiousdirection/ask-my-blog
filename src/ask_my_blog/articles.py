@@ -87,17 +87,39 @@ def _git_commit(path: Path) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def summary_markdown(articles: list[Article], source_commit: str | None) -> str:
+    words = sum(len(a.body.split()) for a in articles)
+    lines = [
+        "## Articles",
+        "",
+        f"{len(articles)} articles, {words} words, from learnitmyway commit `{source_commit or 'unknown'}`.",
+        "",
+        "| Date | Title | Words | External |",
+        "| --- | --- | --: | --- |",
+    ]
+    for a in articles:
+        title = a.title.replace("|", "\\|")
+        external = "yes" if a.external_url else ""
+        lines.append(f"| {a.date} | [{title}]({a.url}) | {len(a.body.split())} | {external} |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load blog articles into a JSON file.")
     parser.add_argument("content_dir", type=Path, help="path to content/post in a learnitmyway checkout")
     parser.add_argument("--out", type=Path, default=Path("articles.json"))
+    parser.add_argument("--summary", type=Path, help="append a Markdown summary to this file")
     args = parser.parse_args()
 
     articles = load_articles(args.content_dir)
+    source_commit = _git_commit(args.content_dir)
     snapshot = {
-        "source_commit": _git_commit(args.content_dir),
+        "source_commit": source_commit,
         "articles": [asdict(a) for a in articles],
     }
     args.out.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.summary:
+        with args.summary.open("a", encoding="utf-8") as summary:
+            summary.write(summary_markdown(articles, source_commit))
     words = sum(len(a.body.split()) for a in articles)
     print(f"Wrote {len(articles)} articles ({words} words) to {args.out}")
