@@ -14,14 +14,14 @@ uv run load-articles ../learnitmyway/content/post
 
 ## Ask a question
 
-Version 1 sends all articles and the question to Claude in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
+Version 1 sends all articles and the question to Claude Haiku 5.5 in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `claude-opus-5-5`), `--effort` (default `medium`). If the model refuses a question, the API tries it again on a fallback model.
+Options: `--articles` (default `articles.json`), `--model` (default `claude-haiku-5-5`), `--effort` (default `medium`). With `claude-opus-5-5` or `claude-sonnet-5-5`, a refused question is tried again on a fallback model. Haiku 5.5 has no fallback.
 
 ## Run the starter questions
 

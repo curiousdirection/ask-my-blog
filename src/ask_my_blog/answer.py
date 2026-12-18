@@ -10,14 +10,19 @@ import anthropic
 
 from ask_my_blog.articles import Article
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"
 DEFAULT_EFFORT = "medium"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# Models with a server-side fallback when they refuse. Haiku 5.5 has none.
+FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5"}
 
 # US dollars per million tokens: input, output, cache write (5-minute), cache read.
-# Source: Anthropic pricing, December 2026. Fallback models are listed so a
-# fallback answer still gets a cost.
+# Source: Anthropic pricing, December 2026. Haiku 5.5 prices are for prompts of
+# 100K tokens or fewer. Fallback models are listed so a fallback answer still gets a cost.
 PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
+    "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.10),
+    "claude-sonnet-5": (2.00, 10.00, 2.50, 0.20),
     "claude-opus-5-5": (4.00, 20.00, 5.00, 0.20),
     "claude-opus-5": (5.00, 25.00, 6.25, 0.50),
     "claude-opus-4-8": (5.00, 25.00, 6.25, 0.50),
@@ -109,12 +114,12 @@ def ask(
     model: str = DEFAULT_MODEL,
     effort: str = DEFAULT_EFFORT,
 ) -> Answer:
+    fallback = {"betas": [FALLBACK_BETA], "fallbacks": "default"} if model in FALLBACK_MODELS else {}
     start = time.perf_counter()
     response = client.beta.messages.create(
         model=model,
         max_tokens=16000,
-        betas=[FALLBACK_BETA],
-        fallbacks="default",
+        **fallback,
         # The articles do not change between questions, so cache them.
         system=[{"type": "text", "text": build_system(articles), "cache_control": {"type": "ephemeral"}}],
         output_config={

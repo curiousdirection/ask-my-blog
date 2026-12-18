@@ -39,7 +39,7 @@ ARTICLES = [CAREERS, GATSBY]
 class FakeClient:
     """Stands in for anthropic.Anthropic and records each request."""
 
-    def __init__(self, data=None, stop_reason="end_turn", model="claude-opus-5-5"):
+    def __init__(self, data=None, stop_reason="end_turn", model="claude-haiku-5-5"):
         self.requests = []
         self.data = data or {"answer": " Because of my thesis. ", "sources": [CAREERS.url, CAREERS.url]}
         self.stop_reason = stop_reason
@@ -81,8 +81,8 @@ def test_ask_sends_cached_articles_and_question():
     client = FakeClient()
     ask(client, ARTICLES, "Why did you change careers?", effort="low")
     request = client.requests[0]
-    assert request["model"] == "claude-opus-5-5"
-    assert request["fallbacks"] == "default"
+    assert request["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in request
     assert request["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert request["output_config"]["effort"] == "low"
     assert request["output_config"]["format"]["type"] == "json_schema"
@@ -94,7 +94,14 @@ def test_ask_maps_sources_to_articles_once():
     assert answer.text == "Because of my thesis."
     assert answer.sources == [CAREERS]
     assert answer.usage == Usage(input_tokens=20, output_tokens=100, cache_write_tokens=0, cache_read_tokens=25_000)
-    assert answer.cost_usd == pytest.approx((20 * 4 + 100 * 20 + 25_000 * 0.20) / 1_000_000)
+    assert answer.cost_usd == pytest.approx((20 * 0.10 + 100 * 0.50 + 25_000 * 0.01) / 1_000_000)
+
+
+def test_ask_asks_for_fallback_on_opus():
+    client = FakeClient(model="claude-opus-5-5")
+    ask(client, ARTICLES, "Why?", model="claude-opus-5-5")
+    assert client.requests[0]["fallbacks"] == "default"
+    assert client.requests[0]["betas"] == ["server-side-fallback-2026-07-01"]
 
 
 def test_ask_raises_on_refusal():
@@ -114,7 +121,7 @@ def test_cost_is_unknown_for_unknown_model():
 def test_format_answer_shows_links_dates_and_cost():
     text = format_answer(ask(FakeClient(), ARTICLES, "Why?"))
     assert "- [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) (2016-08-10)" in text
-    assert "cost $0.0071" in text
+    assert "cost $0.0003" in text
 
 
 def test_format_answer_says_when_there_are_no_sources():
@@ -134,9 +141,9 @@ def test_run_and_report():
         {"id": 1, "question": "Why?", "expected_sources": [CAREERS.url], "good_answer": "The thesis", "tests": "x"},
         {"id": 2, "question": "RAG?", "expected_sources": [], "good_answer": "Not covered", "tests": "y"},
     ]
-    rows = run(FakeClient(), ARTICLES, questions, "claude-opus-5-5", "medium", progress=lambda _: None)
+    rows = run(FakeClient(), ARTICLES, questions, "claude-haiku-5-5", "medium", progress=lambda _: None)
     assert [r["sources_match"] for r in rows] == [True, False]
-    report = report_markdown(rows, "claude-opus-5-5", "medium")
+    report = report_markdown(rows, "claude-haiku-5-5", "medium")
     assert "| 1 | Why? | yes |" in report
     assert "Sources match: 1/2." in report
     assert "A good answer: Not covered" in report
