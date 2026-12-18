@@ -26,7 +26,7 @@ The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one 
    export AWS_PROFILE=<name> AWS_DEFAULT_REGION=eu-central-1
    ```
 
-   Without `AWS_PROFILE`, the code uses your default AWS credentials.
+   Without `AWS_PROFILE`, the code uses your default AWS credentials. Credentials from `aws login` need `botocore[crt]`, which `uv sync` installs as a development dependency.
 
 ```bash
 uv run ask "Is n8n worth trying?"
