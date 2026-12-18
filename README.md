@@ -12,6 +12,27 @@ uv sync
 uv run load-articles ../learnitmyway/content/post
 ```
 
+## Ask a question
+
+Version 1 sends all articles and the question to Claude in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+uv run ask "Is n8n worth trying?"
+```
+
+Options: `--articles` (default `articles.json`), `--model` (default `claude-opus-5-5`), `--effort` (default `medium`). If the model refuses a question, the API tries it again on a fallback model.
+
+## Run the starter questions
+
+`evals/starter_questions.json` holds 10 questions, each with the articles that should answer it.
+
+```bash
+uv run run-questions
+```
+
+This writes `results/one-prompt-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question.
+
 ## Test
 
 ```bash
