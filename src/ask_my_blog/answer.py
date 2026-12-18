@@ -153,20 +153,36 @@ def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
 CLI_ERRORS = (AnswerError, ModelAPIError, UserError)
 
 
+def provider_error(error: Exception) -> tuple[str | None, str | None]:
+    """The error code and message that the model provider sent, if any."""
+    body = getattr(error, "body", None)
+    if isinstance(body, dict) and isinstance(body.get("Error"), dict):
+        return body["Error"].get("Code"), body["Error"].get("Message")
+    return getattr(error, "provider_error_code", None), None
+
+
 def explain(error: Exception, model: str) -> str:
-    """A short message that says what went wrong and what to check."""
+    """A short message that says what went wrong and what to check, with the provider's own words."""
     on_aws = model.startswith("bedrock:")
+    code, message = provider_error(error)
+    said = f" The provider said: {code}: {message}" if code or message else ""
+    if on_aws and code == "AccessDeniedException":
+        return (
+            "AWS accepted your sign-in but denied access to the model. Check that this AWS identity "
+            "may call Bedrock (bedrock:InvokeModel), and that the account has access to the model "
+            f"in the Bedrock console.{said}"
+        )
     if isinstance(error, ModelAuthenticationError):
         if on_aws:
             return (
                 "AWS did not accept your credentials. Sign in with `aws login --profile <name>`, "
                 "then run `export AWS_PROFILE=<name>`. Old keys in AWS_ACCESS_KEY_ID or in the "
-                "default profile also cause this. `aws sts get-caller-identity` shows who you are."
+                f"default profile also cause this. `aws sts get-caller-identity` shows who you are.{said}"
             )
-        return "The model provider did not accept your credentials. Check the API key."
+        return f"The model provider did not accept your credentials. Check the API key.{said}"
     if isinstance(error, ModelNotFoundError):
         hint = " Check in the Bedrock console that your account can use it in this region." if on_aws else ""
-        return f"Model {model} was not found.{hint}"
+        return f"Model {model} was not found.{hint}{said}"
     return str(error)
 
 

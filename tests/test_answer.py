@@ -149,9 +149,27 @@ def test_format_answer_says_when_there_are_no_sources():
     assert "Sources: none" in format_answer(ask(agent, ARTICLES, "Vector databases?"))
 
 
-def test_explain_auth_error_on_bedrock_names_aws_profile():
-    error = ModelAuthenticationError("m", "The security token included in the request is invalid.")
-    assert "AWS_PROFILE" in explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
+def aws_error(cls, code, message):
+    return cls("m", message, body={"Error": {"Code": code, "Message": message}})
+
+
+def test_explain_invalid_token_on_bedrock_names_aws_profile():
+    error = aws_error(ModelAuthenticationError, "UnrecognizedClientException", "The security token is invalid.")
+    text = explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
+    assert "AWS_PROFILE" in text
+    assert "UnrecognizedClientException: The security token is invalid." in text
+
+
+def test_explain_access_denied_on_bedrock_names_model_access():
+    error = aws_error(ModelAuthenticationError, "AccessDeniedException", "Model access is denied.")
+    text = explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
+    assert "denied access to the model" in text
+    assert "AWS_PROFILE" not in text
+    assert "AccessDeniedException: Model access is denied." in text
+
+
+def test_explain_auth_error_elsewhere_names_api_key():
+    error = ModelAuthenticationError("m", "Invalid key")
     assert "API key" in explain(error, "ollama:llama3.2")
 
 
