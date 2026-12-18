@@ -19,7 +19,14 @@ Version 1 sends all articles and the question to the model in one prompt. The ar
 The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is Claude Haiku 5.5 on Amazon Bedrock. Before the first run:
 
 1. In the Amazon Bedrock console, make sure your account can use the model.
-2. Sign in to AWS, for example with `aws login`, and set a region, for example `export AWS_DEFAULT_REGION=eu-central-1`.
+2. Sign in to AWS and choose the profile and region:
+
+   ```bash
+   aws login --profile <name>
+   export AWS_PROFILE=<name> AWS_DEFAULT_REGION=eu-central-1
+   ```
+
+   Without `AWS_PROFILE`, the code uses your default AWS credentials.
 
 ```bash
 uv run ask "Is n8n worth trying?"

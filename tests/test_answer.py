@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from pydantic_ai import ModelResponse, RequestUsage, TextPart, ToolCallPart
+from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError
 from pydantic_ai.models import infer_model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -16,6 +17,7 @@ from ask_my_blog.answer import (
     build_agent,
     build_system,
     cost_usd,
+    explain,
     format_answer,
 )
 from ask_my_blog.articles import Article, load_articles
@@ -145,6 +147,17 @@ def test_format_answer_shows_links_dates_and_cost():
 def test_format_answer_says_when_there_are_no_sources():
     agent = fake_agent({"answer": "The blog does not cover it.", "sources": []})
     assert "Sources: none" in format_answer(ask(agent, ARTICLES, "Vector databases?"))
+
+
+def test_explain_auth_error_on_bedrock_names_aws_profile():
+    error = ModelAuthenticationError("m", "The security token included in the request is invalid.")
+    assert "AWS_PROFILE" in explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
+    assert "API key" in explain(error, "ollama:llama3.2")
+
+
+def test_explain_missing_model_on_bedrock_names_the_console():
+    error = ModelNotFoundError("m", "Not found")
+    assert "Bedrock console" in explain(error, "bedrock:x")
 
 
 def test_sources_match():

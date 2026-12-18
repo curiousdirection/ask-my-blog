@@ -7,7 +7,16 @@ import statistics
 from dataclasses import asdict
 from pathlib import Path
 
-from ask_my_blog.answer import Answer, add_model_arguments, ask, build_agent, format_answer, load_snapshot
+from ask_my_blog.answer import (
+    CLI_ERRORS,
+    Answer,
+    add_model_arguments,
+    ask,
+    build_agent,
+    explain,
+    format_answer,
+    load_snapshot,
+)
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
 
@@ -86,7 +95,10 @@ def main() -> None:
 
     articles = load_snapshot(args.articles)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
-    rows = run(build_agent(articles, args.model, args.effort), articles, questions)
+    try:
+        rows = run(build_agent(articles, args.model, args.effort), articles, questions)
+    except CLI_ERRORS as error:
+        raise SystemExit(f"Error: {explain(error, args.model)}") from None
 
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     args.out_dir.mkdir(parents=True, exist_ok=True)

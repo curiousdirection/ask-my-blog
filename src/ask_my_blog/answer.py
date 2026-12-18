@@ -18,7 +18,13 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
 from pydantic import BaseModel, Field, create_model  # noqa: E402
 from pydantic_ai import Agent  # noqa: E402
-from pydantic_ai.exceptions import UnexpectedModelBehavior  # noqa: E402
+from pydantic_ai.exceptions import (  # noqa: E402
+    ModelAPIError,
+    ModelAuthenticationError,
+    ModelNotFoundError,
+    UnexpectedModelBehavior,
+    UserError,
+)
 from pydantic_ai.messages import ModelMessage, ModelResponse  # noqa: E402
 from pydantic_ai.settings import ModelSettings  # noqa: E402
 
@@ -143,6 +149,27 @@ def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
     )
 
 
+# Errors that the command-line tools show as one short message, not a traceback.
+CLI_ERRORS = (AnswerError, ModelAPIError, UserError)
+
+
+def explain(error: Exception, model: str) -> str:
+    """A short message that says what went wrong and what to check."""
+    on_aws = model.startswith("bedrock:")
+    if isinstance(error, ModelAuthenticationError):
+        if on_aws:
+            return (
+                "AWS did not accept your credentials. Sign in with `aws login --profile <name>`, "
+                "then run `export AWS_PROFILE=<name>`. Old keys in AWS_ACCESS_KEY_ID or in the "
+                "default profile also cause this. `aws sts get-caller-identity` shows who you are."
+            )
+        return "The model provider did not accept your credentials. Check the API key."
+    if isinstance(error, ModelNotFoundError):
+        hint = " Check in the Bedrock console that your account can use it in this region." if on_aws else ""
+        return f"Model {model} was not found.{hint}"
+    return str(error)
+
+
 def load_snapshot(path: Path) -> list[Article]:
     snapshot = json.loads(Path(path).read_text(encoding="utf-8"))
     return [Article(**a) for a in snapshot["articles"]]
@@ -180,4 +207,8 @@ def main() -> None:
 
     articles = load_snapshot(args.articles)
     agent = build_agent(articles, args.model, args.effort)
-    print(format_answer(ask(agent, articles, args.question)))
+    try:
+        answer = ask(agent, articles, args.question)
+    except CLI_ERRORS as error:
+        raise SystemExit(f"Error: {explain(error, args.model)}") from None
+    print(format_answer(answer))
