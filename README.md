@@ -14,14 +14,18 @@ uv run load-articles ../learnitmyway/content/post
 
 ## Ask a question
 
-Version 1 sends all articles and the question to Claude Haiku 5.5 in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
+Version 1 sends all articles and the question to the model in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
+
+The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is Claude Haiku 5.5 on Amazon Bedrock. Before the first run:
+
+1. In the Amazon Bedrock console, make sure your account can use the model.
+2. Sign in to AWS, for example with `aws login`, and set a region, for example `export AWS_DEFAULT_REGION=eu-central-1`.
 
 ```bash
-ant auth login   # or set ANTHROPIC_API_KEY
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `claude-haiku-5-5`), `--effort` (default `medium`). With `claude-opus-5-5` or `claude-sonnet-5-5`, a refused question is tried again on a fallback model. Haiku 5.5 has no fallback.
+Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. Only the Bedrock extra is installed; another provider needs its extra, for example `pydantic-ai-slim[ollama]`.
 
 ## Run the starter questions
 

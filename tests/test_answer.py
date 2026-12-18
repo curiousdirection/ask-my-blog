@@ -1,15 +1,19 @@
 import json
 import os
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
+
+from pydantic_ai import ModelResponse, RequestUsage, TextPart, ToolCallPart
+from pydantic_ai.models import infer_model
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ask_my_blog.answer import (
     AnswerError,
     Usage,
-    answer_schema,
+    answer_type,
     ask,
+    build_agent,
     build_system,
     cost_usd,
     format_answer,
@@ -34,35 +38,28 @@ GATSBY = Article(
     body="This article has been moved to Medium.\n",
 )
 ARTICLES = [CAREERS, GATSBY]
+USAGE = RequestUsage(input_tokens=20, output_tokens=100, cache_read_tokens=25_000)
 
 
-class FakeClient:
-    """Stands in for anthropic.Anthropic and records each request."""
+def fake_agent(*answers, seen=None):
+    """An agent whose model returns each answer in turn, as a call to the output tool."""
+    queue = list(answers)
 
-    def __init__(self, data=None, stop_reason="end_turn", model="claude-haiku-5-5"):
-        self.requests = []
-        self.data = data or {"answer": " Because of my thesis. ", "sources": [CAREERS.url, CAREERS.url]}
-        self.stop_reason = stop_reason
-        self.model = model
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
-
-    def _create(self, **request):
-        self.requests.append(request)
-        return SimpleNamespace(
-            model=self.model,
-            stop_reason=self.stop_reason,
-            stop_details=None,
-            content=[
-                SimpleNamespace(type="thinking", thinking=""),
-                SimpleNamespace(type="text", text=json.dumps(self.data)),
-            ],
-            usage=SimpleNamespace(
-                input_tokens=20,
-                output_tokens=100,
-                cache_creation_input_tokens=None,
-                cache_read_input_tokens=25_000,
-            ),
+    def respond(messages, info: AgentInfo):
+        if seen is not None:
+            seen.append((messages, info))
+        return ModelResponse(
+            parts=[ToolCallPart(info.output_tools[0].name, queue.pop(0))],
+            usage=USAGE,
         )
+
+    agent = build_agent(ARTICLES)
+    agent.model = FunctionModel(respond)
+    return agent
+
+
+def careers_agent(**kwargs):
+    return fake_agent({"answer": " Because of my thesis. ", "sources": [CAREERS.url, CAREERS.url]}, **kwargs)
 
 
 def test_build_system_has_every_article_with_url_and_date():
@@ -72,65 +69,86 @@ def test_build_system_has_every_article_with_url_and_date():
     assert 'moved_to="https://medium.freecodecamp.org/gatsby-vs-hugo"' in system
 
 
-def test_answer_schema_only_allows_known_urls():
-    items = answer_schema(ARTICLES)["properties"]["sources"]["items"]
+def test_answer_type_only_allows_known_urls():
+    items = answer_type(ARTICLES).model_json_schema()["properties"]["sources"]["items"]
     assert items["enum"] == [CAREERS.url, GATSBY.url]
 
 
-def test_ask_sends_cached_articles_and_question():
-    client = FakeClient()
-    ask(client, ARTICLES, "Why did you change careers?", effort="low")
-    request = client.requests[0]
-    assert request["model"] == "claude-haiku-5-5"
-    assert "fallbacks" not in request
-    assert request["system"][0]["cache_control"] == {"type": "ephemeral"}
-    assert request["output_config"]["effort"] == "low"
-    assert request["output_config"]["format"]["type"] == "json_schema"
-    assert request["messages"] == [{"role": "user", "content": "Why did you change careers?"}]
+def test_build_agent_uses_bedrock_and_caches_articles(monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-central-1")
+    agent = build_agent(ARTICLES, effort="low")
+    model = infer_model(agent.model)
+    assert model.model_name == "global.anthropic.claude-haiku-5-5"
+    assert model.system == "bedrock"
+    assert agent.model_settings["cache"] == {"messages": False}
+    assert agent.model_settings["thinking"] == "low"
+
+
+def test_build_agent_leaves_effort_to_the_model_by_default():
+    assert "thinking" not in build_agent(ARTICLES).model_settings
+
+
+def test_ask_sends_articles_as_instructions_and_the_question():
+    seen = []
+    ask(careers_agent(seen=seen), ARTICLES, "Why did you change careers?")
+    messages, _ = seen[0]
+    assert "I liked the algorithm in my thesis." in messages[0].instructions
+    assert messages[0].parts[-1].content == "Why did you change careers?"
 
 
 def test_ask_maps_sources_to_articles_once():
-    answer = ask(FakeClient(), ARTICLES, "Why?")
+    answer = ask(careers_agent(), ARTICLES, "Why?")
     assert answer.text == "Because of my thesis."
     assert answer.sources == [CAREERS]
     assert answer.usage == Usage(input_tokens=20, output_tokens=100, cache_write_tokens=0, cache_read_tokens=25_000)
-    assert answer.cost_usd == pytest.approx((20 * 0.10 + 100 * 0.50 + 25_000 * 0.01) / 1_000_000)
 
 
-def test_ask_asks_for_fallback_on_opus():
-    client = FakeClient(model="claude-opus-5-5")
-    ask(client, ARTICLES, "Why?", model="claude-opus-5-5")
-    assert client.requests[0]["fallbacks"] == "default"
-    assert client.requests[0]["betas"] == ["server-side-fallback-2026-07-01"]
+def test_ask_retries_when_the_model_cites_an_unknown_url():
+    agent = fake_agent(
+        {"answer": "Made up.", "sources": ["https://example.com/"]},
+        {"answer": "Fixed.", "sources": [GATSBY.url]},
+    )
+    answer = ask(agent, ARTICLES, "Gatsby?")
+    assert answer.sources == [GATSBY]
 
 
-def test_ask_raises_on_refusal():
-    with pytest.raises(AnswerError, match="refused"):
-        ask(FakeClient(stop_reason="refusal"), ARTICLES, "Why?")
+def test_ask_raises_when_the_model_never_gives_a_valid_answer():
+    bad = {"answer": "Made up.", "sources": ["https://example.com/"]}
+    with pytest.raises(AnswerError, match="no usable answer"):
+        ask(fake_agent(*[bad] * 5), ARTICLES, "Gatsby?")
 
 
-def test_ask_raises_on_cut_off_answer():
-    with pytest.raises(AnswerError, match="max_tokens"):
-        ask(FakeClient(stop_reason="max_tokens"), ARTICLES, "Why?")
+def test_cost_adds_up_known_models():
+    def response(model_name):
+        return ModelResponse(
+            parts=[TextPart("x")],
+            usage=RequestUsage(input_tokens=10_000, output_tokens=1_000),
+            model_name=model_name,
+            provider_name="anthropic",
+        )
+
+    one = cost_usd([response("claude-haiku-5-5")])
+    assert one == pytest.approx((10_000 * 0.10 + 1_000 * 0.50) / 1_000_000)
+    assert cost_usd([response("claude-haiku-5-5")] * 2) == pytest.approx(2 * one)
 
 
 def test_cost_is_unknown_for_unknown_model():
-    assert cost_usd("some-other-model", Usage(1, 1, 1, 1)) is None
+    assert cost_usd(careers_agent().run_sync("Why?").all_messages()) is None
 
 
 def test_format_answer_shows_links_dates_and_cost():
-    text = format_answer(ask(FakeClient(), ARTICLES, "Why?"))
+    text = format_answer(ask(careers_agent(), ARTICLES, "Why?"))
     assert "- [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) (2016-08-10)" in text
-    assert "cost $0.0003" in text
+    assert "cost unknown" in text
 
 
 def test_format_answer_says_when_there_are_no_sources():
-    client = FakeClient(data={"answer": "The blog does not cover it.", "sources": []})
-    assert "Sources: none" in format_answer(ask(client, ARTICLES, "Vector databases?"))
+    agent = fake_agent({"answer": "The blog does not cover it.", "sources": []})
+    assert "Sources: none" in format_answer(ask(agent, ARTICLES, "Vector databases?"))
 
 
 def test_sources_match():
-    answer = ask(FakeClient(), ARTICLES, "Why?")
+    answer = ask(careers_agent(), ARTICLES, "Why?")
     assert sources_match(answer, [CAREERS.url])
     assert not sources_match(answer, [CAREERS.url, GATSBY.url])
     assert not sources_match(answer, [])
@@ -141,9 +159,10 @@ def test_run_and_report():
         {"id": 1, "question": "Why?", "expected_sources": [CAREERS.url], "good_answer": "The thesis", "tests": "x"},
         {"id": 2, "question": "RAG?", "expected_sources": [], "good_answer": "Not covered", "tests": "y"},
     ]
-    rows = run(FakeClient(), ARTICLES, questions, "claude-haiku-5-5", "medium", progress=lambda _: None)
+    agent = fake_agent({"answer": "Thesis.", "sources": [CAREERS.url]}, {"answer": "RAG.", "sources": [CAREERS.url]})
+    rows = run(agent, ARTICLES, questions, progress=lambda _: None)
     assert [r["sources_match"] for r in rows] == [True, False]
-    report = report_markdown(rows, "claude-haiku-5-5", "medium")
+    report = report_markdown(rows, "bedrock:global.anthropic.claude-haiku-5-5", None)
     assert "| 1 | Why? | yes |" in report
     assert "Sources match: 1/2." in report
     assert "A good answer: Not covered" in report

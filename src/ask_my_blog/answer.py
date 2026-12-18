@@ -1,32 +1,31 @@
-"""Answer a question with all articles in one prompt (version 1, no retrieval)."""
+"""Answer a question with all articles in one prompt (version 1, no retrieval).
+
+The model is any Pydantic AI model string, so the vendor and host can change
+without code changes. The default runs on Amazon Bedrock.
+"""
 
 import argparse
 import json
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
-import anthropic
+# No start-up banner and no daily update check (a network call) from Pydantic AI.
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-from ask_my_blog.articles import Article
+from pydantic import BaseModel, Field, create_model  # noqa: E402
+from pydantic_ai import Agent  # noqa: E402
+from pydantic_ai.exceptions import UnexpectedModelBehavior  # noqa: E402
+from pydantic_ai.messages import ModelMessage, ModelResponse  # noqa: E402
+from pydantic_ai.settings import ModelSettings  # noqa: E402
 
-DEFAULT_MODEL = "claude-haiku-5-5"
-DEFAULT_EFFORT = "medium"
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
-# Models with a server-side fallback when they refuse. Haiku 5.5 has none.
-FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5"}
+from ask_my_blog.articles import Article  # noqa: E402
 
-# US dollars per million tokens: input, output, cache write (5-minute), cache read.
-# Source: Anthropic pricing, December 2026. Haiku 5.5 prices are for prompts of
-# 100K tokens or fewer. Fallback models are listed so a fallback answer still gets a cost.
-PRICES = {
-    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
-    "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.10),
-    "claude-sonnet-5": (2.00, 10.00, 2.50, 0.20),
-    "claude-opus-5-5": (4.00, 20.00, 5.00, 0.20),
-    "claude-opus-5": (5.00, 25.00, 6.25, 0.50),
-    "claude-opus-4-8": (5.00, 25.00, 6.25, 0.50),
-}
+DEFAULT_MODEL = "bedrock:global.anthropic.claude-haiku-5-5"
+EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 
 INSTRUCTIONS = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
@@ -79,81 +78,67 @@ def build_system(articles: list[Article]) -> str:
     return "\n\n".join(parts)
 
 
-def answer_schema(articles: list[Article]) -> dict:
-    return {
-        "type": "object",
-        "properties": {
-            "answer": {"type": "string"},
-            "sources": {
-                "type": "array",
-                "items": {"type": "string", "enum": [a.url for a in articles]},
-            },
-        },
-        "required": ["answer", "sources"],
-        "additionalProperties": False,
-    }
-
-
-def cost_usd(model: str, usage: Usage) -> float | None:
-    prices = PRICES.get(model)
-    if prices is None:
-        return None
-    input_price, output_price, write_price, read_price = prices
-    return (
-        usage.input_tokens * input_price
-        + usage.output_tokens * output_price
-        + usage.cache_write_tokens * write_price
-        + usage.cache_read_tokens * read_price
-    ) / 1_000_000
-
-
-def ask(
-    client: anthropic.Anthropic,
-    articles: list[Article],
-    question: str,
-    model: str = DEFAULT_MODEL,
-    effort: str = DEFAULT_EFFORT,
-) -> Answer:
-    fallback = {"betas": [FALLBACK_BETA], "fallbacks": "default"} if model in FALLBACK_MODELS else {}
-    start = time.perf_counter()
-    response = client.beta.messages.create(
-        model=model,
-        max_tokens=16000,
-        **fallback,
-        # The articles do not change between questions, so cache them.
-        system=[{"type": "text", "text": build_system(articles), "cache_control": {"type": "ephemeral"}}],
-        output_config={
-            "effort": effort,
-            "format": {"type": "json_schema", "schema": answer_schema(articles)},
-        },
-        messages=[{"role": "user", "content": question}],
+def answer_type(articles: list[Article]) -> type[BaseModel]:
+    """The output the model must return. Sources can only be URLs of loaded articles."""
+    url = Literal[tuple(a.url for a in articles)]  # type: ignore[valid-type]
+    return create_model(
+        "BlogAnswer",
+        answer=(str, Field(description="The answer, in Markdown")),
+        sources=(list[url], Field(description="URLs of the articles the answer uses")),
     )
+
+
+def build_agent(articles: list[Article], model: str = DEFAULT_MODEL, effort: str | None = None) -> Agent:
+    # The articles do not change between questions: cache them, not the one-off question.
+    settings: ModelSettings = {"max_tokens": 16000, "cache": {"messages": False}}
+    if effort:
+        settings["thinking"] = effort
+    return Agent(
+        model,
+        instructions=build_system(articles),
+        output_type=answer_type(articles),
+        model_settings=settings,
+        # Make the model client only when the agent runs, so tests need no AWS setup.
+        defer_model_check=True,
+    )
+
+
+def cost_usd(messages: list[ModelMessage]) -> float | None:
+    """Total cost of the run's model responses, or None if a model's price is unknown."""
+    total = 0.0
+    for message in messages:
+        if isinstance(message, ModelResponse):
+            try:
+                total += float(message.cost().total_price)
+            except LookupError:
+                return None
+    return total
+
+
+def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
+    start = time.perf_counter()
+    try:
+        result = agent.run_sync(question)
+    except UnexpectedModelBehavior as error:
+        raise AnswerError(f"The model gave no usable answer: {error}") from error
     seconds = time.perf_counter() - start
 
-    if response.stop_reason == "refusal":
-        raise AnswerError(f"The model refused: {response.stop_details}")
-    if response.stop_reason == "max_tokens":
-        raise AnswerError("The answer was cut off at max_tokens")
-
-    text = next(b.text for b in response.content if b.type == "text")
-    data = json.loads(text)
     by_url = {a.url: a for a in articles}
-    sources = [by_url[url] for url in dict.fromkeys(data["sources"])]
-
-    u = response.usage
+    sources = [by_url[url] for url in dict.fromkeys(result.output.sources)]
+    u = result.usage
     usage = Usage(
         input_tokens=u.input_tokens,
         output_tokens=u.output_tokens,
-        cache_write_tokens=u.cache_creation_input_tokens or 0,
-        cache_read_tokens=u.cache_read_input_tokens or 0,
+        cache_write_tokens=u.cache_write_tokens,
+        cache_read_tokens=u.cache_read_tokens,
     )
     return Answer(
         question=question,
-        text=data["answer"].strip(),
+        text=result.output.answer.strip(),
         sources=sources,
-        model=response.model,
+        model=result.response.model_name or "unknown",
         usage=usage,
-        cost_usd=cost_usd(response.model, usage),
+        cost_usd=cost_usd(result.all_messages()),
         seconds=seconds,
     )
 
@@ -183,8 +168,8 @@ def format_answer(answer: Answer) -> str:
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--articles", type=Path, default=Path("articles.json"), help="output of load-articles")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--effort", default=DEFAULT_EFFORT, choices=["low", "medium", "high", "xhigh", "max"])
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="a Pydantic AI model string")
+    parser.add_argument("--effort", choices=EFFORTS, help="thinking effort; default: the model's own")
 
 
 def main() -> None:
@@ -194,5 +179,5 @@ def main() -> None:
     args = parser.parse_args()
 
     articles = load_snapshot(args.articles)
-    answer = ask(anthropic.Anthropic(), articles, args.question, args.model, args.effort)
-    print(format_answer(answer))
+    agent = build_agent(articles, args.model, args.effort)
+    print(format_answer(ask(agent, articles, args.question)))

@@ -7,9 +7,7 @@ import statistics
 from dataclasses import asdict
 from pathlib import Path
 
-import anthropic
-
-from ask_my_blog.answer import Answer, add_model_arguments, ask, format_answer, load_snapshot
+from ask_my_blog.answer import Answer, add_model_arguments, ask, build_agent, format_answer, load_snapshot
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
 
@@ -22,9 +20,9 @@ def sources_match(answer: Answer, expected: list[str]) -> bool:
     return set(expected) <= cited
 
 
-def report_markdown(rows: list[dict], model: str, effort: str) -> str:
+def report_markdown(rows: list[dict], model: str, effort: str | None) -> str:
     lines = [
-        f"# One-prompt run: {model}, effort {effort}",
+        f"# One-prompt run: {model}, effort {effort or 'default'}",
         "",
         "| # | Question | Sources match | Time (s) | Cost (USD) |",
         "| --: | --- | --- | --: | --: |",
@@ -56,10 +54,10 @@ def report_markdown(rows: list[dict], model: str, effort: str) -> str:
     return "\n".join(lines)
 
 
-def run(client, articles, questions, model, effort, progress=print) -> list[dict]:
+def run(agent, articles, questions, progress=print) -> list[dict]:
     rows = []
     for q in questions:
-        answer = ask(client, articles, q["question"], model, effort)
+        answer = ask(agent, articles, q["question"])
         match = sources_match(answer, q["expected_sources"])
         progress(f"{q['id']:>2}. {answer.seconds:5.1f} s  sources match: {'yes' if match else 'no'}")
         rows.append({
@@ -88,7 +86,7 @@ def main() -> None:
 
     articles = load_snapshot(args.articles)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
-    rows = run(anthropic.Anthropic(), articles, questions, args.model, args.effort)
+    rows = run(build_agent(articles, args.model, args.effort), articles, questions)
 
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     args.out_dir.mkdir(parents=True, exist_ok=True)
