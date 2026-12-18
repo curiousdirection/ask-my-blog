@@ -18,15 +18,8 @@ Version 1 sends all articles and the question to the model in one prompt. The ar
 
 The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is Claude Haiku 5.5 on Amazon Bedrock. Before the first run:
 
-1. In the Amazon Bedrock console, make sure your account can use the model.
-2. Sign in to AWS and choose the profile and region:
-
-   ```bash
-   aws login --profile <name>
-   export AWS_PROFILE=<name> AWS_DEFAULT_REGION=eu-central-1
-   ```
-
-   Without `AWS_PROFILE`, the code uses your default AWS credentials. Credentials from `aws login` need `botocore[crt]`, which `uv sync` installs as a development dependency.
+1. Sign in to AWS (example: `aws login --profile playground`)
+2. Set the AWS profile (example: `export AWS_PROFILE=playground`)
 
 ```bash
 uv run ask "Is n8n worth trying?"
