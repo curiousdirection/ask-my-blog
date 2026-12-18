@@ -97,8 +97,12 @@ def test_load_articles_rejects_empty_dir(tmp_path):
 BLOG_CONTENT = os.environ.get("BLOG_CONTENT_DIR")
 
 
-@pytest.mark.skipif(not BLOG_CONTENT, reason="BLOG_CONTENT_DIR is not set")
+@pytest.mark.skipif(
+    not BLOG_CONTENT and not os.environ.get("CI"),
+    reason="BLOG_CONTENT_DIR is not set",
+)
 def test_load_articles_reads_real_blog():
+    assert BLOG_CONTENT, "BLOG_CONTENT_DIR must be set in CI"
     articles = load_articles(Path(BLOG_CONTENT))
     assert len(articles) >= 36
     assert len({a.url for a in articles}) == len(articles)
