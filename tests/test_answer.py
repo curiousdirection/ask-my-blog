@@ -90,6 +90,11 @@ def test_build_agent_leaves_effort_to_the_model_by_default():
     assert "thinking" not in build_agent(ARTICLES).model_settings
 
 
+def test_build_agent_stays_under_small_model_output_limits():
+    assert build_agent(ARTICLES).model_settings["max_tokens"] < 10_000
+    assert build_agent(ARTICLES, max_tokens=500).model_settings["max_tokens"] == 500
+
+
 def test_ask_sends_articles_as_instructions_and_the_question():
     seen = []
     ask(careers_agent(seen=seen), ARTICLES, "Why did you change careers?")

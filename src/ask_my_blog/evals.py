@@ -96,7 +96,7 @@ def main() -> None:
     articles = load_snapshot(args.articles)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     try:
-        rows = run(build_agent(articles, args.model, args.effort), articles, questions)
+        rows = run(build_agent(articles, args.model, args.effort, args.max_tokens), articles, questions)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
 

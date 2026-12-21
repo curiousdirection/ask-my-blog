@@ -25,7 +25,7 @@ The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one 
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. Only the Bedrock extra is installed; another provider needs its extra, for example `pydantic-ai-slim[ollama]`.
+Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. Only the Bedrock extra is installed; another provider needs its extra, for example `pydantic-ai-slim[ollama]`.
 
 ## Run the starter questions
 

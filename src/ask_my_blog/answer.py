@@ -32,6 +32,9 @@ from ask_my_blog.articles import Article  # noqa: E402
 
 DEFAULT_MODEL = "bedrock:global.anthropic.claude-haiku-5-5"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+# Answers are at most 150 words. The rest leaves room for thinking, and stays
+# under the 10,000-token output limit of small models such as Nova Micro.
+DEFAULT_MAX_TOKENS = 8000
 
 INSTRUCTIONS = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
@@ -94,9 +97,14 @@ def answer_type(articles: list[Article]) -> type[BaseModel]:
     )
 
 
-def build_agent(articles: list[Article], model: str = DEFAULT_MODEL, effort: str | None = None) -> Agent:
+def build_agent(
+    articles: list[Article],
+    model: str = DEFAULT_MODEL,
+    effort: str | None = None,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+) -> Agent:
     # The articles do not change between questions: cache them, not the one-off question.
-    settings: ModelSettings = {"max_tokens": 16000, "cache": {"messages": False}}
+    settings: ModelSettings = {"max_tokens": max_tokens, "cache": {"messages": False}}
     if effort:
         settings["thinking"] = effort
     return Agent(
@@ -213,6 +221,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--articles", type=Path, default=Path("articles.json"), help="output of load-articles")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="a Pydantic AI model string")
     parser.add_argument("--effort", choices=EFFORTS, help="thinking effort; default: the model's own")
+    parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="most output tokens per answer")
 
 
 def main() -> None:
@@ -222,7 +231,7 @@ def main() -> None:
     args = parser.parse_args()
 
     articles = load_snapshot(args.articles)
-    agent = build_agent(articles, args.model, args.effort)
+    agent = build_agent(articles, args.model, args.effort, args.max_tokens)
     try:
         answer = ask(agent, articles, args.question)
     except CLI_ERRORS as error:
