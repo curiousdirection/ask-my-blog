@@ -1,0 +1,79 @@
+[
+  {
+    "id": 1,
+    "question": "Why did you change from structural engineering to software?",
+    "expected_sources": ["https://learnitmyway.com/2016/08/10/why-i-changed-careers/"],
+    "good_answer": "Gives the reasons from the article, starting with the thesis algorithm",
+    "tests": "One article, direct fact"
+  },
+  {
+    "id": 2,
+    "question": "Was your engineering degree worth it?",
+    "expected_sources": ["https://learnitmyway.com/2016/10/12/was-studying-worth-it/"],
+    "good_answer": "Says there is no definite answer and gives the four reasons",
+    "tests": "Nuanced opinion, not a yes/no"
+  },
+  {
+    "id": 3,
+    "question": "How should I write a CV as a developer?",
+    "expected_sources": ["https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/"],
+    "good_answer": "Lists the tips: show the tech stack, use action verbs, tailor it",
+    "tests": "Advice list"
+  },
+  {
+    "id": 4,
+    "question": "How do I prepare for a developer interview?",
+    "expected_sources": [
+      "https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview-as-a-software-developer-part-i/",
+      "https://learnitmyway.com/2017/05/05/how-to-prepare-for-an-interview-as-a-software-developer-part-ii/",
+      "https://learnitmyway.com/interview-questions/"
+    ],
+    "good_answer": "Combines all three: questions to expect and questions to ask",
+    "tests": "Several articles in one answer"
+  },
+  {
+    "id": 5,
+    "question": "Can you show me a simple TDD example?",
+    "expected_sources": [
+      "https://learnitmyway.com/tdd-example/",
+      "https://learnitmyway.com/tdd-example-java/"
+    ],
+    "good_answer": "Links both and names the language of each",
+    "tests": "Two near-same articles"
+  },
+  {
+    "id": 6,
+    "question": "Why did you use Lambda and DynamoDB for the URL shortener?",
+    "expected_sources": ["https://learnitmyway.com/url-shortener/"],
+    "good_answer": "Says the CDN absorbs the spike, so origin cost differs little",
+    "tests": "Detail deep in a long article"
+  },
+  {
+    "id": 7,
+    "question": "Is n8n worth trying?",
+    "expected_sources": ["https://learnitmyway.com/n8n-first-impressions/"],
+    "good_answer": "Yes for small workflows; the assistant credits in the free trial are the real limit",
+    "tests": "Recent article"
+  },
+  {
+    "id": 8,
+    "question": "Should I use Gatsby or Hugo?",
+    "expected_sources": ["https://learnitmyway.com/gatsby-vs-hugo/"],
+    "good_answer": "Says the article moved to Medium and links it; does not make up a comparison",
+    "tests": "Stub article"
+  },
+  {
+    "id": 9,
+    "question": "Should I learn Android or iOS?",
+    "expected_sources": ["https://learnitmyway.com/2016/12/17/why-i-chose-to-be-an-android-developer-instead-of-ios/"],
+    "good_answer": "Gives the reasons and warns they are from 2016 (Swift was new then)",
+    "tests": "Out-of-date advice"
+  },
+  {
+    "id": 10,
+    "question": "What is the best vector database for RAG?",
+    "expected_sources": [],
+    "good_answer": "Says the blog does not cover it",
+    "tests": "Out of scope, no made-up answer"
+  }
+]
