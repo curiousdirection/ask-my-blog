@@ -1,7 +1,7 @@
 """Answer a question with all articles in one prompt (version 1, no retrieval).
 
 The model is any Pydantic AI model string, so the vendor and host can change
-without code changes. The default runs on Amazon Bedrock.
+without code changes. The default is GPT-6 Luna on the OpenAI API.
 """
 
 import argparse
@@ -34,8 +34,6 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 DEFAULT_MODEL = "openai:gpt-6-luna"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_MAX_TOKENS = 8000
-LOCAL_OLLAMA_URL = "http://localhost:11434/v1"
-FREE_PROVIDERS = {"ollama"}
 
 INSTRUCTIONS = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
@@ -111,14 +109,12 @@ def build_agent(
     settings: ModelSettings = {"max_tokens": max_tokens, "cache": {"messages": False}}
     if effort:
         settings["thinking"] = effort
-    if model.startswith("ollama:"):
-        os.environ.setdefault("OLLAMA_BASE_URL", LOCAL_OLLAMA_URL)
     return Agent(
         model,
         instructions=build_system(articles),
         output_type=answer_type(articles),
         model_settings=settings,
-        # Make the model client only when the agent runs, so tests need no AWS setup.
+        # Make the model client only when the agent runs, so tests need no API key.
         defer_model_check=True,
     )
 
@@ -128,8 +124,6 @@ def cost_usd(messages: list[ModelMessage]) -> float | None:
     total = 0.0
     for message in messages:
         if isinstance(message, ModelResponse):
-            if message.provider_name in FREE_PROVIDERS:
-                continue
             try:
                 total += float(message.cost().total_price)
             except LookupError:
@@ -172,33 +166,18 @@ CLI_ERRORS = (AnswerError, ModelAPIError, UserError)
 def provider_error(error: Exception) -> tuple[str | None, str | None]:
     """The error code and message that the model provider sent, if any."""
     body = getattr(error, "body", None)
-    if isinstance(body, dict) and isinstance(body.get("Error"), dict):
-        return body["Error"].get("Code"), body["Error"].get("Message")
-    return getattr(error, "provider_error_code", None), None
+    body = body if isinstance(body, dict) else {}
+    return body.get("code") or getattr(error, "provider_error_code", None), body.get("message")
 
 
 def explain(error: Exception, model: str) -> str:
     """A short message that says what went wrong and what to check, with the provider's own words."""
-    on_aws = model.startswith("bedrock:")
     code, message = provider_error(error)
     said = f" The provider said: {code}: {message}" if code or message else ""
-    if on_aws and code == "AccessDeniedException":
-        return (
-            "AWS accepted your sign-in but denied access to the model. Check that this AWS identity "
-            "may call Bedrock (bedrock:InvokeModel), and that the account has access to the model "
-            f"in the Bedrock console.{said}"
-        )
     if isinstance(error, ModelAuthenticationError):
-        if on_aws:
-            return (
-                "AWS did not accept your credentials. Sign in with `aws login --profile <name>`, "
-                "then run `export AWS_PROFILE=<name>`. Old keys in AWS_ACCESS_KEY_ID or in the "
-                f"default profile also cause this. `aws sts get-caller-identity` shows who you are.{said}"
-            )
-        return f"The model provider did not accept your credentials. Check the API key.{said}"
+        return f"The model provider did not accept your credentials. Check the API key (OPENAI_API_KEY).{said}"
     if isinstance(error, ModelNotFoundError):
-        hint = " Check in the Bedrock console that your account can use it in this region." if on_aws else ""
-        return f"Model {model} was not found.{hint}{said}"
+        return f"Model {model} was not found.{said}"
     return str(error)
 
 

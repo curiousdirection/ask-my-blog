@@ -25,27 +25,7 @@ The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one 
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0` on Amazon Bedrock (sign in first with `aws login` and set `AWS_PROFILE`). The OpenAI, Bedrock and Ollama providers are installed; another provider needs its Pydantic AI extra.
-
-### Run a free local model with Ollama
-
-A local model costs nothing and needs no API key, but its answers are weaker. Use it to build and test, not to judge answer quality.
-
-1. Install [Ollama](https://ollama.com/).
-2. Start it with a context large enough for all the articles:
-
-   ```bash
-   OLLAMA_CONTEXT_LENGTH=65536 ollama serve
-   ```
-
-3. In another terminal, download a model and ask a question:
-
-   ```bash
-   ollama pull qwen3:8b
-   uv run ask --model ollama:qwen3:8b "Is n8n worth trying?"
-   ```
-
-The code uses `http://localhost:11434/v1` unless `OLLAMA_BASE_URL` is set. With all articles in one prompt, qwen3:8b did not finish one question in 5 minutes on an M1 Pro: the prompt fills about 37,000 of its 40,960 tokens. Small local models need the smaller prompts of version 2.
+Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
 
 ## Run the starter questions
 

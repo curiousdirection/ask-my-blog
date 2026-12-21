@@ -83,12 +83,8 @@ def test_build_agent_uses_openai_by_default(monkeypatch):
     assert model.system == "openai"
 
 
-def test_build_agent_on_bedrock_caches_articles(monkeypatch):
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-central-1")
-    agent = build_agent(ARTICLES, "bedrock:global.anthropic.claude-haiku-5-5", effort="low")
-    model = infer_model(agent.model)
-    assert model.model_name == "global.anthropic.claude-haiku-5-5"
-    assert model.system == "bedrock"
+def test_build_agent_caches_articles_and_sets_effort():
+    agent = build_agent(ARTICLES, effort="low")
     assert agent.model_settings["cache"] == {"messages": False}
     assert agent.model_settings["thinking"] == "low"
 
@@ -138,30 +134,12 @@ def test_cost_adds_up_known_models():
             parts=[TextPart("x")],
             usage=RequestUsage(input_tokens=10_000, output_tokens=1_000),
             model_name=model_name,
-            provider_name="anthropic",
+            provider_name="openai",
         )
 
-    one = cost_usd([response("claude-haiku-5-5")])
+    one = cost_usd([response("gpt-6-luna")])
     assert one == pytest.approx((10_000 * 0.10 + 1_000 * 0.50) / 1_000_000)
-    assert cost_usd([response("claude-haiku-5-5")] * 2) == pytest.approx(2 * one)
-
-
-def test_cost_is_zero_for_local_ollama_model():
-    local = ModelResponse(
-        parts=[TextPart("x")],
-        usage=RequestUsage(input_tokens=40_000, output_tokens=300),
-        model_name="qwen3:8b",
-        provider_name="ollama",
-    )
-    assert cost_usd([local]) == 0.0
-
-
-def test_build_agent_uses_local_ollama_by_default(monkeypatch):
-    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
-    agent = build_agent(ARTICLES, model="ollama:qwen3:8b")
-    model = infer_model(agent.model)
-    assert model.system == "ollama"
-    assert str(model.client.base_url).startswith("http://localhost:11434/v1")
+    assert cost_usd([response("gpt-6-luna")] * 2) == pytest.approx(2 * one)
 
 
 def test_cost_is_unknown_for_unknown_model():
@@ -179,33 +157,18 @@ def test_format_answer_says_when_there_are_no_sources():
     assert "Sources: none" in format_answer(ask(agent, ARTICLES, "Vector databases?"))
 
 
-def aws_error(cls, code, message):
-    return cls("m", message, body={"Error": {"Code": code, "Message": message}})
+def test_explain_auth_error_names_the_api_key_and_the_provider_message():
+    error = ModelAuthenticationError(
+        "m", "Invalid key", body={"message": "Incorrect API key provided.", "code": "invalid_api_key"}
+    )
+    text = explain(error, "openai:gpt-6-luna")
+    assert "OPENAI_API_KEY" in text
+    assert "invalid_api_key: Incorrect API key provided." in text
 
 
-def test_explain_invalid_token_on_bedrock_names_aws_profile():
-    error = aws_error(ModelAuthenticationError, "UnrecognizedClientException", "The security token is invalid.")
-    text = explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
-    assert "AWS_PROFILE" in text
-    assert "UnrecognizedClientException: The security token is invalid." in text
-
-
-def test_explain_access_denied_on_bedrock_names_model_access():
-    error = aws_error(ModelAuthenticationError, "AccessDeniedException", "Model access is denied.")
-    text = explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
-    assert "denied access to the model" in text
-    assert "AWS_PROFILE" not in text
-    assert "AccessDeniedException: Model access is denied." in text
-
-
-def test_explain_auth_error_elsewhere_names_api_key():
-    error = ModelAuthenticationError("m", "Invalid key")
-    assert "API key" in explain(error, "ollama:llama3.2")
-
-
-def test_explain_missing_model_on_bedrock_names_the_console():
+def test_explain_missing_model_names_the_model():
     error = ModelNotFoundError("m", "Not found")
-    assert "Bedrock console" in explain(error, "bedrock:x")
+    assert "openai:x was not found" in explain(error, "openai:x")
 
 
 def test_sources_match():
@@ -223,7 +186,7 @@ def test_run_and_report():
     agent = fake_agent({"answer": "Thesis.", "sources": [CAREERS.url]}, {"answer": "RAG.", "sources": [CAREERS.url]})
     rows = run(agent, ARTICLES, questions, progress=lambda _: None)
     assert [r["sources_match"] for r in rows] == [True, False]
-    report = report_markdown(rows, "bedrock:global.anthropic.claude-haiku-5-5", None)
+    report = report_markdown(rows, "openai:gpt-6-luna", None)
     assert "| 1 | Why? | yes |" in report
     assert "Sources match: 1/2." in report
     assert "A good answer: Not covered" in report
