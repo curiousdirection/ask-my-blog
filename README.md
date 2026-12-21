@@ -14,7 +14,11 @@ uv run load-articles ../learnitmyway/content/post
 
 ## Ask a question
 
-Version 1 sends all articles and the question to the model in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
+Version 2 (the default, `--mode search`) splits each article at its `##` and `###` headings and indexes the parts with SQLite full-text search (built into Python). For each question it sends only the 8 best parts to the model, about 1,000–4,000 tokens instead of 37,000.
+
+Version 1 (`--mode all`) sends all articles and the question to the model in one prompt. The articles are cached, so questions after the first cost less.
+
+The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
 
 The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is GPT-6 Luna on the OpenAI API. Before the first run:
 
@@ -25,7 +29,7 @@ The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one 
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
+Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000), `--mode` (`search` or `all`; default `search`), `--top` (parts to send in search mode; default 8). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
 
 ## Run the starter questions
 
@@ -35,7 +39,7 @@ Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-
 uv run run-questions
 ```
 
-This writes `results/one-prompt-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question.
+This writes `results/search-<time>.json` (or `results/one-prompt-<time>.json` with `--mode all`) and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question. In search mode it also shows whether the search found the expected articles, so you can tell a search miss from an answer miss.
 
 ## Test
 

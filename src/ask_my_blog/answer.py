@@ -1,4 +1,7 @@
-"""Answer a question with all articles in one prompt (version 1, no retrieval).
+"""Answer a question from the blog articles.
+
+Two modes: "search" (version 2) sends only the article parts that best match the
+question; "all" (version 1) sends all articles in one prompt.
 
 The model is any Pydantic AI model string, so the vendor and host can change
 without code changes. The default is GPT-6 Luna on the OpenAI API.
@@ -8,7 +11,7 @@ import argparse
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -25,6 +28,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.settings import ModelSettings
 
 from ask_my_blog.articles import Article
+from ask_my_blog.search import DEFAULT_TOP, Part, SearchIndex
 
 # No start-up banner and no daily update check (a network call) from Pydantic AI.
 # Pydantic AI reads these at the first agent run, so after the imports is early enough.
@@ -34,11 +38,13 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 DEFAULT_MODEL = "openai:gpt-6-luna"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_MAX_TOKENS = 8000
+MODES = ["search", "all"]
 
-INSTRUCTIONS = """\
+ROLE = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
-Answer only from the articles below. Write in the first person, as the author.
+Write in the first person, as the author."""
 
+RULES = """\
 Rules:
 - Use only facts that are in the articles. Do not add facts from your own knowledge.
 - If the articles do not answer the question, say that the blog does not cover it, \
@@ -50,9 +56,22 @@ List the note in "sources".
 - If more than one article covers the question, mention each one, for example the same \
 topic in two languages, or an older article that moved.
 - List every article you used in "sources", by its URL. List none that you did not use.
-- Keep the answer short: at most 150 words, in plain Markdown.
+- Keep the answer short: at most 150 words, in plain Markdown."""
+
+# Version 1: every article, in the instructions, so the model provider can cache them.
+INSTRUCTIONS = f"""{ROLE} Answer only from the articles below.
+
+{RULES}
 
 The articles follow. Each one is in an <article> element."""
+
+# Version 2: the same rules; the parts that a search found come with each question.
+SEARCH_INSTRUCTIONS = f"""{ROLE} Answer only from the article parts in the message. \
+A text search chose them as the best match for the question, so some may not be relevant.
+
+{RULES}
+
+Each part is in a <part> element with the title, date and URL of its article."""
 
 
 @dataclass(frozen=True)
@@ -72,6 +91,8 @@ class Answer:
     usage: Usage
     cost_usd: float | None
     seconds: float
+    # The articles of the parts that the search sent to the model (search mode only).
+    retrieved: list[Article] = field(default_factory=list)
 
 
 class AnswerError(RuntimeError):
@@ -81,12 +102,22 @@ class AnswerError(RuntimeError):
 def build_system(articles: list[Article]) -> str:
     parts = [INSTRUCTIONS]
     for a in articles:
-        moved = f' moved_to="{a.external_url}"' if a.external_url else ""
-        parts.append(
-            f'<article title="{a.title}" date="{a.date}" url="{a.url}"{moved}>\n'
-            f"{a.body}</article>"
-        )
+        parts.append(f"<article {_attributes(a)}>\n{a.body}</article>")
     return "\n\n".join(parts)
+
+
+def build_search_prompt(question: str, parts: list[Part]) -> str:
+    blocks = []
+    for p in parts:
+        heading = f' heading="{p.heading}"' if p.heading else ""
+        blocks.append(f"<part {_attributes(p.article)}{heading}>\n{p.text}\n</part>")
+    found = "\n\n".join(blocks) if blocks else "(The search found no parts.)"
+    return f"{found}\n\nQuestion: {question}"
+
+
+def _attributes(a: Article) -> str:
+    moved = f' moved_to="{a.external_url}"' if a.external_url else ""
+    return f'title="{a.title}" date="{a.date}" url="{a.url}"{moved}'
 
 
 def answer_type(articles: list[Article]) -> type[BaseModel]:
@@ -104,6 +135,7 @@ def build_agent(
     model: str = DEFAULT_MODEL,
     effort: str | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
+    mode: str = "search",
 ) -> Agent:
     # The articles do not change between questions: cache them, not the one-off question.
     settings: ModelSettings = {"max_tokens": max_tokens, "cache": {"messages": False}}
@@ -111,7 +143,7 @@ def build_agent(
         settings["thinking"] = effort
     return Agent(
         model,
-        instructions=build_system(articles),
+        instructions=SEARCH_INSTRUCTIONS if mode == "search" else build_system(articles),
         output_type=answer_type(articles),
         model_settings=settings,
         # Make the model client only when the agent runs, so tests need no API key.
@@ -131,10 +163,19 @@ def cost_usd(messages: list[ModelMessage]) -> float | None:
     return total
 
 
-def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
+def ask(
+    agent: Agent,
+    articles: list[Article],
+    question: str,
+    index: SearchIndex | None = None,
+    top: int = DEFAULT_TOP,
+) -> Answer:
+    """Answer the question. With an index, send only the best parts with it (search mode)."""
     start = time.perf_counter()
+    parts = index.search(question, top) if index else []
+    prompt = build_search_prompt(question, parts) if index else question
     try:
-        result = agent.run_sync(question)
+        result = agent.run_sync(prompt)
     except UnexpectedModelBehavior as error:
         raise AnswerError(f"The model gave no usable answer: {error}") from error
     seconds = time.perf_counter() - start
@@ -156,6 +197,7 @@ def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
         usage=usage,
         cost_usd=cost_usd(result.all_messages()),
         seconds=seconds,
+        retrieved=list({p.article.url: p.article for p in parts}.values()),
     )
 
 
@@ -209,6 +251,8 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", default=DEFAULT_MODEL, help="a Pydantic AI model string")
     parser.add_argument("--effort", choices=EFFORTS, help="thinking effort; default: the model's own")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="most output tokens per answer")
+    parser.add_argument("--mode", choices=MODES, default="search", help="search: best parts only; all: every article")
+    parser.add_argument("--top", type=int, default=DEFAULT_TOP, help="parts to send in search mode")
 
 
 def main() -> None:
@@ -218,9 +262,10 @@ def main() -> None:
     args = parser.parse_args()
 
     articles = load_snapshot(args.articles)
-    agent = build_agent(articles, args.model, args.effort, args.max_tokens)
+    agent = build_agent(articles, args.model, args.effort, args.max_tokens, args.mode)
+    index = SearchIndex(articles) if args.mode == "search" else None
     try:
-        answer = ask(agent, articles, args.question)
+        answer = ask(agent, articles, args.question, index, args.top)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
     print(format_answer(answer))

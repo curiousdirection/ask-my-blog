@@ -22,6 +22,7 @@ from ask_my_blog.answer import (
 )
 from ask_my_blog.articles import Article, load_articles
 from ask_my_blog.evals import DEFAULT_QUESTIONS, report_markdown, run, sources_match
+from ask_my_blog.search import SearchIndex
 
 CAREERS = Article(
     title="Why I changed careers",
@@ -43,7 +44,7 @@ ARTICLES = [CAREERS, GATSBY]
 USAGE = RequestUsage(input_tokens=20, output_tokens=100, cache_read_tokens=25_000)
 
 
-def fake_agent(*answers, seen=None):
+def fake_agent(*answers, seen=None, mode="search"):
     """An agent whose model returns each answer in turn, as a call to the output tool."""
     queue = list(answers)
 
@@ -55,12 +56,13 @@ def fake_agent(*answers, seen=None):
             usage=USAGE,
         )
 
-    agent = build_agent(ARTICLES)
+    agent = build_agent(ARTICLES, mode=mode)
     agent.model = FunctionModel(respond)
     return agent
 
 
 def careers_agent(**kwargs):
+    kwargs.setdefault("mode", "all")
     return fake_agent({"answer": " Because of my thesis. ", "sources": [CAREERS.url, CAREERS.url]}, **kwargs)
 
 
@@ -98,7 +100,7 @@ def test_build_agent_stays_under_small_model_output_limits():
     assert build_agent(ARTICLES, max_tokens=500).model_settings["max_tokens"] == 500
 
 
-def test_ask_sends_articles_as_instructions_and_the_question():
+def test_ask_in_all_mode_sends_articles_as_instructions_and_the_question():
     seen = []
     ask(careers_agent(seen=seen), ARTICLES, "Why did you change careers?")
     messages, _ = seen[0]
@@ -183,13 +185,29 @@ def test_run_and_report():
         {"id": 1, "question": "Why?", "expected_sources": [CAREERS.url], "good_answer": "The thesis", "tests": "x"},
         {"id": 2, "question": "RAG?", "expected_sources": [], "good_answer": "Not covered", "tests": "y"},
     ]
-    agent = fake_agent({"answer": "Thesis.", "sources": [CAREERS.url]}, {"answer": "RAG.", "sources": [CAREERS.url]})
+    agent = fake_agent({"answer": "Thesis.", "sources": [CAREERS.url]}, {"answer": "RAG.", "sources": [CAREERS.url]}, mode="all")
     rows = run(agent, ARTICLES, questions, progress=lambda _: None)
     assert [r["sources_match"] for r in rows] == [True, False]
-    report = report_markdown(rows, "openai:gpt-6-luna", None)
+    report = report_markdown(rows, "openai:gpt-6-luna", None, "all")
+    assert report.startswith("# One-prompt run:")
     assert "| 1 | Why? | yes |" in report
     assert "Sources match: 1/2." in report
     assert "A good answer: Not covered" in report
+
+
+def test_run_and_report_in_search_mode():
+    questions = [
+        {"id": 1, "question": "Why the thesis?", "expected_sources": [CAREERS.url], "good_answer": "x", "tests": "x"},
+        {"id": 2, "question": "Gatsby or Hugo?", "expected_sources": [CAREERS.url], "good_answer": "y", "tests": "y"},
+    ]
+    agent = fake_agent({"answer": "Thesis.", "sources": [CAREERS.url]}, {"answer": "Moved.", "sources": [CAREERS.url]})
+    rows = run(agent, ARTICLES, questions, SearchIndex(ARTICLES), progress=lambda _: None)
+    assert [r["search_found"] for r in rows] == [True, False]
+    assert rows[1]["retrieved"] == [GATSBY.url]
+    report = report_markdown(rows, "openai:gpt-6-luna", None, "search")
+    assert report.startswith("# Search run:")
+    assert "| 2 | Gatsby or Hugo? | no | yes |" in report
+    assert "Search found: 1/2. Sources match: 2/2." in report
 
 
 def test_starter_questions_are_well_formed():
