@@ -25,7 +25,27 @@ The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one 
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. Only the Bedrock extra is installed; another provider needs its extra, for example `pydantic-ai-slim[ollama]`.
+Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. The Bedrock and Ollama providers are installed; another provider needs its Pydantic AI extra.
+
+### Run a free local model with Ollama
+
+A local model costs nothing and needs no API key, but its answers are weaker. Use it to build and test, not to judge answer quality.
+
+1. Install [Ollama](https://ollama.com/).
+2. Start it with a context large enough for all the articles:
+
+   ```bash
+   OLLAMA_CONTEXT_LENGTH=65536 ollama serve
+   ```
+
+3. In another terminal, download a model and ask a question:
+
+   ```bash
+   ollama pull qwen3:8b
+   uv run ask --model ollama:qwen3:8b "Is n8n worth trying?"
+   ```
+
+The code uses `http://localhost:11434/v1` unless `OLLAMA_BASE_URL` is set. The first question can take some minutes on a laptop, because the model reads all the articles.
 
 ## Run the starter questions
 

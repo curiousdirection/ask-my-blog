@@ -35,6 +35,9 @@ EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 # Answers are at most 150 words. The rest leaves room for thinking, and stays
 # under the 10,000-token output limit of small models such as Nova Micro.
 DEFAULT_MAX_TOKENS = 8000
+# Where Ollama listens on your own computer. Local models cost nothing.
+LOCAL_OLLAMA_URL = "http://localhost:11434/v1"
+FREE_PROVIDERS = {"ollama"}
 
 INSTRUCTIONS = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
@@ -107,6 +110,8 @@ def build_agent(
     settings: ModelSettings = {"max_tokens": max_tokens, "cache": {"messages": False}}
     if effort:
         settings["thinking"] = effort
+    if model.startswith("ollama:"):
+        os.environ.setdefault("OLLAMA_BASE_URL", LOCAL_OLLAMA_URL)
     return Agent(
         model,
         instructions=build_system(articles),
@@ -122,6 +127,8 @@ def cost_usd(messages: list[ModelMessage]) -> float | None:
     total = 0.0
     for message in messages:
         if isinstance(message, ModelResponse):
+            if message.provider_name in FREE_PROVIDERS:
+                continue
             try:
                 total += float(message.cost().total_price)
             except LookupError:

@@ -139,6 +139,24 @@ def test_cost_adds_up_known_models():
     assert cost_usd([response("claude-haiku-5-5")] * 2) == pytest.approx(2 * one)
 
 
+def test_cost_is_zero_for_local_ollama_model():
+    local = ModelResponse(
+        parts=[TextPart("x")],
+        usage=RequestUsage(input_tokens=40_000, output_tokens=300),
+        model_name="qwen3:8b",
+        provider_name="ollama",
+    )
+    assert cost_usd([local]) == 0.0
+
+
+def test_build_agent_uses_local_ollama_by_default(monkeypatch):
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+    agent = build_agent(ARTICLES, model="ollama:qwen3:8b")
+    model = infer_model(agent.model)
+    assert model.system == "ollama"
+    assert str(model.client.base_url).startswith("http://localhost:11434/v1")
+
+
 def test_cost_is_unknown_for_unknown_model():
     assert cost_usd(careers_agent().run_sync("Why?").all_messages()) is None
 
