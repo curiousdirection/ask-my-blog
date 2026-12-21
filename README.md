@@ -68,3 +68,10 @@ Without `BLOG_CONTENT_DIR`, the test against the real blog is skipped.
 ## CI
 
 The CI workflow checks out learnitmyway into `blog/`, runs the tests, and uploads `articles.json` as a build artifact. Start it by hand with a `blog_ref` to load a different branch, tag or commit.
+
+## Decisions
+
+- which model to start with
+  - ollama local qwen3:8b was too slow
+  - bedrock:global.openai.gpt-6-luna was denied
+  - try luna-6 directly

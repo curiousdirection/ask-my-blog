@@ -33,10 +33,8 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
 DEFAULT_MODEL = "bedrock:global.anthropic.claude-haiku-5-5"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
-# Answers are at most 150 words. The rest leaves room for thinking, and stays
 # under the 10,000-token output limit of small models such as Nova Micro.
 DEFAULT_MAX_TOKENS = 8000
-# Where Ollama listens on your own computer. Local models cost nothing.
 LOCAL_OLLAMA_URL = "http://localhost:11434/v1"
 FREE_PROVIDERS = {"ollama"}
 
