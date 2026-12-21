@@ -72,6 +72,10 @@ The CI workflow checks out learnitmyway into `blog/`, runs the tests, and upload
 ## Decisions
 
 - which model to start with
-  - ollama local qwen3:8b was too slow
-  - bedrock:global.openai.gpt-6-luna was denied
-  - try luna-6 directly
+  - no: ollama local qwen3:8b 
+    - didn't finish after 5 mins 
+  - no: bedrock:global.openai.gpt-6-luna 
+    - denied by aws
+  - gpt-6-luna 
+    - works fine
+    - con: secret management
