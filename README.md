@@ -16,16 +16,16 @@ uv run load-articles ../learnitmyway/content/post
 
 Version 1 sends all articles and the question to the model in one prompt. The articles are cached, so questions after the first cost less. The answer lists its source articles with links and dates. The model can only cite URLs of loaded articles.
 
-The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is Claude Haiku 5.5 on Amazon Bedrock. Before the first run:
+The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is GPT-6 Luna on the OpenAI API. Before the first run:
 
-1. Sign in to AWS (example: `aws login --profile playground`)
-2. Set the AWS profile (example: `export AWS_PROFILE=playground`)
+1. Make an API key at [platform.openai.com](https://platform.openai.com/). Set a low monthly budget there.
+2. Set the key without saving it in your shell history: `read -s OPENAI_API_KEY && export OPENAI_API_KEY`
 
 ```bash
 uv run ask "Is n8n worth trying?"
 ```
 
-Options: `--articles` (default `articles.json`), `--model` (default `bedrock:global.anthropic.claude-haiku-5-5`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0`. The Bedrock and Ollama providers are installed; another provider needs its Pydantic AI extra.
+Options: `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `bedrock:global.amazon.nova-2-lite-v1:0` on Amazon Bedrock (sign in first with `aws login` and set `AWS_PROFILE`). The OpenAI, Bedrock and Ollama providers are installed; another provider needs its Pydantic AI extra.
 
 ### Run a free local model with Ollama
 
@@ -45,7 +45,7 @@ A local model costs nothing and needs no API key, but its answers are weaker. Us
    uv run ask --model ollama:qwen3:8b "Is n8n worth trying?"
    ```
 
-The code uses `http://localhost:11434/v1` unless `OLLAMA_BASE_URL` is set. The first question can take some minutes on a laptop, because the model reads all the articles.
+The code uses `http://localhost:11434/v1` unless `OLLAMA_BASE_URL` is set. With all articles in one prompt, qwen3:8b did not finish one question in 5 minutes on an M1 Pro: the prompt fills about 37,000 of its 40,960 tokens. Small local models need the smaller prompts of version 2.
 
 ## Run the starter questions
 

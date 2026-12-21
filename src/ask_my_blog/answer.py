@@ -31,9 +31,8 @@ from ask_my_blog.articles import Article
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-DEFAULT_MODEL = "bedrock:global.anthropic.claude-haiku-5-5"
+DEFAULT_MODEL = "openai:gpt-6-luna"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
-# under the 10,000-token output limit of small models such as Nova Micro.
 DEFAULT_MAX_TOKENS = 8000
 LOCAL_OLLAMA_URL = "http://localhost:11434/v1"
 FREE_PROVIDERS = {"ollama"}

@@ -76,9 +76,16 @@ def test_answer_type_only_allows_known_urls():
     assert items["enum"] == [CAREERS.url, GATSBY.url]
 
 
-def test_build_agent_uses_bedrock_and_caches_articles(monkeypatch):
+def test_build_agent_uses_openai_by_default(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    model = infer_model(build_agent(ARTICLES).model)
+    assert model.model_name == "gpt-6-luna"
+    assert model.system == "openai"
+
+
+def test_build_agent_on_bedrock_caches_articles(monkeypatch):
     monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-central-1")
-    agent = build_agent(ARTICLES, effort="low")
+    agent = build_agent(ARTICLES, "bedrock:global.anthropic.claude-haiku-5-5", effort="low")
     model = infer_model(agent.model)
     assert model.model_name == "global.anthropic.claude-haiku-5-5"
     assert model.system == "bedrock"
