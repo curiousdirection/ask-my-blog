@@ -47,7 +47,8 @@ Rules:
 and give no sources.
 - Some articles are old. If the advice may be out of date, say the year it was written.
 - Some articles have moved to another site and only have a short note here. \
-Say that, and give the link from the note. Do not guess what the full article says.
+Say that, and give the link from the note. Do not guess what the full article says. \
+List the note in "sources".
 - If more than one article covers the question, mention each one, for example the same \
 topic in two languages, or an older article that moved.
 - List every article you used in "sources", by its URL. List none that you did not use.
