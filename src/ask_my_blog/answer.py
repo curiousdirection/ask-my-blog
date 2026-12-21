@@ -12,23 +12,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-# No start-up banner and no daily update check (a network call) from Pydantic AI.
-os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
-os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
-
-from pydantic import BaseModel, Field, create_model  # noqa: E402
-from pydantic_ai import Agent  # noqa: E402
-from pydantic_ai.exceptions import (  # noqa: E402
+from pydantic import BaseModel, Field, create_model
+from pydantic_ai import Agent
+from pydantic_ai.exceptions import (
     ModelAPIError,
     ModelAuthenticationError,
     ModelNotFoundError,
     UnexpectedModelBehavior,
     UserError,
 )
-from pydantic_ai.messages import ModelMessage, ModelResponse  # noqa: E402
-from pydantic_ai.settings import ModelSettings  # noqa: E402
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.settings import ModelSettings
 
-from ask_my_blog.articles import Article  # noqa: E402
+from ask_my_blog.articles import Article
+
+# No start-up banner and no daily update check (a network call) from Pydantic AI.
+# Pydantic AI reads these at the first agent run, so after the imports is early enough.
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
 DEFAULT_MODEL = "bedrock:global.anthropic.claude-haiku-5-5"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
