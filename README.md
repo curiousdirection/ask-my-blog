@@ -39,7 +39,7 @@ This writes `results/one-prompt-<time>.json` and a Markdown report next to it. T
 
 ## Set up AWS access
 
-You need this only for work with AWS. The default model does not use it.
+You need this only for work with AWS.
 
 Install [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) 2.32.0 or later. Then sign in with the `playground` profile:
 
