@@ -37,23 +37,14 @@ uv run run-questions
 
 This writes `results/one-prompt-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question.
 
-## Set up AWS access
+## AWS
 
-You need this only for work with AWS.
-
-Install [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) 2.32.0 or later. Then sign in with the `playground` profile:
+Region: eu-north-1
 
 ```bash
 aws login --profile playground
-```
-
-Select the profile in each new terminal:
-
-```bash
 export AWS_PROFILE=playground
 ```
-
-To check the account, run `aws sts get-caller-identity`. If the session has expired, run the `aws login` command again.
 
 ## Test
 
@@ -79,3 +70,5 @@ The CI workflow checks out learnitmyway into `blog/`, runs the tests, and upload
   - gpt-6-luna 
     - works fine
     - con: secret management
+  - revist when
+    - creating knowledge base
