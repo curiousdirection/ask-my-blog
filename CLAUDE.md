@@ -1,0 +1,20 @@
+# CLAUDE.md
+
+## What to document
+
+Only document what an agent can't get from its training data, the code, or a quick look at official docs:
+
+- research with no official source, such as undocumented endpoints or a store's terms, with sources and the date checked
+- surprises: behaviour that differs from the docs or that they don't cover
+
+Don't document what reading the code makes clear. If the code isn't clear, improve its names or add a short comment next to it rather than writing a doc. Link to sources instead of copying them.
+
+If you document something make it clear so a human can review it.
+
+## Library docs
+
+Library APIs change faster than training data, so check the current docs before using one. 
+
+## When to push
+
+When you have completed work on a worktree or using Claude Code on web push the changes to a branch and create a PR. Fill in the PR template (`.github/pull_request_template.md`); keep each section to a few lines. The person who asked for the change checks it before merging.
