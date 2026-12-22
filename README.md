@@ -56,6 +56,8 @@ The CI workflow checks out learnitmyway into `blog/`, runs the tests, and upload
     - didn't finish after 5 mins 
   - no: bedrock:global.openai.gpt-6-luna 
     - denied by aws
+  - no: global.amazon.nova-2-lite-v1:0
+    - get's throttled because we are sending about 36000 tokens in the one-prompt version 
   - gpt-6-luna 
     - works fine
     - con: secret management
