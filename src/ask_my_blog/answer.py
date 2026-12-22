@@ -285,7 +285,13 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", default=DEFAULT_MODEL, help="a Pydantic AI model string")
     parser.add_argument("--effort", choices=EFFORTS, help="thinking effort; default: the model's own")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="most output tokens per answer")
-    parser.add_argument("--version", choices=VERSIONS, default=DEFAULT_VERSION, help="what to send to the model")
+    parser.add_argument(
+        "--version",
+        choices=VERSIONS,
+        default=DEFAULT_VERSION,
+        help="what to send to the model: one-prompt = all articles, "
+        "knowledge-base = only the parts that match the question",
+    )
     parser.add_argument("--top", type=positive_int, default=DEFAULT_TOP, help="knowledge-base: parts to send")
 
 
