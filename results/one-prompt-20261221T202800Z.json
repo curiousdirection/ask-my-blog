@@ -1,0 +1,237 @@
+{
+  "model": "openai:gpt-6-luna",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 1,
+      "question": "Why did you change from structural engineering to software?",
+      "good_answer": "Gives the reasons from the article, starting with the thesis algorithm",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/08/10/why-i-changed-careers/"
+      ],
+      "answer": "I first tried programming while writing an algorithm for my structural-engineering thesis, and enjoyed it enough to teach myself computer science before committing to a job. I changed because I was excited by the pace of innovation, liked seeing the results of my work quickly, could apply what I learned right away, and valued the collaborative team atmosphere and helpful people in software. I wrote about these reasons in 2016.",
+      "sources": [
+        "https://learnitmyway.com/2016/08/10/why-i-changed-careers/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36139,
+        "output_tokens": 207,
+        "cache_write_tokens": 35999,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.004617375,
+      "seconds": 3.65,
+      "formatted": "I first tried programming while writing an algorithm for my structural-engineering thesis, and enjoyed it enough to teach myself computer science before committing to a job. I changed because I was excited by the pace of innovation, liked seeing the results of my work quickly, could apply what I learned right away, and valued the collaborative team atmosphere and helpful people in software. I wrote about these reasons in 2016.\n\nSources:\n- [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) (2016-08-10)\n\ngpt-6-luna, 3.6 s, cost $0.0046 (tokens: 36139 in, 35999 cache write, 0 cache read, 207 out)"
+    },
+    {
+      "id": 2,
+      "question": "Was your engineering degree worth it?",
+      "good_answer": "Says there is no definite answer and gives the four reasons",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/10/12/was-studying-worth-it/"
+      ],
+      "answer": "I can’t give a definite yes or no. My engineering degrees weren’t a waste: my challenging master’s helped me build confidence and learn how to study, and my degree gave me credibility when applying for software jobs. But I still felt studying wasn’t a very effective use of my time, since I learned software development more effectively by applying what I learned straight away. (I wrote this in 2016.)",
+      "sources": [
+        "https://learnitmyway.com/2016/10/12/was-studying-worth-it/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36136,
+        "output_tokens": 188,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00046769,
+      "seconds": 2.96,
+      "formatted": "I can’t give a definite yes or no. My engineering degrees weren’t a waste: my challenging master’s helped me build confidence and learn how to study, and my degree gave me credibility when applying for software jobs. But I still felt studying wasn’t a very effective use of my time, since I learned software development more effectively by applying what I learned straight away. (I wrote this in 2016.)\n\nSources:\n- [Was studying worth it?](https://learnitmyway.com/2016/10/12/was-studying-worth-it/) (2016-10-12)\n\ngpt-6-luna, 3.0 s, cost $0.0005 (tokens: 36136 in, 0 cache write, 35999 cache read, 188 out)"
+    },
+    {
+      "id": 3,
+      "question": "How should I write a CV as a developer?",
+      "good_answer": "Lists the tips: show the tech stack, use action verbs, tailor it",
+      "expected_sources": [
+        "https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/"
+      ],
+      "answer": "In my 2017 article, I recommend four things: showcase your tech stack through projects or a “self study” section; use action verbs to describe what you did; tailor your CV to each role, removing what isn’t relevant; and include specific interests to give you something to discuss in an interview. I also suggest proofreading carefully. This advice is from 2017, so some details may be out of date. The article has moved to [Medium](https://medium.com/@developerdavo/how-to-write-a-cv-as-a-software-developer-8841a79f8458).",
+      "sources": [
+        "https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36139,
+        "output_tokens": 229,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00048849,
+      "seconds": 3.68,
+      "formatted": "In my 2017 article, I recommend four things: showcase your tech stack through projects or a “self study” section; use action verbs to describe what you did; tailor your CV to each role, removing what isn’t relevant; and include specific interests to give you something to discuss in an interview. I also suggest proofreading carefully. This advice is from 2017, so some details may be out of date. The article has moved to [Medium](https://medium.com/@developerdavo/how-to-write-a-cv-as-a-software-developer-8841a79f8458).\n\nSources:\n- [How to write a CV as a software developer](https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/) (2017-02-18)\n\ngpt-6-luna, 3.7 s, cost $0.0005 (tokens: 36139 in, 0 cache write, 35999 cache read, 229 out)"
+    },
+    {
+      "id": 4,
+      "question": "How do I prepare for a developer interview?",
+      "good_answer": "Combines all three: questions to expect and questions to ask",
+      "expected_sources": [
+        "https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview-as-a-software-developer-part-i/",
+        "https://learnitmyway.com/2017/05/05/how-to-prepare-for-an-interview-as-a-software-developer-part-ii/",
+        "https://learnitmyway.com/interview-questions/"
+      ],
+      "answer": "I’d prepare by reviewing my CV so I can give a clear summary of my career, and researching the company’s products, leadership and values. I’d also prepare examples of a recent technical challenge, how I handled feedback, and a time I had to balance quality against delivery. For each example, keep the explanation easy to follow and avoid unexplained project-specific acronyms. Think in advance about how you’ll handle salary expectations, and bring questions of your own to the interview. These tips come from my 2020 article, *Interview questions for every software developer*.\n\nI also wrote two interview-preparation articles in 2017; both have moved to Medium: [questions that may come up](https://medium.com/@developerdavo/interview-questions-that-should-not-surprise-you-2ffed3f7d1b6) and [questions to ask to check whether it’s the right job](https://medium.com/@developerdavo/ensure-it-is-the-right-job-for-you-by-asking-these-questions-e68dcf3d1bd4). The advice may be dated.",
+      "sources": [
+        "https://learnitmyway.com/interview-questions/",
+        "https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview-as-a-software-developer-part-i/",
+        "https://learnitmyway.com/2017/05/05/how-to-prepare-for-an-interview-as-a-software-developer-part-ii/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36138,
+        "output_tokens": 587,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00066739,
+      "seconds": 5.53,
+      "formatted": "I’d prepare by reviewing my CV so I can give a clear summary of my career, and researching the company’s products, leadership and values. I’d also prepare examples of a recent technical challenge, how I handled feedback, and a time I had to balance quality against delivery. For each example, keep the explanation easy to follow and avoid unexplained project-specific acronyms. Think in advance about how you’ll handle salary expectations, and bring questions of your own to the interview. These tips come from my 2020 article, *Interview questions for every software developer*.\n\nI also wrote two interview-preparation articles in 2017; both have moved to Medium: [questions that may come up](https://medium.com/@developerdavo/interview-questions-that-should-not-surprise-you-2ffed3f7d1b6) and [questions to ask to check whether it’s the right job](https://medium.com/@developerdavo/ensure-it-is-the-right-job-for-you-by-asking-these-questions-e68dcf3d1bd4). The advice may be dated.\n\nSources:\n- [Interview questions for every software developer](https://learnitmyway.com/interview-questions/) (2020-11-23)\n- [Interview questions that should not surprise you](https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview-as-a-software-developer-part-i/) (2017-04-02)\n- [Ensure it is the right job for you by asking these questions](https://learnitmyway.com/2017/05/05/how-to-prepare-for-an-interview-as-a-software-developer-part-ii/) (2017-05-05)\n\ngpt-6-luna, 5.5 s, cost $0.0007 (tokens: 36138 in, 0 cache write, 35999 cache read, 587 out)"
+    },
+    {
+      "id": 5,
+      "question": "Can you show me a simple TDD example?",
+      "good_answer": "Links both and names the language of each",
+      "expected_sources": [
+        "https://learnitmyway.com/tdd-example/",
+        "https://learnitmyway.com/tdd-example-java/"
+      ],
+      "answer": "Sure. In my 2020 JavaScript example, I build FizzBuzz using **red, green, refactor**. First, write a failing test:\n\n```js\nexpect(fizzBuzz([1])).toBe('1')\n```\n\nThen write just enough code to pass it:\n\n```js\nexport default function fizzBuzz() {\n  return '1'\n}\n```\n\nNext, add a test for `[1, 2]` expecting `'1, 2'`, and update the function to `input.join(', ')`. Continue with tests for 3 (`Fizz`), 5 (`Buzz`), their multiples, and 15 (`FizzBuzz`), making the test pass at each small step. Once it works, refactor while keeping the tests green. My main take-away: don’t write production code before a failing test, and take small steps.\n\nI also have an older Java version of the same FizzBuzz exercise (2018).",
+      "sources": [
+        "https://learnitmyway.com/tdd-example/",
+        "https://learnitmyway.com/tdd-example-java/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36139,
+        "output_tokens": 410,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00057899,
+      "seconds": 4.45,
+      "formatted": "Sure. In my 2020 JavaScript example, I build FizzBuzz using **red, green, refactor**. First, write a failing test:\n\n```js\nexpect(fizzBuzz([1])).toBe('1')\n```\n\nThen write just enough code to pass it:\n\n```js\nexport default function fizzBuzz() {\n  return '1'\n}\n```\n\nNext, add a test for `[1, 2]` expecting `'1, 2'`, and update the function to `input.join(', ')`. Continue with tests for 3 (`Fizz`), 5 (`Buzz`), their multiples, and 15 (`FizzBuzz`), making the test pass at each small step. Once it works, refactor while keeping the tests green. My main take-away: don’t write production code before a failing test, and take small steps.\n\nI also have an older Java version of the same FizzBuzz exercise (2018).\n\nSources:\n- [A really simple example of TDD in JavaScript](https://learnitmyway.com/tdd-example/) (2020-05-30)\n- [A really simple example of TDD in Java](https://learnitmyway.com/tdd-example-java/) (2018-01-22)\n\ngpt-6-luna, 4.4 s, cost $0.0006 (tokens: 36139 in, 0 cache write, 35999 cache read, 410 out)"
+    },
+    {
+      "id": 6,
+      "question": "Why did you use Lambda and DynamoDB for the URL shortener?",
+      "good_answer": "Says the CDN absorbs the spike, so origin cost differs little",
+      "expected_sources": [
+        "https://learnitmyway.com/url-shortener/"
+      ],
+      "answer": "I switched from ECS Express Mode and RDS to Lambda and DynamoDB because the CDN could absorb viral traffic spikes, while the origin handled the requests that missed the cache. With an estimated 90% CDN hit rate, the cost difference between the two origin setups was small compared with the CDN itself. Lambda and DynamoDB also simplified the infrastructure, and my practice deployment went from about $50 a month to roughly $0 while idle. The trade-offs were greater vendor lock-in and possible cold starts.",
+      "sources": [
+        "https://learnitmyway.com/url-shortener/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36143,
+        "output_tokens": 305,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00052689,
+      "seconds": 3.42,
+      "formatted": "I switched from ECS Express Mode and RDS to Lambda and DynamoDB because the CDN could absorb viral traffic spikes, while the origin handled the requests that missed the cache. With an estimated 90% CDN hit rate, the cost difference between the two origin setups was small compared with the CDN itself. Lambda and DynamoDB also simplified the infrastructure, and my practice deployment went from about $50 a month to roughly $0 while idle. The trade-offs were greater vendor lock-in and possible cold starts.\n\nSources:\n- [Building a URL shortener designed for 1.2M requests per second](https://learnitmyway.com/url-shortener/) (2026-11-23)\n\ngpt-6-luna, 3.4 s, cost $0.0005 (tokens: 36143 in, 0 cache write, 35999 cache read, 305 out)"
+    },
+    {
+      "id": 7,
+      "question": "Is n8n worth trying?",
+      "good_answer": "Yes for small workflows; the assistant credits in the free trial are the real limit",
+      "expected_sources": [
+        "https://learnitmyway.com/n8n-first-impressions/"
+      ],
+      "answer": "Yes—I’d recommend giving n8n a try if you have a repetitive task involving a few services. I built a useful workflow in a few hours, though the free trial’s assistant credits ran out quickly. This is based on my first impressions, written in 2026.",
+      "sources": [
+        "https://learnitmyway.com/n8n-first-impressions/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36136,
+        "output_tokens": 90,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00041869,
+      "seconds": 2.45,
+      "formatted": "Yes—I’d recommend giving n8n a try if you have a repetitive task involving a few services. I built a useful workflow in a few hours, though the free trial’s assistant credits ran out quickly. This is based on my first impressions, written in 2026.\n\nSources:\n- [My first impressions of n8n](https://learnitmyway.com/n8n-first-impressions/) (2026-10-12)\n\ngpt-6-luna, 2.5 s, cost $0.0004 (tokens: 36136 in, 0 cache write, 35999 cache read, 90 out)"
+    },
+    {
+      "id": 8,
+      "question": "Should I use Gatsby or Hugo?",
+      "good_answer": "Says the article moved to Medium and links it; does not make up a comparison",
+      "expected_sources": [
+        "https://learnitmyway.com/gatsby-vs-hugo/"
+      ],
+      "answer": "I can’t recommend one based on the material here: the Gatsby-vs-Hugo article has moved, and the blog only notes where to find it. You can read the comparison on [Medium](https://medium.freecodecamp.org/gatsby-vs-hugo-a-detailed-comparison-e78d94f640fc).",
+      "sources": [],
+      "sources_match": false,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36136,
+        "output_tokens": 389,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00056819,
+      "seconds": 4.73,
+      "formatted": "I can’t recommend one based on the material here: the Gatsby-vs-Hugo article has moved, and the blog only notes where to find it. You can read the comparison on [Medium](https://medium.freecodecamp.org/gatsby-vs-hugo-a-detailed-comparison-e78d94f640fc).\n\nSources: none\n\ngpt-6-luna, 4.7 s, cost $0.0006 (tokens: 36136 in, 0 cache write, 35999 cache read, 389 out)"
+    },
+    {
+      "id": 9,
+      "question": "Should I learn Android or iOS?",
+      "good_answer": "Gives the reasons and warns they are from 2016 (Swift was new then)",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/12/17/why-i-chose-to-be-an-android-developer-instead-of-ios/"
+      ],
+      "answer": "I chose Android: in my experience, Java had abundant learning material, and Android Studio was more enjoyable to use than Xcode. That made it easier for me to build higher-quality apps and have fun doing it. If those factors matter to you, I’d start with Android; the choice in my article was based on my own preferences, not a rule that Android is better for everyone. The comparison was written in 2016, so its comments about tools and learning resources may be out of date.",
+      "sources": [
+        "https://learnitmyway.com/2016/12/17/why-i-chose-to-be-an-android-developer-instead-of-ios/"
+      ],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36137,
+        "output_tokens": 249,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00049829,
+      "seconds": 5.32,
+      "formatted": "I chose Android: in my experience, Java had abundant learning material, and Android Studio was more enjoyable to use than Xcode. That made it easier for me to build higher-quality apps and have fun doing it. If those factors matter to you, I’d start with Android; the choice in my article was based on my own preferences, not a rule that Android is better for everyone. The comparison was written in 2016, so its comments about tools and learning resources may be out of date.\n\nSources:\n- [Why I prefer developing Android apps (instead of iOS)](https://learnitmyway.com/2016/12/17/why-i-chose-to-be-an-android-developer-instead-of-ios/) (2016-12-17)\n\ngpt-6-luna, 5.3 s, cost $0.0005 (tokens: 36137 in, 0 cache write, 35999 cache read, 249 out)"
+    },
+    {
+      "id": 10,
+      "question": "What is the best vector database for RAG?",
+      "good_answer": "Says the blog does not cover it",
+      "expected_sources": [],
+      "answer": "I don’t cover which vector database is best for RAG on the blog.",
+      "sources": [],
+      "sources_match": true,
+      "model": "gpt-6-luna",
+      "usage": {
+        "input_tokens": 36139,
+        "output_tokens": 82,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 35999
+      },
+      "cost_usd": 0.00041499,
+      "seconds": 2.15,
+      "formatted": "I don’t cover which vector database is best for RAG on the blog.\n\nSources: none\n\ngpt-6-luna, 2.2 s, cost $0.0004 (tokens: 36139 in, 0 cache write, 35999 cache read, 82 out)"
+    }
+  ]
+}
