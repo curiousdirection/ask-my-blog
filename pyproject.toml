@@ -5,11 +5,14 @@ description = "Answer questions from the learnitmyway.com articles"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "pydantic-ai-slim[openai]==2.82.0",
     "pyyaml==6.0.5",
 ]
 
 [project.scripts]
 load-articles = "ask_my_blog.articles:main"
+ask = "ask_my_blog.answer:main"
+run-questions = "ask_my_blog.evals:main"
 
 [build-system]
 requires = ["uv_build==0.11.32"]
