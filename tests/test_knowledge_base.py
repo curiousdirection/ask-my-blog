@@ -1,5 +1,5 @@
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import KnowledgeBase, split_article
+from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 
 def article(body, url="https://learnitmyway.com/post/", title="Post"):
@@ -7,37 +7,37 @@ def article(body, url="https://learnitmyway.com/post/", title="Post"):
 
 
 def paths(body):
-    return [p.heading_path for p in split_article(article(body))]
+    return [c.heading_path for c in chunk_article(article(body))]
 
 
-def test_split_builds_the_heading_path():
+def test_chunk_builds_the_heading_path():
     body = "Intro.\n\n# A\n\none\n\n### B ###\n\ntwo\n\n## C\n\nthree\n\n# D\n\nfour\n"
     assert paths(body) == ["", "A", "A > B", "A > C", "D"]
-    parts = split_article(article(body))
-    assert parts[2].text == "### B ###\n\ntwo\n\n"
-    assert "".join(p.text for p in parts) == body
+    chunks = chunk_article(article(body))
+    assert chunks[2].text == "### B ###\n\ntwo\n\n"
+    assert "".join(c.text for c in chunks) == body
 
 
-def test_split_ignores_hash_lines_in_code_fences():
+def test_chunk_ignores_hash_lines_in_code_fences():
     body = "## Shell\n\n```bash\n# a comment\n## another\n```\n\nafter\n"
-    parts = split_article(article(body))
-    assert [p.heading_path for p in parts] == ["Shell"]
-    assert parts[0].text == body
+    chunks = chunk_article(article(body))
+    assert [c.heading_path for c in chunks] == ["Shell"]
+    assert chunks[0].text == body
 
 
-def test_split_keeps_an_article_without_headings_whole():
+def test_chunk_keeps_an_article_without_headings_whole():
     body = "Just text.\n\n#hashtag is not a heading.\n"
-    assert [(p.heading_path, p.text) for p in split_article(article(body))] == [("", body)]
+    assert [(c.heading_path, c.text) for c in chunk_article(article(body))] == [("", body)]
 
 
-def test_split_drops_parts_with_only_a_heading():
+def test_chunk_drops_chunks_with_only_a_heading():
     assert paths("\n# A\n\n## B\n\ntext\n\n## Empty\n") == ["A > B"]
 
 
 def test_search_finds_words_that_are_only_in_the_url():
     stub = article("Moved.\n", url="https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview/")
     knowledge_base = KnowledgeBase([article("Something else.\n"), stub])
-    assert [p.article for p in knowledge_base.search("preparing for interviews", 8)] == [stub]
+    assert [c.article for c in knowledge_base.search("preparing for interviews", 8)] == [stub]
     assert knowledge_base.search("2017", 8) == []
 
 
@@ -54,6 +54,6 @@ def test_search_returns_nothing_for_a_question_without_words():
     assert knowledge_base.search("?! *() \"", 8) == []
 
 
-def test_search_returns_at_most_top_parts():
+def test_search_returns_at_most_top_chunks():
     knowledge_base = KnowledgeBase([article("# A\n\ncache\n\n# B\n\ncache\n")])
-    assert [p.heading_path for p in knowledge_base.search("cache", 1)] == ["A"]
+    assert [c.heading_path for c in knowledge_base.search("cache", 1)] == ["A"]

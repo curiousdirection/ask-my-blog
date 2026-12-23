@@ -16,7 +16,7 @@ uv run load-articles ../learnitmyway/content/post
 
 There are two versions. Select one with `--version`:
 
-- `knowledge-base` (default): splits each article at its headings and searches the parts with SQLite full-text search ([why SQLite](docs/decisions/0001-search-with-sqlite-fts5.md)). It sends only the best parts to the model. If the search finds nothing, it does not call the model.
+- `knowledge-base` (default): splits each article into chunks at its headings ([why](docs/decisions/0002-chunk-articles-at-headings.md)) and searches the chunks with SQLite full-text search ([why SQLite](docs/decisions/0001-search-with-sqlite-fts5.md)). It sends only the best chunks to the model. If the search finds nothing, it does not call the model.
 - `one-prompt`: sends all articles to the model in one prompt. The articles are cached, so questions after the first cost less.
 
 The answer lists its source articles with links and dates. The model can only cite URLs of articles that it received.
@@ -31,7 +31,7 @@ uv run ask "Is n8n worth trying?"
 uv run ask --version one-prompt "Is n8n worth trying?"
 ```
 
-Options: `--version` (default `knowledge-base`), `--top` (number of parts that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
+Options: `--version` (default `knowledge-base`), `--top` (number of chunks that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
 
 ## Run the starter questions
 

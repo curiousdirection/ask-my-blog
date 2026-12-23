@@ -1,7 +1,7 @@
 """Answer a question from the blog articles, in one of two versions.
 
 "one-prompt" sends all articles to the model. "knowledge-base" searches the articles
-and sends only the parts that match the question best.
+and sends only the chunks that match the question best.
 
 The model is any Pydantic AI model string, so the vendor and host can change
 without code changes. The default is GPT-6 Luna on the OpenAI API.
@@ -28,7 +28,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.settings import ModelSettings
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import KnowledgeBase, Part
+from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
 
 # No start-up banner and no daily update check (a network call) from Pydantic AI.
 # Pydantic AI reads these at the first agent run, so after the imports is early enough.
@@ -65,7 +65,7 @@ INSTRUCTIONS = f"""{RULES}
 
 The articles follow. Each one is in an <article> element."""
 
-PART_INSTRUCTIONS = f"""{RULES}
+CHUNK_INSTRUCTIONS = f"""{RULES}
 
 A search picked parts of articles for this question. Some of them may not answer it. \
 The parts follow. Each one is in an <article> element, with its headings in "section". \
@@ -110,9 +110,9 @@ def build_system(articles: list[Article]) -> str:
     return "\n\n".join([INSTRUCTIONS] + [article_element(a, a.body) for a in articles])
 
 
-def build_part_system(parts: list[Part]) -> str:
-    elements = [article_element(p.article, p.text, p.heading_path) for p in parts]
-    return "\n\n".join([PART_INSTRUCTIONS] + elements)
+def build_chunk_system(chunks: list[Chunk]) -> str:
+    elements = [article_element(c.article, c.text, c.heading_path) for c in chunks]
+    return "\n\n".join([CHUNK_INSTRUCTIONS] + elements)
 
 
 def answer_type(articles: list[Article]) -> type[BaseModel]:
@@ -187,9 +187,9 @@ def ask(
     searched = None
     per_run = {}
     if knowledge_base:
-        parts = knowledge_base.search(question, top)
-        searched = articles = list(dict.fromkeys(p.article for p in parts))
-        if not parts:
+        chunks = knowledge_base.search(question, top)
+        searched = articles = list(dict.fromkeys(c.article for c in chunks))
+        if not chunks:
             return Answer(
                 question=question,
                 text=NOT_COVERED,
@@ -200,7 +200,7 @@ def ask(
                 seconds=time.perf_counter() - start,
                 searched=[],
             )
-        per_run = {"instructions": build_part_system(parts), "output_type": answer_type(articles)}
+        per_run = {"instructions": build_chunk_system(chunks), "output_type": answer_type(articles)}
     try:
         result = agent.run_sync(question, **per_run)
     except UnexpectedModelBehavior as error:
@@ -290,9 +290,9 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         choices=VERSIONS,
         default=DEFAULT_VERSION,
         help="what to send to the model: one-prompt = all articles, "
-        "knowledge-base = only the parts that match the question",
+        "knowledge-base = only the chunks that match the question",
     )
-    parser.add_argument("--top", type=positive_int, default=DEFAULT_TOP, help="knowledge-base: parts to send")
+    parser.add_argument("--top", type=positive_int, default=DEFAULT_TOP, help="knowledge-base: chunks to send")
 
 
 def prepare(args: argparse.Namespace, articles: list[Article]) -> tuple[Agent, KnowledgeBase | None]:

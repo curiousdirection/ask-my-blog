@@ -208,12 +208,12 @@ def knowledge_base_agent(*answers, seen):
     return agent
 
 
-def test_knowledge_base_agent_does_not_cache_the_parts():
+def test_knowledge_base_agent_does_not_cache_the_chunks():
     agent = build_knowledge_base_agent(effort="low", max_tokens=500)
     assert agent.model_settings == {"max_tokens": 500, "thinking": "low"}
 
 
-def test_knowledge_base_sends_only_found_parts_and_allows_only_their_urls():
+def test_knowledge_base_sends_only_found_chunks_and_allows_only_their_urls():
     seen = []
     agent = knowledge_base_agent(
         {"answer": "Made up.", "sources": [CAREERS.url]},  # not found by the search: retried
@@ -230,7 +230,7 @@ def test_knowledge_base_sends_only_found_parts_and_allows_only_their_urls():
     assert answer.sources == answer.searched == [GATSBY]
 
 
-def test_knowledge_base_sends_the_heading_path_and_top_parts():
+def test_knowledge_base_sends_the_heading_path_and_top_chunks():
     article = Article("Shortener", "2020-01-01", "https://learnitmyway.com/url-shortener/", "", None,
                       "## Decisions\n\n### No Redis cache\n\nThe CDN is enough.\n\n## Cost\n\nA cache costs money.\n")
     seen = []

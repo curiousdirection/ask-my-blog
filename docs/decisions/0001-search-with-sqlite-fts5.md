@@ -10,7 +10,7 @@ Accepted, 2026-12-22.
 
 - A question box for learnitmyway.com answers from 36 public blog articles. The articles change only when the owner publishes.
 - Version 1 sends all articles (about 36,000 tokens) with each question.
-- The new version splits articles at headings (223 parts) and sends only the best 8 parts.
+- The new version splits articles at headings into 223 chunks ([ADR 0002](0002-chunk-articles-at-headings.md)) and sends only the best 8 chunks.
 - The planned host is Amazon Web Services (AWS) Lambda.
 
 ## Decision
@@ -41,6 +41,6 @@ Accepted, 2026-12-22.
 ## Revisit when
 
 - Failure analysis shows misses because of different wording. Then consider hybrid search.
-- There are many thousands of parts, or the parts change constantly.
+- There are many thousands of chunks, or the chunks change constantly.
 - Several services must search the same data (example: normal search).
 - PostgreSQL already runs for a different purpose.
