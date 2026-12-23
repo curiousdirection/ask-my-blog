@@ -15,6 +15,12 @@ Don't document what reading the code makes clear. If the code isn't clear, impro
 
 If you document something make it clear so a human can review it.
 
+## Architecture decision records (ADRs)
+
+An ADR in `docs/decisions` records what we knew on its date. After its pull request is merged, do not change it, even if its numbers become old. The only permitted change is a link to a newer ADR. If a decision changes, write a new ADR.
+
+Put a measured number in one ADR only, with its date. Other documents link to it.
+
 ## Library docs
 
 Library APIs change faster than training data, so check the current docs before using one. 

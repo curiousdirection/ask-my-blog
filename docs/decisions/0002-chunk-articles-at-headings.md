@@ -13,7 +13,7 @@ Accepted, 2026-12-23.
 - The search matches words. It does not use embeddings (numbers that represent the meaning of text), so no embedding model limits the chunk size now.
 - A trial of hybrid search (text plus vector) is planned, after the evals: see "Improve retrieval" in the [project plan](https://claude.ai/artifact/Xr4pbFzVK8HgdvsU9yFs3t#abd9f984-4c35).
 
-Measured on the 36 articles, 2026-12-23:
+Measured on 2026-12-23, with 36 articles. Do not update these numbers:
 
 | Measure | Value |
 |---|---|
@@ -28,7 +28,7 @@ Measured on the 36 articles, 2026-12-23:
 
 - Start a new chunk at each Markdown heading, at all levels. Ignore `#` lines in code blocks.
 - Keep the heading path with each chunk, for example `Interesting decisions > No Redis cache`. Search it and send it to the model.
-- Do not make a chunk for a heading that has only subheadings (11 headings). It stays in their heading paths.
+- Do not make a chunk for a heading that has only subheadings. It stays in their heading paths.
 - Make a chunk for a heading with no text and no subheadings. The heading can be the content, for example a link.
 - Set no size limit and no overlap.
 
