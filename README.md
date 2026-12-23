@@ -38,10 +38,12 @@ Options: `--version` (default `knowledge-base`), `--top` (number of chunks that 
 `evals/starter_questions.json` holds 12 questions that a visitor could ask without knowing the articles. Each one has the articles and the sections that should answer it. `run-questions` does not use the sections yet.
 
 ```bash
-uv run run-questions
+uv run run-questions --note "send 12 chunks, not 8" --top 12
 ```
 
-This command takes the same options as `ask`. It writes `results/<version>-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question. For `knowledge-base`, it also shows if the search found the expected articles. This separates a search failure from a model failure.
+Use `--note` to say what you changed. Each result keeps the note and the git commit, so the results are also a changelog. Commit your changes before a run: if you did not, the commit ends with `+changes` and does not show what ran.
+
+This command also takes the same options as `ask`. It writes `results/<version>-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question. For `knowledge-base`, it also shows if the search found the expected articles. This separates a search failure from a model failure.
 
 ## AWS
 
