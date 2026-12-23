@@ -80,8 +80,6 @@ Then use a model on Amazon Bedrock:
 uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
 ```
 
-AWS can run a `global.` model in any country. To keep the data in the EU, use an `eu.` model, for example `bedrock:eu.anthropic.claude-haiku-5-5`.
-
 ## Test
 
 ```bash
