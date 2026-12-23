@@ -1,7 +1,5 @@
 # ADR 0003: Search vectors in memory with a small local model
 
-ADR: architecture decision record.
-
 ## Status
 
 Accepted, 2026-12-23. This is a trial: only the search eval (`run-search`) uses vector search.
