@@ -1,7 +1,5 @@
 # ADR 0001: Search the articles with SQLite FTS5
 
-ADR: architecture decision record.
-
 ## Status
 
 Accepted, 2026-12-22.
