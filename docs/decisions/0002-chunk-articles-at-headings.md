@@ -17,19 +17,17 @@ Measured on 2026-12-23, with 36 articles. Do not update these numbers:
 
 | Measure | Value |
 |---|---|
-| Chunks | 224 |
-| Median chunk | 54 words |
-| 90% of chunks | 156 words or fewer |
+| Chunks | 235 |
+| Median chunk | 51 words |
+| 90% of chunks | 150 words or fewer |
 | Largest chunk | 807 words |
-| Chunks with fewer than 50 words | 99, of which 25 have fewer than 20 |
+| Chunks with fewer than 50 words | 110, of which 36 have fewer than 20 |
 | Articles without headings (one chunk each) | 12, of which 6 are short notes that link to a moved article |
 
 ## Decision
 
 - Start a new chunk at each Markdown heading, at all levels. Ignore `#` lines in code blocks.
 - Keep the heading path with each chunk, for example `Interesting decisions > No Redis cache`. Search it and send it to the model.
-- Do not make a chunk for a heading that has only subheadings. It stays in their heading paths.
-- Make a chunk for a heading with no text and no subheadings. The heading can be the content, for example a link.
 - Set no size limit and no overlap.
 
 ## Options considered
@@ -47,7 +45,7 @@ Measured on 2026-12-23, with 36 articles. Do not update these numbers:
 
 - A chunk can lose context from the rest of its article. The title and heading path help, but do not replace it.
 - An answer that needs many sections of one article can miss some of them.
-- Very short chunks can use some of the 8 places and give little information.
+- Very short chunks can use some of the 8 places and give little information. Some have only a heading. Special rules for them did not change the search result for any starter question, so we have none.
 - We did not compare the options with a test. The choice comes from the article structure and the sizes above.
 
 ## Revisit when
