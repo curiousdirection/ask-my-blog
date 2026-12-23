@@ -10,7 +10,8 @@ Accepted, 2026-12-23.
 
 - The search ([ADR 0001](0001-search-with-sqlite-fts5.md)) sends the best 8 chunks to the model, not full articles.
 - The articles are Markdown, and most have headings that divide them by topic.
-- The search matches words. It does not use embeddings (numbers that represent the meaning of text), so no embedding model limits the chunk size.
+- The search matches words. It does not use embeddings (numbers that represent the meaning of text), so no embedding model limits the chunk size now.
+- A trial of hybrid search (text plus vector) is planned, after the evals: see "Improve retrieval" in the [project plan](https://claude.ai/artifact/Xr4pbFzVK8HgdvsU9yFs3t#abd9f984-4c35).
 
 Measured on the 36 articles, 2026-12-23:
 
@@ -20,7 +21,7 @@ Measured on the 36 articles, 2026-12-23:
 | Median chunk | 54 words |
 | 90% of chunks | 156 words or fewer |
 | Largest chunk | 807 words |
-| Chunks with fewer than 20 words | 24 |
+| Chunks with fewer than 50 words | 98, of which 24 have fewer than 20 |
 | Articles without headings (one chunk each) | 12, of which 6 are short notes that link to a moved article |
 
 ## Decision
@@ -52,4 +53,7 @@ Measured on the 36 articles, 2026-12-23:
 
 - Failure analysis shows that the search found the correct article but the wrong chunk, or that a chunk had too little context. Then try to send the full article, or the chunks next to the match.
 - New articles have long sections or no headings.
-- We add vector search. Embedding models have input limits, and short chunks can give weak vectors.
+- We try hybrid search. Then:
+  - Check the input limit of the embedding model. The largest chunk is about 1,700 tokens (estimate: 4 characters per token).
+  - Compare a few chunk sizes with the evals.
+  - Test two fixes for short chunks, which can give weak vectors: embed the title and heading path with the text, or merge short chunks with their neighbours.
