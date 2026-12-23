@@ -1,6 +1,6 @@
 # ADR 0003: Search vectors in memory with a small local model
 
-ADR: architecture decision record. Vector: a list of numbers that represents the meaning of a text. Embedding model: the model that makes the vectors.
+ADR: architecture decision record.
 
 ## Status
 
