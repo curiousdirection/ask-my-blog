@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from botocore.exceptions import BotoCoreError
 from pydantic import BaseModel, Field, create_model
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import (
@@ -232,13 +233,16 @@ def ask(
 
 
 # Errors that the command-line tools show as one short message, not a traceback.
-CLI_ERRORS = (AnswerError, ModelAPIError, UserError)
+# Pydantic AI does not wrap some AWS errors, such as missing credentials: those are BotoCoreError.
+CLI_ERRORS = (AnswerError, ModelAPIError, UserError, BotoCoreError)
 
 
 def provider_error(error: Exception) -> tuple[str | None, str | None]:
     """The error code and message that the model provider sent, if any."""
     body = getattr(error, "body", None)
     body = body if isinstance(body, dict) else {}
+    if "Error" in body:  # Amazon Bedrock
+        return body["Error"].get("Code"), body["Error"].get("Message")
     return body.get("code") or getattr(error, "provider_error_code", None), body.get("message")
 
 
@@ -246,6 +250,11 @@ def explain(error: Exception, model: str) -> str:
     """A short message that says what went wrong and what to check, with the provider's own words."""
     code, message = provider_error(error)
     said = f" The provider said: {code}: {message}" if code or message else ""
+    if model.startswith("bedrock:") and isinstance(error, (ModelAuthenticationError, BotoCoreError)):
+        return (
+            "AWS did not accept the request. Check that you are logged in (aws login), that AWS_PROFILE is set, "
+            f"and that your account has access to the model.{said or f' AWS said: {error}'}"
+        )
     if isinstance(error, ModelAuthenticationError):
         return f"The model provider did not accept your credentials. Check the API key (OPENAI_API_KEY).{said}"
     if isinstance(error, ModelNotFoundError):

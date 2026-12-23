@@ -5,6 +5,7 @@ from pathlib import Path
 from textwrap import dedent
 
 import pytest
+from botocore.exceptions import NoCredentialsError
 
 from pydantic_ai import ModelResponse, RequestUsage, TextPart, ToolCallPart
 from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError
@@ -12,6 +13,7 @@ from pydantic_ai.models import infer_model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ask_my_blog.answer import (
+    CLI_ERRORS,
     DEFAULT_TOP,
     AnswerError,
     Usage,
@@ -169,6 +171,22 @@ def test_explain_auth_error_names_the_api_key_and_the_provider_message():
     text = explain(error, "openai:gpt-6-luna")
     assert "OPENAI_API_KEY" in text
     assert "invalid_api_key: Incorrect API key provided." in text
+
+
+def test_explain_bedrock_auth_error_names_aws_and_the_provider_message():
+    error = ModelAuthenticationError(
+        "m", "Denied", body={"Error": {"Code": "AccessDeniedException", "Message": "No access to the model."}}
+    )
+    text = explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
+    assert "AWS_PROFILE" in text
+    assert "OPENAI_API_KEY" not in text
+    assert "AccessDeniedException: No access to the model." in text
+
+
+def test_missing_aws_credentials_are_a_short_message():
+    error = NoCredentialsError()
+    assert isinstance(error, CLI_ERRORS)
+    assert "aws login" in explain(error, "bedrock:global.anthropic.claude-haiku-5-5")
 
 
 def test_explain_missing_model_names_the_model():

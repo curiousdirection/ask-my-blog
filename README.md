@@ -31,7 +31,7 @@ uv run ask "Is n8n worth trying?"
 uv run ask --version one-prompt "Is n8n worth trying?"
 ```
 
-Options: `--version` (default `knowledge-base`), `--top` (number of chunks that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. Only the OpenAI provider is installed; another provider, such as Amazon Bedrock or Ollama, needs its Pydantic AI extra in `pyproject.toml`.
+Options: `--version` (default `knowledge-base`), `--top` (number of chunks that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. The OpenAI and Amazon Bedrock providers are installed; another provider, such as Ollama, needs its Pydantic AI extra in `pyproject.toml`.
 
 ## Run the starter questions
 
@@ -61,12 +61,26 @@ Questions without expected sections are left out.
 
 ## AWS
 
-Region: eu-north-1
+Set up:
+
+```bash
+aws configure set region eu-north-1 --profile playground
+```
+
+Log in:
 
 ```bash
 aws login --profile playground
 export AWS_PROFILE=playground
 ```
+
+Then use a model on Amazon Bedrock:
+
+```bash
+uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
+```
+
+AWS can run a `global.` model in any country. To keep the data in the EU, use an `eu.` model, for example `bedrock:eu.anthropic.claude-haiku-5-5`.
 
 ## Test
 
