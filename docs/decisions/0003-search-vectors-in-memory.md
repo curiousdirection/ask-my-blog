@@ -17,14 +17,14 @@ Measured on 2026-12-23, with 36 articles (235 chunks) and the 8 starter question
 | Search | Recall, best 8 | Recall, best 12 | Recall, best 20 | Mean reciprocal rank |
 |---|--:|--:|--:|--:|
 | Text | 44% | 44% | 62% | 0.48 |
-| Vector | 75% | 75% | 81% | 0.61 |
+| Vector | 81% | 94% | 100% | 0.61 |
 
 8 questions are few: one question changes recall by up to 12 points. This shows a direction, not a proof.
 
 ## Decision
 
 - Keep the vectors in a NumPy array in memory. Compare the question with every chunk. Use no vector database.
-- Make the vectors with `BAAI/bge-small-en-v1.5`, which runs locally through FastEmbed.
+- Make the vectors with `jinaai/jina-embeddings-v2-small-en`, which runs locally through FastEmbed. It reads up to 8,192 tokens, so it reads every chunk to its end. The largest chunk has 2,154 tokens.
 - Make each vector from the chunk text, which includes its own heading but not the article title.
 
 ## Options considered
@@ -33,31 +33,37 @@ Where to keep the vectors:
 
 | Option | Good | Bad |
 |---|---|---|
-| NumPy array | A few lines of code. Always finds the closest vectors. All vectors use 0.4 MB, and one comparison takes about 0.02 ms | Compares every chunk, so it slows down as chunks increase |
+| NumPy array | A few lines of code. Always finds the closest vectors. All vectors use 0.5 MB, and one comparison takes about 0.02 ms | Compares every chunk, so it slows down as chunks increase |
 | sqlite-vec | Uses the SQLite that we have | An extension to install on AWS Lambda. No gain at this size |
 | LanceDB, or PostgreSQL with pgvector | Good for many vectors | See ADR 0001. No gain at this size |
 
-Which embedding model. All rows use the chunk text only, and the question instruction if the model has one:
+Which embedding model. All rows use the chunk text only, and the instruction for questions if the model has one:
 
-| Option | Recall, best 8 | Mean reciprocal rank | Notes |
-|---|--:|--:|---|
-| bge-small-en-v1.5 | 75% | 0.61 | 65 MB |
-| bge-base-en-v1.5 | 62% | 0.60 | About 3 times slower |
-| snowflake-arctic-embed-s | 50% | 0.46 | The only one that found "who are you?" |
-| potion-retrieval-32M | 56% | 0.31 | Fastest |
-| all-MiniLM-L6-v2 | 38% | 0.33 | |
-| A model on Amazon Bedrock or the OpenAI API | Not measured | Not measured | A network call and a login for each run |
+| Option | Reads whole chunks | Recall, best 8 | Recall, best 20 | Mean reciprocal rank |
+|---|---|--:|--:|--:|
+| jina-embeddings-v2-small-en (125 MB) | Yes | 81% | 100% | 0.61 |
+| nomic-embed-text-v1.5-Q | Yes | 56% | 75% | 0.42 |
+| granite-embedding-small-english-r2 | Yes | 44% | 75% | 0.31 |
+| bge-small-en-v1.5 (65 MB) | No | 75% | 81% | 0.61 |
+| bge-base-en-v1.5 | No | 62% | 81% | 0.60 |
+| potion-retrieval-32M | No | 56% | 56% | 0.31 |
+| snowflake-arctic-embed-s | No | 50% | 88% | 0.46 |
+| all-MiniLM-L6-v2 | No | 38% | 50% | 0.33 |
+| A model on Amazon Bedrock or the OpenAI API | Not checked | Not measured | Not measured | Not measured |
 
-ADR 0002 suggests a test: add the article title and heading path to each chunk before we make its vector. We tested this with bge-small-en-v1.5, and it did not help. Recall for the best 8 stayed at 75%, but the mean reciprocal rank fell from 0.61 to 0.51. So we use the chunk text only.
+"No" means that the model reads only the first 512 tokens of a chunk, or 256 for all-MiniLM-L6-v2. A limit of 512 tokens cuts 14 of our 235 chunks and ignores about 20% of all the text. FastEmbed gives no warning. We do not accept this, so we use a model that reads whole chunks.
+
+We also tried to keep bge-small-en-v1.5 and split its long chunks. This needs more code, and recall for the best 8 fell to 69%.
+
+ADR 0002 suggests a test: add the article title and heading path to each chunk before we make its vector. It did not help: recall for the best 8 fell from 81% to 75%, and the mean reciprocal rank fell from 0.61 to 0.55. So we use the chunk text only.
 
 ## Consequences
 
-- We tested five models on these 8 questions and chose the one with the best score. Part of that score can be luck, so expect a smaller gain on new questions.
-- "who are you?" still finds no expected section.
-- The model reads at most 512 tokens. It ignores the end of 14 of the 235 chunks. The largest has 2,154 tokens.
+- We tested eight models on these 8 questions and chose the one with the best score. Part of that score can be luck, so expect a smaller gain on new questions.
+- Vector search finds longer chunks, so the best 8 chunks have more words than with text search: 1,447 and 980 on average. If `ask` uses it, each question sends more text to the model.
 - Vector search always returns chunks, also for "write me a poem about cats". If `ask` uses it, the answer "The blog does not cover this" without a model call no longer happens.
 - FastEmbed and its dependencies are large: all production packages use 287 MB. This is more than the [250 MB limit](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) for an AWS Lambda zip file, so Lambda needs a container image if `ask` uses this.
-- `run-search` makes all chunk vectors again in each run, which takes a few seconds. In production, make them when an article is published and save them in a file.
+- `run-search` makes all chunk vectors again in each run, which takes about 15 seconds. In production, make them when an article is published and save them in a file.
 - A different embedding model needs new vectors for all chunks.
 
 ## Revisit when

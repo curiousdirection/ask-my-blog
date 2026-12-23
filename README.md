@@ -57,7 +57,7 @@ uv run run-search --search vector --note "a different embedding model"
 - `text` (default): matches words. `ask` uses this one.
 - `vector`: matches meaning, with an embedding model that runs on your computer ([why](docs/decisions/0003-search-vectors-in-memory.md)). The first run downloads the model.
 
-This command does not call the model that writes the answers, so it is free and takes seconds. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
+This command does not call the model that writes the answers, so it is free. `text` takes less than a second, `vector` about 15 seconds. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
 
 - **Recall:** the part of the expected sections that the search finds, for 8, 12 and 20 chunks.
 - **Mean reciprocal rank:** how high the first expected section is. 1 is best.
