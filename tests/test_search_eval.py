@@ -1,85 +1,109 @@
 from textwrap import dedent
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import KnowledgeBase
-from ask_my_blog.search_eval import evaluate, mean_reciprocal_rank, recall, report_markdown
+from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
+from ask_my_blog.search_eval import (
+    count_found,
+    evaluate,
+    first_expected_rank,
+    mean_reciprocal_rank,
+    recall,
+    report_markdown,
+    section,
+)
 
-URL = "https://learnitmyway.com/post/"
-
-# A search for "cache" finds "Often" first and "Once" second. It does not find "Never".
-POST = Article(
-    title="Post",
+# A small blog with one article. The article has three sections.
+ARTICLE = Article(
+    title="About me",
     date="2020-01-01",
-    url=URL,
+    url="https://learnitmyway.com/about-me/",
     excerpt="",
     external_url=None,
     body=dedent("""\
-        ## Often
+        ## Hobbies
 
-        cache cache cache
+        I like football.
 
-        ## Once
+        ## Python
 
-        cache and some other words here
+        I wrote this blog's search in Python.
 
-        ## Never
+        ## Courses
 
-        nothing
+        I took a course about databases.
         """),
 )
+HOBBIES, PYTHON, COURSES = chunk_article(ARTICLE)
 
 
-def cache_question(id, expected_sections):
-    return {
-        "id": id,
-        "question": "cache",
-        "expected_sections": [{"url": URL, "section": section} for section in expected_sections],
+def test_count_found():
+    search_results = [HOBBIES, PYTHON]
+    expected = {section(PYTHON), section(COURSES)}
+
+    # The search found Python, but not Courses.
+    assert count_found(search_results, expected) == 1
+
+
+def test_first_expected_rank():
+    search_results = [HOBBIES, PYTHON]
+
+    # Python is the second result.
+    assert first_expected_rank(search_results, {section(PYTHON)}) == 2
+
+    # Courses is not in the results.
+    assert first_expected_rank(search_results, {section(COURSES)}) is None
+
+
+def test_recall():
+    question_a = {"expected": 2, "found": {8: 1}}  # found 1 of 2 sections: 50%
+    question_b = {"expected": 1, "found": {8: 1}}  # found 1 of 1 section: 100%
+
+    # The average of 50% and 100%.
+    assert recall([question_a, question_b], top=8) == 0.75
+
+
+def test_mean_reciprocal_rank():
+    question_a = {"first_rank": 1}  # first place scores 1
+    question_b = {"first_rank": 2}  # second place scores 1/2
+    question_c = {"first_rank": None}  # not found scores 0
+
+    # The average of 1, 1/2 and 0.
+    assert mean_reciprocal_rank([question_a, question_b, question_c]) == 0.5
+
+
+def test_evaluate():
+    python_question = {
+        "id": 1,
+        "question": "Python?",
+        "expected_sections": [{"url": ARTICLE.url, "section": "Python"}],
+    }
+    cat_poem = {
+        "id": 2,
+        "question": "write me a poem about cats",
+        "expected_sections": [],
     }
 
+    rows = evaluate(KnowledgeBase([ARTICLE]), [python_question, cat_poem], tops=[8])
 
-def test_counts_the_expected_sections_in_the_best_chunks():
-    questions = [cache_question(1, expected_sections=["Once", "Never"])]
-
-    [row] = evaluate(KnowledgeBase([POST]), questions, tops=[1, 8])
-
-    assert row["expected"] == 2
-    assert row["found"][1] == 0  # the best chunk is "Often", which we did not expect
-    assert row["found"][8] == 1  # "Once", but not "Never"
-    assert row["first_rank"] == 2  # "Once" is the second result
-
-
-def test_skips_questions_without_expected_sections():
-    questions = [
-        cache_question(1, expected_sections=["Once"]),
-        cache_question(2, expected_sections=[]),
-    ]
-
-    rows = evaluate(KnowledgeBase([POST]), questions, tops=[8])
-
-    assert [row["id"] for row in rows] == [1]
-
-
-def test_metrics_are_averages_over_the_questions():
-    questions = [
-        cache_question(1, expected_sections=["Often"]),
-        cache_question(2, expected_sections=["Once"]),
-        cache_question(3, expected_sections=["Never"]),
-    ]
-
-    rows = evaluate(KnowledgeBase([POST]), questions, tops=[1, 8])
-
-    assert recall(rows, top=1) == 1 / 3  # only "Often" is the best chunk
-    assert recall(rows, top=8) == 2 / 3  # "Often" and "Once"
-    assert mean_reciprocal_rank(rows) == (1 / 1 + 1 / 2 + 0) / 3  # ranks 1, 2 and not found
+    # There is no row for the poem, because the blog does not answer it.
+    assert len(rows) == 1
+    assert rows[0]["question"] == "Python?"
+    assert rows[0]["found"] == {8: 1}
 
 
 def test_report():
-    questions = [cache_question(1, expected_sections=["Often", "Never"])]
-    rows = evaluate(KnowledgeBase([POST]), questions, tops=[8])
+    row = {
+        "id": 1,
+        "question": "Python?",
+        "expected": 2,
+        "found": {8: 1},
+        "first_rank": 3,
+        "words": {8: 900},
+    }
 
-    report = report_markdown(rows, [8], commit="abc123", note="baseline")
+    report = report_markdown([row], tops=[8], commit="abc123", note="baseline")
 
     assert "Note: baseline" in report
     assert "Commit: abc123" in report
-    assert "| 8 | 50% |" in report
-    assert "| 1 | cache | 1/2 | 1 |" in report
+    assert "| 8 | 50% | 900 |" in report
+    assert "| 1 | Python? | 1/2 | 3 |" in report
