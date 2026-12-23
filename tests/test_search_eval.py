@@ -95,8 +95,9 @@ def test_report():
         "first_rank": 2,
     }
 
-    report = report_markdown([row], tops=[8], commit="abc123", note="baseline")
+    report = report_markdown([row], tops=[8], search="text", commit="abc123", note="baseline")
 
+    assert "Search: text" in report
     assert "Note: baseline" in report
     assert "Commit: abc123" in report
     assert "| 8 | 50% |" in report
