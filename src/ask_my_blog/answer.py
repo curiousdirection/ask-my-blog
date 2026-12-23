@@ -159,6 +159,7 @@ def build_knowledge_base_agent(
     max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> Agent:
     """The knowledge-base agent. `ask` gives it the instructions and output type of each question."""
+    # No cache setting: the chunks change with each question, so a cache would not be used again.
     return Agent(model, model_settings=model_settings(effort, max_tokens), defer_model_check=True)
 
 

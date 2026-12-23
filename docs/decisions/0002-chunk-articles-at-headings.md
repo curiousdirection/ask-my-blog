@@ -54,7 +54,9 @@ Measured on 2026-12-23, with 36 articles. Do not update these numbers:
 
 - Failure analysis shows that the search found the correct article but the wrong chunk, or that a chunk had too little context. Then try to send the full article, or the chunks next to the match.
 - New articles have long sections or no headings.
-- We try hybrid search. Then:
-  - Check the input limit of the embedding model. The largest chunk is about 1,700 tokens (estimate: 4 characters per token).
-  - Compare a few chunk sizes with the evals.
-  - Test two fixes for short chunks, which can give weak vectors: embed the title and heading path with the text, or merge short chunks with their neighbours.
+- We start the hybrid search trial. It uses vectors (lists of numbers that represent the meaning of a text), so chunk size becomes more important:
+  - **Long chunks:** an embedding model has a maximum input length. Make sure that our largest chunk fits (about 1,700 tokens, estimated at 4 characters per token).
+  - **Short chunks:** a chunk such as "No server." does not say what has no server, so its vector is not very useful. Test two fixes:
+    - Add the title and headings to the text before we make the vector, for example "Databases > SQLite: No server."
+    - Join a short chunk with the chunk next to it.
+  - Use the evals to compare these fixes and a few chunk sizes.
