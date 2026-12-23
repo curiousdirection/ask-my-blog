@@ -3,7 +3,7 @@ from textwrap import dedent
 import numpy as np
 
 from ask_my_blog.articles import Article
-from ask_my_blog.vector_search import QUESTION_INSTRUCTION, VectorSearch
+from ask_my_blog.vector_search import VectorSearch
 
 ARTICLE = Article(
     title="Pets",
@@ -32,7 +32,7 @@ VECTORS = {
     "## Cars\n\nI drive to work.\n\n": [0.0, 1.0],
     "## Cats\n\nThey sleep all day.\n\n": [1.0, 0.0],
     "## Dogs\n\nThey like walks.\n": [0.8, 0.6],
-    QUESTION_INSTRUCTION + "do you have a kitten?": [1.0, 0.0],
+    "do you have a kitten?": [1.0, 0.0],
 }
 
 

@@ -13,11 +13,8 @@ import numpy as np
 from ask_my_blog.articles import Article
 from ask_my_blog.knowledge_base import Chunk, chunk_article
 
-MODEL = "BAAI/bge-small-en-v1.5"
-# The model was trained with this text before each question, and none before each passage.
-# FastEmbed does not add it, not even in `query_embed` (checked in 0.10.0, 2026-12-23).
-# https://huggingface.co/BAAI/bge-small-en-v1.5#model-list
-QUESTION_INSTRUCTION = "Represent this sentence for searching relevant passages: "
+# Reads up to 8,192 tokens. Many small models read only 512 and ignore the rest of a chunk without a warning.
+MODEL = "jinaai/jina-embeddings-v2-small-en"
 
 # Makes one row for each text. Each row has length 1, so a dot product gives the cosine similarity.
 Embed = Callable[[list[str]], np.ndarray]
@@ -30,7 +27,8 @@ def load_model() -> Embed:
     # FastEmbed's own default is the temporary directory, which the system can clear.
     cache = os.environ.get("FASTEMBED_CACHE_PATH") or str(Path.home() / ".cache" / "fastembed")
     model = TextEmbedding(MODEL, cache_dir=cache)
-    return lambda texts: np.array(list(model.embed(texts)))
+    # Each batch is padded to its longest text, so small batches keep one long chunk from slowing all the others.
+    return lambda texts: np.array(list(model.embed(texts, batch_size=4)))
 
 
 class VectorSearch:
@@ -41,7 +39,7 @@ class VectorSearch:
 
     def search(self, question: str, top: int) -> list[Chunk]:
         """The chunks with the closest meaning, best first. Unlike text search, it always finds some."""
-        [question_vector] = self._embed([QUESTION_INSTRUCTION + question])
+        [question_vector] = self._embed([question])
         similarities = self._vectors @ question_vector
         best_first = np.argsort(-similarities, kind="stable")
         return [self._chunks[i] for i in best_first[:top]]
