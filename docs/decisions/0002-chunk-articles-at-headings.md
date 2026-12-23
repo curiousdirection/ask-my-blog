@@ -4,7 +4,7 @@ ADR: architecture decision record. Chunk: a piece of an article that the search 
 
 ## Status
 
-Proposed, 2026-12-23.
+Accepted, 2026-12-23.
 
 ## Context
 
