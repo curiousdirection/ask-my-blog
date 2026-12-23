@@ -61,7 +61,13 @@ Questions without expected sections are left out.
 
 ## AWS
 
-Region: eu-north-1
+Once on each computer, save the region in the `playground` profile. If you skip this, the first `aws login` asks for a region and suggests `us-east-1`.
+
+```bash
+aws configure set region eu-north-1 --profile playground
+```
+
+Log in again when the session ends, after 12 hours at most:
 
 ```bash
 aws login --profile playground
