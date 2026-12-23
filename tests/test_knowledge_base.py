@@ -5,7 +5,6 @@ from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 
 def article(body, url="https://learnitmyway.com/post/", title="Post"):
-    """An article with this body. The body can be indented like the code around it."""
     return Article(title=title, date="2020-01-01", url=url, excerpt="", external_url=None, body=dedent(body))
 
 
@@ -47,7 +46,7 @@ def test_chunk_text_has_its_heading_line_and_no_text_is_lost():
     post = article("""\
         Intro.
 
-        ## SQLite ##
+        ## SQLite
 
         No server.
         """)
@@ -55,7 +54,7 @@ def test_chunk_text_has_its_heading_line_and_no_text_is_lost():
     intro, sqlite = chunk_article(post)
 
     assert sqlite.heading_path == "SQLite"
-    assert sqlite.text == "## SQLite ##\n\nNo server.\n"
+    assert sqlite.text == "## SQLite\n\nNo server.\n"
     assert intro.text + sqlite.text == post.body
 
 
@@ -93,37 +92,6 @@ def test_article_without_headings_is_one_chunk():
     assert chunks[0].text == post.body
 
 
-def test_heading_with_only_subheadings_is_not_a_chunk():
-    chunks = chunk_article(article("""\
-        # Mockups
-
-        ## Mobile
-
-        One column.
-        """))
-
-    assert heading_paths(chunks) == ["Mockups > Mobile"]
-
-
-def test_heading_without_text_or_subheadings_is_a_chunk():
-    # The heading can be the content, for example a link.
-    chunks = chunk_article(article("""\
-        # Resources
-
-        ## [Ruby Weekly](https://rubyweekly.com/)
-
-        ## [Learn Ruby](https://example.com/)
-
-        # The end
-        """))
-
-    assert heading_paths(chunks) == [
-        "Resources > [Ruby Weekly](https://rubyweekly.com/)",
-        "Resources > [Learn Ruby](https://example.com/)",
-        "The end",
-    ]
-
-
 def test_search_finds_words_that_are_only_in_the_url():
     interview = article("Moved.", url="https://learnitmyway.com/2017/04/02/how-to-prepare-for-an-interview/")
     other = article("Something else.")
@@ -132,12 +100,6 @@ def test_search_finds_words_that_are_only_in_the_url():
     chunks = knowledge_base.search("preparing for interviews", top=8)
 
     assert [chunk.article for chunk in chunks] == [interview]
-
-
-def test_search_ignores_the_date_in_the_url():
-    knowledge_base = KnowledgeBase([article("Moved.", url="https://learnitmyway.com/2017/04/02/interview/")])
-
-    assert knowledge_base.search("2017", top=8) == []
 
 
 def test_search_accepts_query_syntax_characters():

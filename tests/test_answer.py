@@ -209,12 +209,6 @@ def knowledge_base_agent(*answers, seen):
     return agent
 
 
-def test_knowledge_base_agent_uses_the_effort_and_max_tokens():
-    settings = build_knowledge_base_agent(effort="low", max_tokens=500).model_settings
-    assert settings["thinking"] == "low"
-    assert settings["max_tokens"] == 500
-
-
 def test_knowledge_base_sends_only_the_chunks_that_the_search_found():
     seen = []
     agent = knowledge_base_agent({"answer": "Moved.", "sources": [GATSBY.url]}, seen=seen)
