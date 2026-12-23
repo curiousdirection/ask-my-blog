@@ -5,7 +5,7 @@ from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 
 def article(body, url="https://learnitmyway.com/post/", title="Post"):
-    # The tests indent the Markdown to make it easy to read. dedent removes that indentation.
+    # Without dedent, the indented Markdown in the tests would have spaces before each heading.
     return Article(title=title, date="2020-01-01", url=url, excerpt="", external_url=None, body=dedent(body))
 
 
