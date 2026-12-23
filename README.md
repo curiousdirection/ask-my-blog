@@ -54,8 +54,8 @@ uv run run-search --search vector --note "a different embedding model"
 
 `--search` selects the search to measure:
 
-- `text` (default): matches words. `ask` uses this one.
-- `vector`: matches meaning, with an embedding model that runs on your computer ([why](docs/decisions/0003-search-vectors-in-memory.md)). The first run downloads the model.
+- `text` (default): matches words. The `knowledge-base` version uses this search to answer questions.
+- `vector`: matches meaning. It is only measured here and does not answer questions yet. It uses an embedding model (a model that turns text into numbers that represent its meaning) that runs on your computer ([why](docs/decisions/0003-search-vectors-in-memory.md)). The first run downloads the model.
 
 This command does not call the model that writes the answers, so it is free. `text` takes less than a second, `vector` about 15 seconds. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
 
