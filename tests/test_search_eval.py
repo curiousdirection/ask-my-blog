@@ -78,27 +78,26 @@ def test_evaluate():
         "expected_sections": [],
     }
 
-    rows = evaluate(KnowledgeBase([ARTICLE]), [python_question, cat_poem], tops=[8])
+    rows = evaluate(KnowledgeBase([ARTICLE]), [python_question, cat_poem], top=8)
 
     # There is no row for the poem, because the blog does not answer it.
     assert len(rows) == 1
     assert rows[0]["question"] == "Python?"
-    assert rows[0]["found"] == {8: 1}
+    assert rows[0]["results"] == [PYTHON]
 
 
 def test_report():
     row = {
         "id": 1,
         "question": "Python?",
-        "expected": 2,
-        "found": {8: 1},
-        "first_rank": 3,
-        "words": {8: 900},
+        "expected": {section(PYTHON), section(COURSES)},
+        "results": [HOBBIES, PYTHON],
+        "first_rank": 2,
     }
 
     report = report_markdown([row], tops=[8], commit="abc123", note="baseline")
 
     assert "Note: baseline" in report
     assert "Commit: abc123" in report
-    assert "| 8 | 50% | 900 |" in report
-    assert "| 1 | Python? | 1/2 | 3 |" in report
+    assert "| 8 | 50% |" in report
+    assert "| 1 | Python? | 1/2 | 2 |" in report

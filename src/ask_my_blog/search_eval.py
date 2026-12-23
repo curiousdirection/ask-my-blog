@@ -34,8 +34,8 @@ def first_expected_rank(chunks: list[Chunk], expected: set[tuple[str, str]]) -> 
     return None
 
 
-def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], tops: list[int]) -> list[dict]:
-    """Search for each question and count how many of its expected sections the search finds.
+def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], top: int) -> list[dict]:
+    """Search for each question. Keep the results next to the sections that we expected.
 
     Skips questions without expected sections, such as "write me a poem about cats":
     the blog does not answer them, so there is nothing for the search to find.
@@ -45,14 +45,13 @@ def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], tops: list[in
         expected = {(s["url"], s["section"]) for s in q["expected_sections"]}
         if not expected:
             continue
-        chunks = knowledge_base.search(q["question"], max(tops))
+        results = knowledge_base.search(q["question"], top)
         rows.append({
             "id": q["id"],
             "question": q["question"],
-            "expected": len(expected),
-            "first_rank": first_expected_rank(chunks, expected),
-            "found": {top: count_found(chunks[:top], expected) for top in tops},
-            "words": {top: count_words(chunks[:top]) for top in tops},
+            "expected": expected,
+            "results": results,
+            "first_rank": first_expected_rank(results, expected),
         })
     return rows
 
@@ -79,8 +78,10 @@ def report_markdown(rows: list[dict], tops: list[int], commit: str | None = None
         "| --: | --: | --: |",
     ]
     for top in tops:
-        mean_recall = statistics.mean(recall(r["found"][top], r["expected"]) for r in rows)
-        words = statistics.mean(r["words"][top] for r in rows)
+        mean_recall = statistics.mean(
+            recall(count_found(r["results"][:top], r["expected"]), len(r["expected"])) for r in rows
+        )
+        words = statistics.mean(count_words(r["results"][:top]) for r in rows)
         lines.append(f"| {top} | {mean_recall:.0%} | {words:.0f} |")
     lines += [
         "",
@@ -92,7 +93,9 @@ def report_markdown(rows: list[dict], tops: list[int], commit: str | None = None
         "| --: | --- |" + " --: |" * (len(tops) + 1),
     ]
     for r in rows:
-        found = " | ".join(f"{r['found'][top]}/{r['expected']}" for top in tops)
+        found = " | ".join(
+            f"{count_found(r['results'][:top], r['expected'])}/{len(r['expected'])}" for top in tops
+        )
         lines.append(f"| {r['id']} | {r['question']} | {found} | {r['first_rank'] or 'not found'} |")
     return "\n".join(lines) + "\n"
 
@@ -108,7 +111,7 @@ def main() -> None:
     if not args.articles.exists():
         raise SystemExit(f"Error: {args.articles} does not exist. Run load-articles first.")
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
-    rows = evaluate(KnowledgeBase(load_snapshot(args.articles)), questions, TOPS)
+    rows = evaluate(KnowledgeBase(load_snapshot(args.articles)), questions, max(TOPS))
     if not rows:
         raise SystemExit(f"Error: no question in {args.questions} has expected sections.")
     report = report_markdown(rows, TOPS, git_version(), args.note)
