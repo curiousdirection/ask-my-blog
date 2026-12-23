@@ -21,6 +21,10 @@ An ADR in `docs/decisions` records what we knew on its date. After its pull requ
 
 Put a measured number in one ADR only, with its date. Other documents link to it.
 
+## Readable code
+
+Do not put much in one line. Give each argument its own line when a call does not fit easily on one, and write text with several lines as `dedent("""...""")`, not as one string with `\n`.
+
 ## Library docs
 
 Library APIs change faster than training data, so check the current docs before using one. 

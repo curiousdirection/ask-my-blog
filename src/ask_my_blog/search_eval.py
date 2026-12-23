@@ -17,28 +17,52 @@ def section(chunk: Chunk) -> tuple[str, str]:
     return chunk.article.url, chunk.heading_path
 
 
+def count_found(chunks: list[Chunk], expected: set[tuple[str, str]]) -> int:
+    found = {section(chunk) for chunk in chunks}
+    return len(found & expected)
+
+
+def count_words(chunks: list[Chunk]) -> int:
+    return sum(len(chunk.text.split()) for chunk in chunks)
+
+
+def first_expected_rank(chunks: list[Chunk], expected: set[tuple[str, str]]) -> int | None:
+    """The position of the first expected section in the results. 1 is the best result."""
+    for rank, chunk in enumerate(chunks, start=1):
+        if section(chunk) in expected:
+            return rank
+    return None
+
+
 def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], tops: list[int]) -> list[dict]:
-    """One row for each question that has expected sections. The others cannot be measured."""
+    """Search for each question and count how many of its expected sections the search finds.
+
+    Skips questions without expected sections, such as "write me a poem about cats":
+    the blog does not answer them, so there is nothing for the search to find.
+    """
     rows = []
     for q in questions:
         expected = {(s["url"], s["section"]) for s in q["expected_sections"]}
         if not expected:
             continue
         chunks = knowledge_base.search(q["question"], max(tops))
-        ranks = [rank for rank, chunk in enumerate(chunks, 1) if section(chunk) in expected]
         rows.append({
             "id": q["id"],
             "question": q["question"],
             "expected": len(expected),
-            "first_rank": min(ranks, default=None),
-            "found": {top: len({section(c) for c in chunks[:top]} & expected) for top in tops},
-            "words": {top: sum(len(c.text.split()) for c in chunks[:top]) for top in tops},
+            "first_rank": first_expected_rank(chunks, expected),
+            "found": {top: count_found(chunks[:top], expected) for top in tops},
+            "words": {top: count_words(chunks[:top]) for top in tops},
         })
     return rows
 
 
 def recall(rows: list[dict], top: int) -> float:
-    """The part of the expected sections that is in the best `top`, averaged over the questions."""
+    """How much of what we expected did the search find in its best `top` chunks?
+
+    Example: question A finds 1 of 2 expected sections (50%) and question B finds 1 of 1 (100%).
+    The recall is the average, 75%.
+    """
     return statistics.mean(r["found"][top] / r["expected"] for r in rows)
 
 
