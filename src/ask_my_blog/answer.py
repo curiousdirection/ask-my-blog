@@ -65,7 +65,8 @@ INSTRUCTIONS = f"""{RULES}
 
 The articles follow. Each one is in an <article> element."""
 
-# The prompt says "parts", not "chunks": the model can repeat its words in answers to readers.
+# The model sometimes repeats words from the prompt, and "parts" is easier for users to
+# understand than "chunks".
 CHUNK_INSTRUCTIONS = f"""{RULES}
 
 A search picked parts of articles for this question. Some of them may not answer it. \
