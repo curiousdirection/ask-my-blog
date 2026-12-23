@@ -61,20 +61,20 @@ Questions without expected sections are left out.
 
 ## AWS
 
-Once on each computer, save the region in the `playground` profile. If you skip this, the first `aws login` asks for a region and suggests `us-east-1`.
+Set up:
 
 ```bash
 aws configure set region eu-north-1 --profile playground
 ```
 
-Log in again when the session ends, after 12 hours at most:
+Log in:
 
 ```bash
 aws login --profile playground
 export AWS_PROFILE=playground
 ```
 
-Then use a model on Amazon Bedrock, for example [Claude Haiku 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html):
+Then use a model on Amazon Bedrock:
 
 ```bash
 uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
