@@ -1,4 +1,7 @@
-"""Answer a question with all articles in one prompt (version 1, no retrieval).
+"""Answer a question from the blog articles, in one of two versions.
+
+"one-prompt" sends all articles to the model. "knowledge-base" searches the articles
+and sends only the chunks that match the question best.
 
 The model is any Pydantic AI model string, so the vendor and host can change
 without code changes. The default is GPT-6 Luna on the OpenAI API.
@@ -25,6 +28,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.settings import ModelSettings
 
 from ask_my_blog.articles import Article
+from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
 
 # No start-up banner and no daily update check (a network call) from Pydantic AI.
 # Pydantic AI reads these at the first agent run, so after the imports is early enough.
@@ -34,8 +38,12 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 DEFAULT_MODEL = "openai:gpt-6-luna"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_MAX_TOKENS = 8000
+VERSIONS = ["one-prompt", "knowledge-base"]
+DEFAULT_VERSION = "knowledge-base"
+DEFAULT_TOP = 8
+NOT_COVERED = "The blog does not cover this."
 
-INSTRUCTIONS = """\
+RULES = """\
 You answer questions from readers of learnitmyway.com, a blog by one author. \
 Answer only from the articles below. Write in the first person, as the author.
 
@@ -50,9 +58,20 @@ List the note in "sources".
 - If more than one article covers the question, mention each one, for example the same \
 topic in two languages, or an older article that moved.
 - List every article you used in "sources", by its URL. List none that you did not use.
-- Keep the answer short: at most 150 words, in plain Markdown.
+- Keep the answer short: at most 150 words, in plain Markdown."""
+
+# Only the text after the rules differs between the versions, so they can be compared.
+INSTRUCTIONS = f"""{RULES}
 
 The articles follow. Each one is in an <article> element."""
+
+# The model sometimes repeats words from the prompt, and "parts" is easier for users to
+# understand than "chunks".
+CHUNK_INSTRUCTIONS = f"""{RULES}
+
+A search picked parts of articles for this question. Some of them may not answer it. \
+The parts follow. Each one is in an <article> element, with its headings in "section". \
+More than one part can come from the same article."""
 
 
 @dataclass(frozen=True)
@@ -72,21 +91,30 @@ class Answer:
     usage: Usage
     cost_usd: float | None
     seconds: float
+    # The articles that the knowledge-base search found; None for one-prompt.
+    searched: list[Article] | None = None
 
 
 class AnswerError(RuntimeError):
     pass
 
 
+def article_element(article: Article, text: str, section: str = "") -> str:
+    moved = f' moved_to="{article.external_url}"' if article.external_url else ""
+    heading = f' section="{section}"' if section else ""
+    return (
+        f'<article title="{article.title}" date="{article.date}" url="{article.url}"{moved}{heading}>\n'
+        f"{text}</article>"
+    )
+
+
 def build_system(articles: list[Article]) -> str:
-    parts = [INSTRUCTIONS]
-    for a in articles:
-        moved = f' moved_to="{a.external_url}"' if a.external_url else ""
-        parts.append(
-            f'<article title="{a.title}" date="{a.date}" url="{a.url}"{moved}>\n'
-            f"{a.body}</article>"
-        )
-    return "\n\n".join(parts)
+    return "\n\n".join([INSTRUCTIONS] + [article_element(a, a.body) for a in articles])
+
+
+def build_chunk_system(chunks: list[Chunk]) -> str:
+    elements = [article_element(c.article, c.text, c.heading_path) for c in chunks]
+    return "\n\n".join([CHUNK_INSTRUCTIONS] + elements)
 
 
 def answer_type(articles: list[Article]) -> type[BaseModel]:
@@ -99,16 +127,22 @@ def answer_type(articles: list[Article]) -> type[BaseModel]:
     )
 
 
+def model_settings(effort: str | None, max_tokens: int) -> ModelSettings:
+    settings: ModelSettings = {"max_tokens": max_tokens}
+    if effort:
+        settings["thinking"] = effort
+    return settings
+
+
 def build_agent(
     articles: list[Article],
     model: str = DEFAULT_MODEL,
     effort: str | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> Agent:
+    """The one-prompt agent: the same articles for every question."""
     # The articles do not change between questions: cache them, not the one-off question.
-    settings: ModelSettings = {"max_tokens": max_tokens, "cache": {"messages": False}}
-    if effort:
-        settings["thinking"] = effort
+    settings: ModelSettings = {**model_settings(effort, max_tokens), "cache": {"messages": False}}
     return Agent(
         model,
         instructions=build_system(articles),
@@ -117,6 +151,15 @@ def build_agent(
         # Make the model client only when the agent runs, so tests need no API key.
         defer_model_check=True,
     )
+
+
+def build_knowledge_base_agent(
+    model: str = DEFAULT_MODEL,
+    effort: str | None = None,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+) -> Agent:
+    """The knowledge-base agent. `ask` gives it the instructions and output type of each question."""
+    return Agent(model, model_settings=model_settings(effort, max_tokens), defer_model_check=True)
 
 
 def cost_usd(messages: list[ModelMessage]) -> float | None:
@@ -131,10 +174,37 @@ def cost_usd(messages: list[ModelMessage]) -> float | None:
     return total
 
 
-def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
+def ask(
+    agent: Agent,
+    articles: list[Article],
+    question: str,
+    knowledge_base: KnowledgeBase | None = None,
+    top: int = DEFAULT_TOP,
+) -> Answer:
+    """Answer with the one-prompt version, or with the knowledge-base version if one is given.
+
+    The agent must be of the same version: see `build_agent` and `build_knowledge_base_agent`.
+    """
     start = time.perf_counter()
+    searched = None
+    per_run = {}
+    if knowledge_base:
+        chunks = knowledge_base.search(question, top)
+        searched = articles = list(dict.fromkeys(c.article for c in chunks))
+        if not chunks:
+            return Answer(
+                question=question,
+                text=NOT_COVERED,
+                sources=[],
+                model="no model call",
+                usage=Usage(0, 0, 0, 0),
+                cost_usd=0.0,
+                seconds=time.perf_counter() - start,
+                searched=[],
+            )
+        per_run = {"instructions": build_chunk_system(chunks), "output_type": answer_type(articles)}
     try:
-        result = agent.run_sync(question)
+        result = agent.run_sync(question, **per_run)
     except UnexpectedModelBehavior as error:
         raise AnswerError(f"The model gave no usable answer: {error}") from error
     seconds = time.perf_counter() - start
@@ -156,6 +226,7 @@ def ask(agent: Agent, articles: list[Article], question: str) -> Answer:
         usage=usage,
         cost_usd=cost_usd(result.all_messages()),
         seconds=seconds,
+        searched=searched,
     )
 
 
@@ -204,11 +275,33 @@ def format_answer(answer: Answer) -> str:
     return "\n".join(lines)
 
 
+def positive_int(text: str) -> int:
+    number = int(text)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--articles", type=Path, default=Path("articles.json"), help="output of load-articles")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="a Pydantic AI model string")
     parser.add_argument("--effort", choices=EFFORTS, help="thinking effort; default: the model's own")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="most output tokens per answer")
+    parser.add_argument(
+        "--version",
+        choices=VERSIONS,
+        default=DEFAULT_VERSION,
+        help="what to send to the model: one-prompt = all articles, "
+        "knowledge-base = only the chunks that match the question",
+    )
+    parser.add_argument("--top", type=positive_int, default=DEFAULT_TOP, help="knowledge-base: chunks to send")
+
+
+def prepare(args: argparse.Namespace, articles: list[Article]) -> tuple[Agent, KnowledgeBase | None]:
+    """The agent, and the knowledge base if the chosen version has one."""
+    if args.version == "one-prompt":
+        return build_agent(articles, args.model, args.effort, args.max_tokens), None
+    return build_knowledge_base_agent(args.model, args.effort, args.max_tokens), KnowledgeBase(articles)
 
 
 def main() -> None:
@@ -218,9 +311,9 @@ def main() -> None:
     args = parser.parse_args()
 
     articles = load_snapshot(args.articles)
-    agent = build_agent(articles, args.model, args.effort, args.max_tokens)
+    agent, knowledge_base = prepare(args, articles)
     try:
-        answer = ask(agent, articles, args.question)
+        answer = ask(agent, articles, args.question, knowledge_base, args.top)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
     print(format_answer(answer))

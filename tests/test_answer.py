@@ -10,11 +10,13 @@ from pydantic_ai.models import infer_model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ask_my_blog.answer import (
+    DEFAULT_TOP,
     AnswerError,
     Usage,
     answer_type,
     ask,
     build_agent,
+    build_knowledge_base_agent,
     build_system,
     cost_usd,
     explain,
@@ -22,6 +24,7 @@ from ask_my_blog.answer import (
 )
 from ask_my_blog.articles import Article, load_articles
 from ask_my_blog.evals import DEFAULT_QUESTIONS, report_markdown, run, sources_match
+from ask_my_blog.knowledge_base import KnowledgeBase
 
 CAREERS = Article(
     title="Why I changed careers",
@@ -192,6 +195,94 @@ def test_run_and_report():
     assert "A good answer: Not covered" in report
 
 
+def knowledge_base_agent(*answers, seen):
+    """Like fake_agent, for the knowledge-base version."""
+    queue = list(answers)
+
+    def respond(messages, info: AgentInfo):
+        seen.append((messages, info))
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, queue.pop(0))], usage=USAGE)
+
+    agent = build_knowledge_base_agent()
+    agent.model = FunctionModel(respond)
+    return agent
+
+
+def test_knowledge_base_agent_does_not_cache_the_chunks():
+    agent = build_knowledge_base_agent(effort="low", max_tokens=500)
+    assert agent.model_settings == {"max_tokens": 500, "thinking": "low"}
+
+
+def test_knowledge_base_sends_only_found_chunks_and_allows_only_their_urls():
+    seen = []
+    agent = knowledge_base_agent(
+        {"answer": "Made up.", "sources": [CAREERS.url]},  # not found by the search: retried
+        {"answer": "Moved.", "sources": [GATSBY.url]},
+        seen=seen,
+    )
+    answer = ask(agent, ARTICLES, "Gatsby?", KnowledgeBase(ARTICLES))
+    messages, info = seen[0]
+    assert "This article has been moved to Medium." in messages[0].instructions
+    assert 'moved_to="https://medium.freecodecamp.org/gatsby-vs-hugo"' in messages[0].instructions
+    assert "I liked the algorithm in my thesis." not in messages[0].instructions
+    assert info.output_tools[0].parameters_json_schema["properties"]["sources"]["items"]["const"] == GATSBY.url
+    assert len(seen) == 2
+    assert answer.sources == answer.searched == [GATSBY]
+
+
+def test_knowledge_base_sends_the_heading_path_and_top_chunks():
+    article = Article("Shortener", "2020-01-01", "https://learnitmyway.com/url-shortener/", "", None,
+                      "## Decisions\n\n### No Redis cache\n\nThe CDN is enough.\n\n## Cost\n\nA cache costs money.\n")
+    seen = []
+    agent = knowledge_base_agent({"answer": "CDN.", "sources": [article.url]}, seen=seen)
+    ask(agent, [article], "Redis cache?", KnowledgeBase([article]), top=1)
+    instructions = seen[0][0][0].instructions
+    assert 'section="Decisions > No Redis cache">\n### No Redis cache' in instructions
+    assert "A cache costs money." not in instructions
+
+
+def test_knowledge_base_without_hits_makes_no_model_call():
+    seen = []
+    answer = ask(knowledge_base_agent(seen=seen), ARTICLES, "Kubernetes???", KnowledgeBase(ARTICLES))
+    assert seen == []
+    assert "does not cover" in answer.text
+    assert answer.sources == answer.searched == []
+    assert answer.usage == Usage(0, 0, 0, 0)
+    assert answer.cost_usd == 0.0
+
+
+def test_run_and_report_search_found():
+    questions = [
+        {"id": 1, "question": "Gatsby?", "expected_sources": [GATSBY.url], "good_answer": "a"},
+        {"id": 2, "question": "thesis", "expected_sources": [GATSBY.url], "good_answer": "b"},
+        {"id": 3, "question": "Kubernetes?", "expected_sources": [], "good_answer": "c"},
+    ]
+    agent = knowledge_base_agent(
+        {"answer": "No source.", "sources": []}, {"answer": "Thesis.", "sources": [CAREERS.url]}, seen=[]
+    )
+    progress = []
+    rows = run(agent, ARTICLES, questions, progress=progress.append, knowledge_base=KnowledgeBase(ARTICLES))
+    assert [r["search_found"] for r in rows] == [True, False, None]
+    assert [r["sources_match"] for r in rows] == [False, False, True]
+    assert "search found: n/a" in progress[2]
+    report = report_markdown(rows, "openai:gpt-6-luna", None, "knowledge-base", 8)
+    assert report.startswith("# Knowledge-base run: openai:gpt-6-luna, effort default, top 8\n")
+    assert "| 1 | Gatsby? | yes | no |" in report
+    assert "| 3 | Kubernetes? | n/a | yes |" in report
+    assert "Search found all expected articles: 1/2." in report
+    assert "Sources match: 1/3." in report
+
+
+def test_one_prompt_report_has_no_search_column():
+    rows = run(careers_agent(), ARTICLES, [
+        {"id": 1, "question": "Why?", "expected_sources": [CAREERS.url], "good_answer": "a"}
+    ], progress=lambda _: None)
+    assert rows[0]["search_found"] is None
+    report = report_markdown(rows, "m", None)
+    assert report.startswith("# One-prompt run: m")
+    assert "Search found" not in report
+
+
 def test_starter_questions_are_well_formed():
     questions = json.loads(DEFAULT_QUESTIONS.read_text(encoding="utf-8"))
     assert [q["id"] for q in questions] == list(range(1, 11))
@@ -211,3 +302,16 @@ def test_starter_questions_point_at_real_articles():
     questions = json.loads(DEFAULT_QUESTIONS.read_text(encoding="utf-8"))
     for q in questions:
         assert set(q["expected_sources"]) <= urls, q["id"]
+
+
+@pytest.mark.skipif(
+    not BLOG_CONTENT and not os.environ.get("CI"),
+    reason="BLOG_CONTENT_DIR is not set",
+)
+def test_search_finds_the_expected_articles_of_the_starter_questions():
+    assert BLOG_CONTENT, "BLOG_CONTENT_DIR must be set in CI"
+    knowledge_base = KnowledgeBase(load_articles(Path(BLOG_CONTENT)))
+    questions = json.loads(DEFAULT_QUESTIONS.read_text(encoding="utf-8"))
+    for q in questions:
+        found = {p.article.url for p in knowledge_base.search(q["question"], DEFAULT_TOP)}
+        assert set(q["expected_sources"]) <= found, q["id"]
