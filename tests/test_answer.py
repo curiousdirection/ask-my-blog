@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 from pathlib import Path
 from textwrap import dedent
 
@@ -24,7 +25,7 @@ from ask_my_blog.answer import (
     format_answer,
 )
 from ask_my_blog.articles import Article, load_articles
-from ask_my_blog.evals import DEFAULT_QUESTIONS, report_markdown, run, sources_match
+from ask_my_blog.evals import DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
 from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 CAREERS = Article(
@@ -304,6 +305,35 @@ def test_one_prompt_report_has_no_search_column():
     report = report_markdown(rows, "m", None)
     assert report.startswith("# One-prompt run: m")
     assert "Search found" not in report
+
+
+def test_report_shows_the_note_and_the_commit():
+    row = {"id": 1, "question": "Why?", "good_answer": "a", "formatted": "b", "cost_usd": None,
+           "seconds": 1.0, "sources_match": True}
+    report = report_markdown([row], "m", None, commit="abc123", note="send 12 chunks")
+    assert "Note: send 12 chunks" in report
+    assert "Commit: abc123" in report
+
+
+def test_git_version_shows_uncommitted_changes_but_ignores_results(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert git_version() is None
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+
+    git("init")
+    git("commit", "--allow-empty", "-m", "first")
+    commit = git_version()
+    assert commit and "+" not in commit
+
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "run.json").write_text("{}")
+    assert git_version() == commit
+
+    (tmp_path / "prompt.txt").write_text("new")
+    assert git_version() == f"{commit}+changes"
 
 
 def test_starter_questions_are_well_formed():

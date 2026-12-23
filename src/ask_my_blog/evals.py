@@ -4,6 +4,7 @@ import argparse
 import datetime
 import json
 import statistics
+import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
@@ -41,17 +42,45 @@ def search_found(answer: Answer, expected: list[str]) -> bool | None:
     return set(expected) <= {a.url for a in answer.searched}
 
 
+def git_version() -> str | None:
+    """The current commit, with "+changes" when files other than results are not committed.
+
+    None when this is not a git checkout.
+    """
+    try:
+        commit = _git("rev-parse", "--short=12", "HEAD")
+        # A new result file does not change what the next run measures.
+        changes = _git("status", "--porcelain", "--", ":/", ":(top,exclude)results")
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return f"{commit}+changes" if changes else commit
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def yes_no(value: bool | None) -> str:
     return "n/a" if value is None else "yes" if value else "no"
 
 
 def report_markdown(
-    rows: list[dict], model: str, effort: str | None, version: str = "one-prompt", top: int = DEFAULT_TOP
+    rows: list[dict],
+    model: str,
+    effort: str | None,
+    version: str = "one-prompt",
+    top: int = DEFAULT_TOP,
+    commit: str | None = None,
+    note: str | None = None,
 ) -> str:
     searches = version == "knowledge-base"
     heading = f"# {version.capitalize()} run: {model}, effort {effort or 'default'}"
     lines = [
         f"{heading}, top {top}" if searches else heading,
+        "",
+        f"Note: {note or 'none'}",
+        "",
+        f"Commit: {commit or 'unknown'}",
         "",
         "| # | Question |" + (" Search found |" if searches else "") + " Sources match | Time (s) | Cost (USD) |",
         "| --: | --- |" + (" --- |" if searches else "") + " --- | --: | --: |",
@@ -127,8 +156,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the starter questions.")
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
+    parser.add_argument("--note", help='what you changed since the last run, for example "send 12 chunks, not 8"')
     add_model_arguments(parser)
     args = parser.parse_args()
+    commit = git_version()  # before the run, because the files can change while it runs
 
     articles = load_snapshot(args.articles)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
@@ -141,10 +172,11 @@ def main() -> None:
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     base = args.out_dir / f"{args.version}-{stamp}"
-    run_info = {"version": args.version, "model": args.model, "effort": args.effort, "articles": len(articles)}
+    run_info = {"note": args.note, "commit": commit, "version": args.version, "model": args.model, "effort": args.effort, "articles": len(articles)}
     if knowledge_base:
         run_info["top"] = args.top
     run_info["rows"] = rows
     base.with_suffix(".json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    base.with_suffix(".md").write_text(report_markdown(rows, args.model, args.effort, args.version, args.top), encoding="utf-8")
+    report = report_markdown(rows, args.model, args.effort, args.version, args.top, commit, args.note)
+    base.with_suffix(".md").write_text(report, encoding="utf-8")
     print(f"Wrote {base}.json and {base}.md")
