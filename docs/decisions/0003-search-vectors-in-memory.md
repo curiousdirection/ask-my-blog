@@ -52,7 +52,7 @@ ADR 0002 suggests a test: add the article title and heading path to each chunk b
 
 ## Consequences
 
-- We chose the model with the same 8 questions that we report. The real gain is probably smaller.
+- We tested five models on these 8 questions and chose the one with the best score. Part of that score can be luck, so expect a smaller gain on new questions.
 - "who are you?" still finds no expected section.
 - The model reads at most 512 tokens. It ignores the end of 14 of the 235 chunks. The largest has 2,154 tokens.
 - Vector search always returns chunks, also for "write me a poem about cats". If `ask` uses it, the answer "The blog does not cover this" without a model call no longer happens.
