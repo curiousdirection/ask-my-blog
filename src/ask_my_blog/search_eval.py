@@ -57,13 +57,9 @@ def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], tops: list[in
     return rows
 
 
-def recall(rows: list[dict], top: int) -> float:
-    """How much of what we expected did the search find in its best `top` chunks?
-
-    Example: question A finds 1 of 2 expected sections (50%) and question B finds 1 of 1 (100%).
-    The recall is the average, 75%.
-    """
-    return statistics.mean(r["found"][top] / r["expected"] for r in rows)
+def recall(found: int, expected: int) -> float:
+    """The part of the expected sections that the search found, for one question."""
+    return found / expected
 
 
 def mean_reciprocal_rank(rows: list[dict]) -> float:
@@ -83,8 +79,9 @@ def report_markdown(rows: list[dict], tops: list[int], commit: str | None = None
         "| --: | --: | --: |",
     ]
     for top in tops:
+        mean_recall = statistics.mean(recall(r["found"][top], r["expected"]) for r in rows)
         words = statistics.mean(r["words"][top] for r in rows)
-        lines.append(f"| {top} | {recall(rows, top):.0%} | {words:.0f} |")
+        lines.append(f"| {top} | {mean_recall:.0%} | {words:.0f} |")
     lines += [
         "",
         f"Mean reciprocal rank, in the best {max(tops)}: {mean_reciprocal_rank(rows):.2f}",

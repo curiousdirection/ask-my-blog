@@ -55,11 +55,7 @@ def test_first_expected_rank():
 
 
 def test_recall():
-    question_a = {"expected": 2, "found": {8: 1}}  # found 1 of 2 sections: 50%
-    question_b = {"expected": 1, "found": {8: 1}}  # found 1 of 1 section: 100%
-
-    # The average of 50% and 100%.
-    assert recall([question_a, question_b], top=8) == 0.75
+    assert recall(found=1, expected=2) == 0.5
 
 
 def test_mean_reciprocal_rank():
