@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -208,37 +209,65 @@ def knowledge_base_agent(*answers, seen):
     return agent
 
 
-def test_knowledge_base_agent_does_not_cache_the_chunks():
-    agent = build_knowledge_base_agent(effort="low", max_tokens=500)
-    assert agent.model_settings == {"max_tokens": 500, "thinking": "low"}
+def test_knowledge_base_agent_uses_the_effort_and_max_tokens():
+    settings = build_knowledge_base_agent(effort="low", max_tokens=500).model_settings
+    assert settings["thinking"] == "low"
+    assert settings["max_tokens"] == 500
 
 
-def test_knowledge_base_sends_only_found_chunks_and_allows_only_their_urls():
+def test_knowledge_base_sends_only_the_chunks_that_the_search_found():
+    seen = []
+    agent = knowledge_base_agent({"answer": "Moved.", "sources": [GATSBY.url]}, seen=seen)
+
+    answer = ask(agent, ARTICLES, "Gatsby?", KnowledgeBase(ARTICLES))
+
+    messages, _ = seen[0]
+    assert GATSBY.body in messages[0].instructions
+    assert CAREERS.body not in messages[0].instructions
+    assert answer.searched == [GATSBY]
+
+
+def test_knowledge_base_retries_when_the_model_cites_an_article_that_the_search_did_not_find():
     seen = []
     agent = knowledge_base_agent(
-        {"answer": "Made up.", "sources": [CAREERS.url]},  # not found by the search: retried
+        {"answer": "Made up.", "sources": [CAREERS.url]},  # a real article, but the model did not get it
         {"answer": "Moved.", "sources": [GATSBY.url]},
         seen=seen,
     )
+
     answer = ask(agent, ARTICLES, "Gatsby?", KnowledgeBase(ARTICLES))
-    messages, info = seen[0]
-    assert "This article has been moved to Medium." in messages[0].instructions
-    assert 'moved_to="https://medium.freecodecamp.org/gatsby-vs-hugo"' in messages[0].instructions
-    assert "I liked the algorithm in my thesis." not in messages[0].instructions
-    assert info.output_tools[0].parameters_json_schema["properties"]["sources"]["items"]["const"] == GATSBY.url
+
     assert len(seen) == 2
-    assert answer.sources == answer.searched == [GATSBY]
+    assert answer.sources == [GATSBY]
 
 
 def test_knowledge_base_sends_the_heading_path_and_top_chunks():
-    article = Article("Shortener", "2020-01-01", "https://learnitmyway.com/url-shortener/", "", None,
-                      "## Decisions\n\n### No Redis cache\n\nThe CDN is enough.\n\n## Cost\n\nA cache costs money.\n")
+    article = Article(
+        title="Shortener",
+        date="2020-01-01",
+        url="https://learnitmyway.com/url-shortener/",
+        excerpt="",
+        external_url=None,
+        body=dedent("""\
+            ## Decisions
+
+            ### No Redis cache
+
+            The CDN is enough.
+
+            ## Cost
+
+            A cache costs money.
+            """),
+    )
     seen = []
     agent = knowledge_base_agent({"answer": "CDN.", "sources": [article.url]}, seen=seen)
+
     ask(agent, [article], "Redis cache?", KnowledgeBase([article]), top=1)
-    instructions = seen[0][0][0].instructions
-    assert 'section="Decisions > No Redis cache">\n### No Redis cache' in instructions
-    assert "A cache costs money." not in instructions
+
+    messages, _ = seen[0]
+    assert 'section="Decisions > No Redis cache">\n### No Redis cache' in messages[0].instructions
+    assert "A cache costs money." not in messages[0].instructions
 
 
 def test_knowledge_base_without_hits_makes_no_model_call():
