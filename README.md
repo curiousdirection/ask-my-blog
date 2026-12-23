@@ -35,7 +35,7 @@ Options: `--version` (default `knowledge-base`), `--top` (number of chunks that 
 
 ## Run the starter questions
 
-`evals/starter_questions.json` holds 12 questions that a visitor could ask without knowing the articles. Each one has the articles and the sections that should answer it. `run-questions` does not use the sections yet.
+`evals/starter_questions.json` holds 12 questions that a visitor could ask without knowing the articles. Each one has the articles and the sections that should answer it.
 
 ```bash
 uv run run-questions --note "send 12 chunks, not 8" --top 12
@@ -44,6 +44,20 @@ uv run run-questions --note "send 12 chunks, not 8" --top 12
 Use `--note` to say what you changed. Each result keeps the note and the git commit, so the results are also a changelog. Commit your changes before a run: if you did not, the commit ends with `+changes` and does not show what ran.
 
 This command also takes the same options as `ask`. It writes `results/<version>-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question. For `knowledge-base`, it also shows if the search found the expected articles. This separates a search failure from a model failure.
+
+## Measure the search
+
+```bash
+uv run run-search --note "index the excerpt"
+```
+
+This command does not call the model, so it is free and takes less than a second. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
+
+- **Recall:** the part of the expected sections that the search finds, for 8, 12 and 20 chunks.
+- **Mean reciprocal rank:** how high the first expected section is. 1 is best.
+- **Words sent:** more chunks can find more sections, but they send more text to the model.
+
+Questions without expected sections are left out.
 
 ## AWS
 

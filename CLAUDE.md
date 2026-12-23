@@ -21,6 +21,20 @@ An ADR in `docs/decisions` records what we knew on its date. After its pull requ
 
 Put a measured number in one ADR only, with its date. Other documents link to it.
 
+## Test data
+
+Write an article in a test the way it looks in a Markdown file, with one line for each line:
+
+```python
+body=dedent("""\
+    ## SQLite
+
+    No server.
+    """)
+```
+
+Do not put the whole article on one line, such as `body="## SQLite\n\nNo server.\n"`.
+
 ## Library docs
 
 Library APIs change faster than training data, so check the current docs before using one. 
