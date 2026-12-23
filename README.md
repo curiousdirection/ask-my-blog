@@ -35,7 +35,7 @@ Options: `--version` (default `knowledge-base`), `--top` (number of chunks that 
 
 ## Run the starter questions
 
-`evals/starter_questions.json` holds 10 questions, each with the articles that should answer it.
+`evals/starter_questions.json` holds 12 questions that a visitor could ask without knowing the articles. Each one has the articles and the sections that should answer it. `run-questions` does not use the sections yet.
 
 ```bash
 uv run run-questions
