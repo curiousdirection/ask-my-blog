@@ -28,7 +28,7 @@ Measured on the 36 articles, 2026-12-23:
 
 - Start a new chunk at each Markdown heading, at all levels. Ignore `#` lines in code blocks.
 - Keep the heading path with each chunk, for example `Interesting decisions > No Redis cache`. Search it and send it to the model.
-- Drop chunks that have only a heading.
+- Do not make a chunk for a heading that has no text directly below it (12 headings). If it has subheadings, it stays in their heading paths.
 - Set no size limit and no overlap.
 
 ## Options considered
@@ -46,6 +46,7 @@ Measured on the 36 articles, 2026-12-23:
 
 - A chunk can lose context from the rest of its article. The title and heading path help, but do not replace it.
 - An answer that needs many sections of one article can miss some of them.
+- A heading with no text and no subheadings is lost to the search. There is one: the link "Ruby Weekly newsletter" in "Learn Ruby and Rails with these resources".
 - Very short chunks can use some of the 8 places and give little information.
 - We did not compare the options with a test. The choice comes from the article structure and the sizes above.
 
