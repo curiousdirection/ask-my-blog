@@ -66,7 +66,6 @@ Region: eu-north-1
 ```bash
 aws login --profile playground
 export AWS_PROFILE=playground
-export AWS_DEFAULT_REGION=eu-north-1
 ```
 
 Then use a model on Amazon Bedrock, for example [Claude Haiku 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html):
