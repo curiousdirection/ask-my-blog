@@ -21,9 +21,19 @@ An ADR in `docs/decisions` records what we knew on its date. After its pull requ
 
 Put a measured number in one ADR only, with its date. Other documents link to it.
 
-## Readable code
+## Test data
 
-Do not put much in one line. Give each argument its own line when a call does not fit easily on one, and write text with several lines as `dedent("""...""")`, not as one string with `\n`.
+Write an article in a test the way it looks in a Markdown file, with one line for each line:
+
+```python
+body=dedent("""\
+    ## SQLite
+
+    No server.
+    """)
+```
+
+Do not put the whole article on one line, such as `body="## SQLite\n\nNo server.\n"`.
 
 ## Library docs
 
