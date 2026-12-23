@@ -12,7 +12,6 @@ from ask_my_blog.search_eval import (
     section,
 )
 
-# A small blog with one article. The article has three sections.
 ARTICLE = Article(
     title="About me",
     date="2020-01-01",
