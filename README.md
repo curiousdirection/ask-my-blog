@@ -80,7 +80,7 @@ Then use a model on Amazon Bedrock:
 uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
 ```
 
-The start of the model name sets where AWS runs the model. With `global.`, AWS can run it in any country that it supports. To keep your question and the articles in the EU, use `eu.` in its place: `bedrock:eu.anthropic.claude-haiku-5-5`. Not all models have an `eu.` version.
+AWS can run a `global.` model in any country. To keep the data in the EU, use an `eu.` model, for example `bedrock:eu.anthropic.claude-haiku-5-5`.
 
 ## Test
 
