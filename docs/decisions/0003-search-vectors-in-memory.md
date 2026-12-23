@@ -48,7 +48,7 @@ Which embedding model. All rows use the chunk text only, and the question instru
 | all-MiniLM-L6-v2 | 38% | 0.33 | |
 | A model on Amazon Bedrock or the OpenAI API | Not measured | Not measured | A network call and a login for each run |
 
-Add the title and headings to the text, as ADR 0002 suggests: recall for the best 8 stayed at 75%, and the mean reciprocal rank fell to 0.51. We did not add them.
+ADR 0002 suggests a test: add the article title and heading path to each chunk before we make its vector. We tested this with bge-small-en-v1.5, and it did not help. Recall for the best 8 stayed at 75%, but the mean reciprocal rank fell from 0.61 to 0.51. So we use the chunk text only.
 
 ## Consequences
 
