@@ -45,7 +45,7 @@ Measured on 2026-12-23, with 36 articles. Do not update these numbers:
 
 - A chunk can lose context from the rest of its article. The title and heading path help, but do not replace it.
 - An answer that needs many sections of one article can miss some of them.
-- Very short chunks can use some of the 8 places and give little information. Some have only a heading. With or without special rules for them, the search finds the same 8 chunks for each starter question (only the order can change), so we have none.
+- Some chunks have only a heading or a few words. They can take one of the 8 places and add nothing. We accept this, because skipping headings without text did not change which chunks the search finds for the starter questions.
 - We did not compare the options with a test. The choice comes from the article structure and the sizes above.
 
 ## Revisit when
