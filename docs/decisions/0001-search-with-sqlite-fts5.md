@@ -10,7 +10,7 @@ Accepted, 2026-12-22.
 
 - A question box for learnitmyway.com answers from 36 public blog articles. The articles change only when the owner publishes.
 - Version 1 sends all articles (about 36,000 tokens) with each question.
-- The new version splits articles at headings into 223 chunks ([ADR 0002](0002-chunk-articles-at-headings.md)) and sends only the best 8 chunks.
+- The new version splits articles at headings into 224 chunks ([ADR 0002](0002-chunk-articles-at-headings.md)) and sends only the best 8 chunks.
 - The planned host is Amazon Web Services (AWS) Lambda.
 
 ## Decision

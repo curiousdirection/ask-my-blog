@@ -24,15 +24,17 @@ class Chunk:
 
 
 def chunk_article(article: Article) -> list[Chunk]:
-    """One chunk per heading, without the chunks that have a heading and nothing else."""
+    """One chunk per heading, except a heading with only subheadings: their heading paths include it."""
     chunks: list[Chunk] = []
     headings: list[tuple[int, str]] = []  # (level, title) of the current heading and those above it
     lines: list[str] = []
     fence = None
 
-    def end_chunk() -> None:
+    def end_chunk(next_level: int = 0) -> None:
         content = lines[1:] if headings else lines
-        if "".join(content).strip():
+        has_text = "".join(content).strip()
+        has_subheading = headings and next_level > headings[-1][0]
+        if has_text or (headings and not has_subheading):
             path = " > ".join(title for _, title in headings)
             chunks.append(Chunk(article, path, "".join(lines)))
 
@@ -44,8 +46,8 @@ def chunk_article(article: Article) -> list[Chunk]:
         elif marker:
             fence = marker[1]
         elif heading := HEADING.match(line.rstrip()):
-            end_chunk()
             level = len(heading[1])
+            end_chunk(next_level=level)
             title = CLOSING_HASHES.sub("", heading[2]).strip()
             headings = [h for h in headings if h[0] < level] + [(level, title)]
             lines = []

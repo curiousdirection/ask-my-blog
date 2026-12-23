@@ -30,8 +30,12 @@ def test_chunk_keeps_an_article_without_headings_whole():
     assert [(c.heading_path, c.text) for c in chunk_article(article(body))] == [("", body)]
 
 
-def test_chunk_drops_chunks_with_only_a_heading():
-    assert paths("\n# A\n\n## B\n\ntext\n\n## Empty\n") == ["A > B"]
+def test_chunk_drops_a_heading_with_only_subheadings():
+    assert paths("\n# A\n\n## B\n\ntext\n") == ["A > B"]
+
+
+def test_chunk_keeps_a_heading_without_text_or_subheadings():
+    assert paths("# A\n\n## [Link 1](x)\n\n## [Link 2](y)\n\n# B\n") == ["A > [Link 1](x)", "A > [Link 2](y)", "B"]
 
 
 def test_search_finds_words_that_are_only_in_the_url():

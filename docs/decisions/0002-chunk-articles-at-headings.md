@@ -17,18 +17,19 @@ Measured on the 36 articles, 2026-12-23:
 
 | Measure | Value |
 |---|---|
-| Chunks | 223 |
+| Chunks | 224 |
 | Median chunk | 54 words |
 | 90% of chunks | 156 words or fewer |
 | Largest chunk | 807 words |
-| Chunks with fewer than 50 words | 98, of which 24 have fewer than 20 |
+| Chunks with fewer than 50 words | 99, of which 25 have fewer than 20 |
 | Articles without headings (one chunk each) | 12, of which 6 are short notes that link to a moved article |
 
 ## Decision
 
 - Start a new chunk at each Markdown heading, at all levels. Ignore `#` lines in code blocks.
 - Keep the heading path with each chunk, for example `Interesting decisions > No Redis cache`. Search it and send it to the model.
-- Do not make a chunk for a heading that has no text directly below it (12 headings). If it has subheadings, it stays in their heading paths.
+- Do not make a chunk for a heading that has only subheadings (11 headings). It stays in their heading paths.
+- Make a chunk for a heading with no text and no subheadings. The heading can be the content, for example a link.
 - Set no size limit and no overlap.
 
 ## Options considered
@@ -46,7 +47,6 @@ Measured on the 36 articles, 2026-12-23:
 
 - A chunk can lose context from the rest of its article. The title and heading path help, but do not replace it.
 - An answer that needs many sections of one article can miss some of them.
-- A heading with no text and no subheadings is lost to the search. There is one: the link "Ruby Weekly newsletter" in "Learn Ruby and Rails with these resources".
 - Very short chunks can use some of the 8 places and give little information.
 - We did not compare the options with a test. The choice comes from the article structure and the sizes above.
 
