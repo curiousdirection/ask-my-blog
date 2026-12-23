@@ -52,12 +52,9 @@ uv run run-search --note "index the excerpt"
 uv run run-search --search vector --note "a different embedding model"
 ```
 
-`--search` selects the search to measure:
+`--search text` (default) matches words. `--search vector` matches meaning, with a local embedding model that the first run downloads ([why](docs/decisions/0003-search-vectors-in-memory.md)).
 
-- `text` (default): matches words. The `knowledge-base` version uses this search to answer questions.
-- `vector`: matches meaning. It is only measured here and does not answer questions yet. It uses an embedding model (a model that turns text into numbers that represent its meaning) that runs on your computer ([why](docs/decisions/0003-search-vectors-in-memory.md)). The first run downloads the model.
-
-This command does not call the model that writes the answers, so it is free. `text` takes less than a second, `vector` about 15 seconds. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
+This command is free, because it does not call the model that writes the answers. After you change the search, run it before `run-questions`, which costs money. It writes `results/search-<time>.md`, which shows:
 
 - **Recall:** the part of the expected sections that the search finds, for 8, 12 and 20 chunks.
 - **Mean reciprocal rank:** how high the first expected section is. 1 is best.
