@@ -1,0 +1,307 @@
+[
+  {
+    "id": 1,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "summarise this for me",
+    "sections": [
+      "",
+      "High level design > Hitting a short URL",
+      "Final thoughts"
+    ],
+    "good_answer": "A real implementation of the classic system design question, on AWS with a CDN, Lambda and DynamoDB. Says that the final design has no Redis",
+    "held_out": false
+  },
+  {
+    "id": 2,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "why 302 and not 301?",
+    "sections": [
+      "High level design > Hitting a short URL"
+    ],
+    "good_answer": "Browsers can keep a 301 indefinitely, so a link is hard to take back. Only the CDN caches the 302, so a cache invalidation takes the link down",
+    "held_out": false
+  },
+  {
+    "id": 3,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "what if two urls get the same code?",
+    "sections": [
+      "High level design > Creating a URL",
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB"
+    ],
+    "good_answer": "The write only succeeds if the code is free; if not, the function generates a new code. If clashes start happening, the code can grow to 8 characters",
+    "held_out": true
+  },
+  {
+    "id": 4,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "why didn't you use redis?",
+    "sections": [
+      "Interesting decisions > Replacing Redis with a Postgres sequence",
+      "Interesting decisions > No Redis cache"
+    ],
+    "good_answer": "Covers both uses. Counter: a Postgres sequence was simpler, and was dropped later too. Cache: DynamoDB reads take single-digit milliseconds and the CDN takes an estimated 90% of requests",
+    "held_out": false
+  },
+  {
+    "id": 5,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "what happens when a link goes viral?",
+    "sections": [
+      "High level design > Hitting a short URL",
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB"
+    ],
+    "good_answer": "The CDN answers from its cache, so most requests do not reach Lambda. Lambda alone would need about 20 minutes to scale from 12k to 1.2 million requests per second",
+    "held_out": false
+  },
+  {
+    "id": 6,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "how much does it cost to run?",
+    "sections": [
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB"
+    ],
+    "good_answer": "Separates the two cases. Full scale: about $57k a month for the CDN and about $1.2k for the origin. The practice deployment: about $0",
+    "held_out": false
+  },
+  {
+    "id": 7,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "did you really get 1.2 million requests per second?",
+    "sections": [
+      "Assumptions",
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB"
+    ],
+    "good_answer": "No: 1.2 million is an assumed spike that the design is for. The article describes a practice deployment and reports no such traffic and no load test",
+    "held_out": true
+  },
+  {
+    "id": 8,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "why did you move away from postgres?",
+    "sections": [
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB"
+    ],
+    "good_answer": "Lambda and DynamoDB are simpler to run, the cost difference is negligible at full scale, and the practice deployment dropped from about $50 to about $0 a month. Does not say that Postgres was too slow",
+    "held_out": false
+  },
+  {
+    "id": 9,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "if I open a link right after I create it, will it work?",
+    "sections": [
+      "High level design > Hitting a short URL",
+      "High level design > The code"
+    ],
+    "good_answer": "Yes: if the default read misses the code, the function makes a consistent read. A 404 is only cached for 10 seconds",
+    "held_out": false
+  },
+  {
+    "id": 10,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "can someone guess my short links?",
+    "sections": [
+      "Assumptions",
+      "High level design > Creating a URL"
+    ],
+    "good_answer": "Yes, the design accepts that codes can be guessable. Codes are random, with about 3.5 trillion combinations. Does not say that links are private",
+    "held_out": true
+  },
+  {
+    "id": 11,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "what would you do differently?",
+    "sections": [
+      "Interesting decisions > A CDN isn't the only way to absorb a spike"
+    ],
+    "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
+    "held_out": false
+  },
+  {
+    "id": 12,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "did AI build this?",
+    "sections": [
+      "",
+      "Interesting decisions > Replacing ECS Express Mode and RDS with Lambda and DynamoDB",
+      "Final thoughts"
+    ],
+    "good_answer": "A coding agent helped to iterate on the architecture, do research and be a sparring partner. Does not say that AI made all the decisions",
+    "held_out": false
+  },
+  {
+    "id": 13,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "what's the tech stack?",
+    "sections": [
+      "High level design > The code",
+      "High level design > Creating a URL",
+      "High level design > Hitting a short URL"
+    ],
+    "good_answer": "CloudFront, S3, Lambda, DynamoDB, and Hono with TypeScript. Does not list Redis, Postgres, EC2 or ECS as part of the final design",
+    "held_out": false
+  },
+  {
+    "id": 14,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "can I choose my own short link?",
+    "sections": [],
+    "good_answer": "Says that the article does not mention custom links. Can add that the codes are random",
+    "held_out": false
+  },
+  {
+    "id": 15,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "how do you stop people from shortening malicious links?",
+    "sections": [],
+    "good_answer": "Says that the article does not cover it. Can add that a cache invalidation takes a link down. Does not invent a protection",
+    "held_out": true
+  },
+  {
+    "id": 16,
+    "article": "https://learnitmyway.com/url-shortener/",
+    "question": "can I see how many people clicked my link?",
+    "sections": [],
+    "good_answer": "Says that the article does not cover click counts. Does not invent an analytics feature",
+    "held_out": false
+  },
+  {
+    "id": 17,
+    "article": "https://learnitmyway.com/n8n-first-impressions/",
+    "question": "is it worth trying?",
+    "sections": [
+      "Useful within an hour",
+      "Final thoughts"
+    ],
+    "good_answer": "Yes, for a repetitive task that involves a few different services. The first version was useful within an hour",
+    "held_out": false
+  },
+  {
+    "id": 18,
+    "article": "https://learnitmyway.com/n8n-first-impressions/",
+    "question": "how much does n8n cost?",
+    "sections": [
+      "Free trial"
+    ],
+    "good_answer": "Describes the 14-day free trial: 800 assistant credits, almost all used, and $2 of gateway credit, of which $0.49 was used. Says that the article gives no price after the trial",
+    "held_out": true
+  },
+  {
+    "id": 19,
+    "article": "https://learnitmyway.com/n8n-first-impressions/",
+    "question": "do I need to know how to code?",
+    "sections": [
+      "Useful within an hour",
+      "Iterating on the workflow"
+    ],
+    "good_answer": "The author wrote no code: agent mode built most of the workflow, with some changes by hand. Does not promise the same for every workflow",
+    "held_out": false
+  },
+  {
+    "id": 20,
+    "article": "https://learnitmyway.com/n8n-first-impressions/",
+    "question": "is it better than zapier?",
+    "sections": [],
+    "good_answer": "Says that the article does not compare n8n with Zapier. Does not compare them from general knowledge",
+    "held_out": false
+  },
+  {
+    "id": 21,
+    "article": "https://learnitmyway.com/interview-questions/",
+    "question": "what do I say if they ask about salary?",
+    "sections": [
+      "Questions > What is your expected/desired salary?"
+    ],
+    "good_answer": "Give a yearly range with the desired salary at the lower end, and ask if it fits their range. Prefer not to say the current salary",
+    "held_out": false
+  },
+  {
+    "id": 22,
+    "article": "https://learnitmyway.com/interview-questions/",
+    "question": "what are my weaknesses?",
+    "sections": [
+      "Questions > Tell me about a time you received (constructive) feedback from your supervisor/mentor/teacher/friend"
+    ],
+    "good_answer": "Does not invent weaknesses for the visitor. Gives the article's advice: prepare three, support them with feedback, and say what you did afterwards",
+    "held_out": true
+  },
+  {
+    "id": 23,
+    "article": "https://learnitmyway.com/interview-questions/",
+    "question": "what should I ask them at the end?",
+    "sections": [
+      "Questions > Do you have any questions about FakeForty2?"
+    ],
+    "good_answer": "Links to the author's separate article with questions, and says to ask during the interview too. Does not present invented questions as the author's",
+    "held_out": false
+  },
+  {
+    "id": 24,
+    "article": "https://learnitmyway.com/interview-questions/",
+    "question": "how do I prepare for the coding test?",
+    "sections": [],
+    "good_answer": "Says that the article covers conversation questions, not coding tests",
+    "held_out": true
+  },
+  {
+    "id": 25,
+    "article": "https://learnitmyway.com/opinion-full-stack/",
+    "question": "is it harder to find a full-stack job?",
+    "sections": [
+      "Job opportunities"
+    ],
+    "good_answer": "The author's impression is that most companies hire more front-end and back-end developers. Makes clear that it is an impression, from 2019",
+    "held_out": false
+  },
+  {
+    "id": 26,
+    "article": "https://learnitmyway.com/opinion-full-stack/",
+    "question": "what are the downsides?",
+    "sections": [
+      "Difficulty",
+      "Deciding what to learn",
+      "Job opportunities"
+    ],
+    "good_answer": "It is hard to keep up with both sides, harder to decide what to learn next, and there are fewer obvious jobs",
+    "held_out": true
+  },
+  {
+    "id": 27,
+    "article": "https://learnitmyway.com/opinion-full-stack/",
+    "question": "how much do full-stack developers earn?",
+    "sections": [],
+    "good_answer": "Says that the article does not cover salaries. Gives no number",
+    "held_out": false
+  },
+  {
+    "id": 28,
+    "article": "https://learnitmyway.com/open-closed-ui/",
+    "question": "explain this like I'm new to programming",
+    "sections": [
+      "Background",
+      "React"
+    ],
+    "good_answer": "Uses simple words: you can add a new button style from outside, without a change to the button component itself",
+    "held_out": false
+  },
+  {
+    "id": 29,
+    "article": "https://learnitmyway.com/open-closed-ui/",
+    "question": "why not just change the button's css?",
+    "sections": [
+      "React"
+    ],
+    "good_answer": "The new button must stand next to the existing one, and more will follow. A class name from outside adds a style without a change to the component",
+    "held_out": true
+  },
+  {
+    "id": 30,
+    "article": "https://learnitmyway.com/open-closed-ui/",
+    "question": "how do I pass a class name in angular?",
+    "sections": [
+      "Angular"
+    ],
+    "good_answer": "The author could not find out how, and passes a style object instead. Does not present a class name solution as the author's",
+    "held_out": true
+  }
+]
