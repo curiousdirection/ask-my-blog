@@ -19,15 +19,18 @@ from ask_my_blog.answer import (
     Usage,
     answer_type,
     ask,
+    ask_article,
     build_agent,
+    build_article_agent,
     build_knowledge_base_agent,
     build_system,
     cost_usd,
     explain,
+    find_article,
     format_answer,
 )
 from ask_my_blog.articles import Article, load_articles
-from ask_my_blog.evals import DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
+from ask_my_blog.evals import ARTICLE_QUESTIONS, DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
 from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 CAREERS = Article(
@@ -325,6 +328,57 @@ def test_one_prompt_report_has_no_search_column():
     assert "Search found" not in report
 
 
+def article_agent(*answers, seen=None, finish_reason="stop"):
+    """Like fake_agent, for the one-article version: the model answers in plain text."""
+    queue = list(answers)
+
+    def respond(messages, info: AgentInfo):
+        if seen is not None:
+            seen.append((messages, info))
+        return ModelResponse(parts=[TextPart(queue.pop(0))], usage=USAGE, finish_reason=finish_reason)
+
+    agent = build_article_agent()
+    agent.model = FunctionModel(respond)
+    return agent
+
+
+def test_ask_article_sends_only_the_open_article_and_the_question():
+    seen = []
+    answer = ask_article(article_agent(" Because of my thesis. ", seen=seen), CAREERS, "Why?")
+    messages, _ = seen[0]
+    assert CAREERS.body in messages[0].instructions
+    assert GATSBY.body not in messages[0].instructions
+    assert messages[0].parts[-1].content == "Why?"
+    assert answer.text == "Because of my thesis."
+    assert "Sources" not in format_answer(answer)
+
+
+def test_ask_article_raises_when_the_answer_is_cut_off():
+    with pytest.raises(AnswerError, match="--max-tokens"):
+        ask_article(article_agent("Because of", finish_reason="length"), CAREERS, "Why?")
+
+
+def test_find_article_ignores_the_last_slash():
+    assert find_article(ARTICLES, "https://learnitmyway.com/gatsby-vs-hugo") == GATSBY
+    assert find_article(ARTICLES, "https://learnitmyway.com/other/") is None
+
+
+def test_run_and_report_one_article():
+    questions = [
+        {"id": 1, "article": CAREERS.url, "question": "Why?", "good_answer": "a", "held_out": False},
+        {"id": 2, "article": GATSBY.url, "question": "Speed?", "good_answer": "b", "held_out": True},
+    ]
+    seen = []
+    rows = run(article_agent("Thesis.", "Not covered.", seen=seen), ARTICLES, questions, progress=lambda _: None)
+    assert [CAREERS.body in messages[0].instructions for messages, _ in seen] == [True, False]
+    report = report_markdown(rows, "m", None, "one-article")
+    assert report.startswith("# One-article run: m")
+    assert "| 1 | Why? | no |" in report
+    assert "## 2. Speed? (held out)" in report
+    assert f"Article: {GATSBY.url}" in report
+    assert "Sources match" not in report
+
+
 def test_report_shows_the_note_and_the_commit():
     row = {"id": 1, "question": "Why?", "good_answer": "a", "formatted": "b", "cost_usd": None,
            "seconds": 1.0, "sources_match": True}
@@ -358,9 +412,6 @@ def test_starter_questions_are_well_formed():
     questions = json.loads(DEFAULT_QUESTIONS.read_text(encoding="utf-8"))
     assert [q["id"] for q in questions] == list(range(1, 13))
     assert all(q["question"] and q["good_answer"] for q in questions)
-
-
-ARTICLE_QUESTIONS = Path("evals/article_questions.json")
 
 
 def test_article_questions_are_well_formed():

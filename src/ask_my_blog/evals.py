@@ -1,4 +1,4 @@
-"""Run the starter questions and record each answer, its cost and its time."""
+"""Run a set of questions and record each answer, its cost and its time."""
 
 import argparse
 import datetime
@@ -14,6 +14,7 @@ from ask_my_blog.answer import (
     Answer,
     add_model_arguments,
     ask,
+    ask_article,
     explain,
     format_answer,
     load_snapshot,
@@ -22,6 +23,7 @@ from ask_my_blog.answer import (
 from ask_my_blog.knowledge_base import KnowledgeBase
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
+ARTICLE_QUESTIONS = Path("evals/article_questions.json")
 
 
 def sources_match(answer: Answer, expected: list[str]) -> bool:
@@ -74,6 +76,7 @@ def report_markdown(
     note: str | None = None,
 ) -> str:
     searches = version == "knowledge-base"
+    one_article = version == "one-article"
     heading = f"# {version.capitalize()} run: {model}, effort {effort or 'default'}"
     lines = [
         f"{heading}, top {top}" if searches else heading,
@@ -82,34 +85,37 @@ def report_markdown(
         "",
         f"Commit: {commit or 'unknown'}",
         "",
-        "| # | Question |" + (" Search found |" if searches else "") + " Sources match | Time (s) | Cost (USD) |",
+        "| # | Question |" + (" Search found |" if searches else "")
+        + (" Held out |" if one_article else " Sources match |") + " Time (s) | Cost (USD) |",
         "| --: | --- |" + (" --- |" if searches else "") + " --- | --: | --: |",
     ]
     for r in rows:
         cost = f"{r['cost_usd']:.4f}" if r["cost_usd"] is not None else "?"
         found = f" {yes_no(r['search_found'])} |" if searches else ""
+        check = r["held_out"] if one_article else r["sources_match"]
         lines.append(
-            f"| {r['id']} | {r['question']} |{found} {yes_no(r['sources_match'])} "
+            f"| {r['id']} | {r['question']} |{found} {yes_no(check)} "
             f"| {r['seconds']:.1f} | {cost} |"
         )
 
     costs = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
     seconds = [r["seconds"] for r in rows]
-    matched = sum(r["sources_match"] for r in rows)
     if searches:
         found = [r["search_found"] for r in rows if r["search_found"] is not None]
         lines += ["", f"Search found all expected articles: {sum(found)}/{len(found)}."]
+    matched = "" if one_article else f"Sources match: {sum(r['sources_match'] for r in rows)}/{len(rows)}. "
     lines += [
         "",
-        f"Sources match: {matched}/{len(rows)}. "
+        f"{matched}"
         f"Total cost: ${sum(costs):.4f}. "
         f"Median time: {statistics.median(seconds):.1f} s.",
         "",
     ]
     for r in rows:
         lines += [
-            f"## {r['id']}. {r['question']}",
+            f"## {r['id']}. {r['question']}" + (" (held out)" if one_article and r["held_out"] else ""),
             "",
+            *([f"Article: {r['article']}", ""] if one_article else []),
             f"A good answer: {r['good_answer']}",
             "",
             r["formatted"],
@@ -126,8 +132,22 @@ def run(
     knowledge_base: KnowledgeBase | None = None,
     top: int = DEFAULT_TOP,
 ) -> list[dict]:
+    """Answer each question. One that names an article is answered from that article only."""
+    by_url = {a.url: a for a in articles}
     rows = []
     for q in questions:
+        if "article" in q:
+            answer = ask_article(agent, by_url[q["article"]], q["question"])
+            progress(f"{q['id']:>2}. {answer.seconds:5.1f} s")
+            rows.append({
+                "id": q["id"],
+                "article": q["article"],
+                "question": q["question"],
+                "good_answer": q["good_answer"],
+                "held_out": q["held_out"],
+                **answer_fields(answer),
+            })
+            continue
         answer = ask(agent, articles, q["question"], knowledge_base, top)
         match = sources_match(answer, q["expected_sources"])
         found = search_found(answer, q["expected_sources"])
@@ -138,23 +158,30 @@ def run(
             "question": q["question"],
             "good_answer": q["good_answer"],
             "expected_sources": q["expected_sources"],
-            "answer": answer.text,
             "sources": [a.url for a in answer.sources],
             "sources_match": match,
             "searched": None if answer.searched is None else [a.url for a in answer.searched],
             "search_found": found,
-            "model": answer.model,
-            "usage": asdict(answer.usage),
-            "cost_usd": answer.cost_usd,
-            "seconds": round(answer.seconds, 2),
-            "formatted": format_answer(answer),
+            **answer_fields(answer),
         })
     return rows
 
 
+def answer_fields(answer: Answer) -> dict:
+    """The part of a result row that is the same for every version."""
+    return {
+        "answer": answer.text,
+        "model": answer.model,
+        "usage": asdict(answer.usage),
+        "cost_usd": answer.cost_usd,
+        "seconds": round(answer.seconds, 2),
+        "formatted": format_answer(answer),
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the starter questions.")
-    parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    parser = argparse.ArgumentParser(description="Run a set of questions and write a report.")
+    parser.add_argument("--questions", type=Path, help="default: the questions for the chosen version")
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
     parser.add_argument("--note", help='what you changed since the last run, for example "send 12 chunks, not 8"')
     add_model_arguments(parser)
@@ -162,7 +189,11 @@ def main() -> None:
     commit = git_version()  # before the run, because the files can change while it runs
 
     articles = load_snapshot(args.articles)
-    questions = json.loads(args.questions.read_text(encoding="utf-8"))
+    one_article = args.version == "one-article"
+    questions_file = args.questions or (ARTICLE_QUESTIONS if one_article else DEFAULT_QUESTIONS)
+    questions = json.loads(questions_file.read_text(encoding="utf-8"))
+    if any(("article" in q) != one_article for q in questions):
+        parser.error(f"{questions_file} is not for --version {args.version}")
     agent, knowledge_base = prepare(args, articles)
     try:
         rows = run(agent, articles, questions, knowledge_base=knowledge_base, top=args.top)

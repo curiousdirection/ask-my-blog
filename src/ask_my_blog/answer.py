@@ -1,7 +1,8 @@
-"""Answer a question from the blog articles, in one of two versions.
+"""Answer a question from the blog articles, in one of three versions.
 
-"one-prompt" sends all articles to the model. "knowledge-base" searches the articles
-and sends only the chunks that match the question best.
+"one-article" sends the whole article that the reader has open. "one-prompt" sends all
+articles. "knowledge-base" searches the articles and sends only the chunks that match
+the question best.
 
 The model is any Pydantic AI model string, so the vendor and host can change
 without code changes. The default is GPT-6 Luna on the OpenAI API.
@@ -26,6 +27,7 @@ from pydantic_ai.exceptions import (
     UserError,
 )
 from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.run import AgentRunResult
 from pydantic_ai.settings import ModelSettings
 
 from ask_my_blog.articles import Article
@@ -39,7 +41,7 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 DEFAULT_MODEL = "openai:gpt-6-luna"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_MAX_TOKENS = 8000
-VERSIONS = ["one-prompt", "knowledge-base"]
+VERSIONS = ["one-article", "one-prompt", "knowledge-base"]
 DEFAULT_VERSION = "knowledge-base"
 DEFAULT_TOP = 8
 NOT_COVERED = "The blog does not cover this."
@@ -61,7 +63,7 @@ topic in two languages, or an older article that moved.
 - List every article you used in "sources", by its URL. List none that you did not use.
 - Keep the answer short: at most 150 words, in plain Markdown."""
 
-# Only the text after the rules differs between the versions, so they can be compared.
+# Only the text after the rules differs between the two whole-blog versions, so they can be compared.
 INSTRUCTIONS = f"""{RULES}
 
 The articles follow. Each one is in an <article> element."""
@@ -73,6 +75,20 @@ CHUNK_INSTRUCTIONS = f"""{RULES}
 A search picked parts of articles for this question. Some of them may not answer it. \
 The parts follow. Each one is in an <article> element, with its headings in "section". \
 More than one part can come from the same article."""
+
+# The rules above, for a reader who asks about the article that they have open.
+ARTICLE_INSTRUCTIONS = """\
+You answer questions from a reader of learnitmyway.com, a blog by one author. \
+The reader has the article below open, and asks about it. Answer only from this article. \
+Write in the first person, as the author.
+
+Rules:
+- Use only facts that are in the article. Do not add facts from your own knowledge.
+- If the article does not answer the question, say that the article does not cover it.
+- If the advice may be out of date, say the year it was written.
+- Keep the answer short: at most 150 words, in plain Markdown.
+
+The article follows, in an <article> element."""
 
 
 @dataclass(frozen=True)
@@ -87,12 +103,12 @@ class Usage:
 class Answer:
     question: str
     text: str
-    sources: list[Article]
+    sources: list[Article] | None  # None for one-article: the reader has the only source open
     model: str
     usage: Usage
     cost_usd: float | None
     seconds: float
-    # The articles that the knowledge-base search found; None for one-prompt.
+    # The articles that the knowledge-base search found; None for the versions without a search.
     searched: list[Article] | None = None
 
 
@@ -116,6 +132,10 @@ def build_system(articles: list[Article]) -> str:
 def build_chunk_system(chunks: list[Chunk]) -> str:
     elements = [article_element(c.article, c.text, c.heading_path) for c in chunks]
     return "\n\n".join([CHUNK_INSTRUCTIONS] + elements)
+
+
+def build_article_system(article: Article) -> str:
+    return "\n\n".join([ARTICLE_INSTRUCTIONS, article_element(article, article.body)])
 
 
 def answer_type(articles: list[Article]) -> type[BaseModel]:
@@ -164,6 +184,17 @@ def build_knowledge_base_agent(
     return Agent(model, model_settings=model_settings(effort, max_tokens), defer_model_check=True)
 
 
+def build_article_agent(
+    model: str = DEFAULT_MODEL,
+    effort: str | None = None,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+) -> Agent:
+    """The one-article agent. `ask_article` gives it the instructions with the open article."""
+    # Readers ask different questions about the same article: cache the article, not the question.
+    settings: ModelSettings = {**model_settings(effort, max_tokens), "cache": {"messages": False}}
+    return Agent(model, model_settings=settings, defer_model_check=True)
+
+
 def cost_usd(messages: list[ModelMessage]) -> float | None:
     """Total cost of the run's model responses, or None if a model's price is unknown."""
     total = 0.0
@@ -205,30 +236,55 @@ def ask(
                 searched=[],
             )
         per_run = {"instructions": build_chunk_system(chunks), "output_type": answer_type(articles)}
-    try:
-        result = agent.run_sync(question, **per_run)
-    except UnexpectedModelBehavior as error:
-        raise AnswerError(f"The model gave no usable answer: {error}") from error
+    result = run_agent(agent, question, **per_run)
     seconds = time.perf_counter() - start
 
     by_url = {a.url: a for a in articles}
-    sources = [by_url[url] for url in dict.fromkeys(result.output.sources)]
+    return Answer(
+        question=question,
+        text=result.output.answer.strip(),
+        sources=[by_url[url] for url in dict.fromkeys(result.output.sources)],
+        model=result.response.model_name or "unknown",
+        usage=run_usage(result),
+        cost_usd=cost_usd(result.all_messages()),
+        seconds=seconds,
+        searched=searched,
+    )
+
+
+def ask_article(agent: Agent, article: Article, question: str) -> Answer:
+    """Answer from the whole article that the reader has open. The agent is from `build_article_agent`."""
+    start = time.perf_counter()
+    result = run_agent(agent, question, instructions=build_article_system(article))
+    seconds = time.perf_counter() - start
+    # The output is plain text, so Pydantic AI does not notice when the end is missing.
+    if result.response.finish_reason == "length":
+        raise AnswerError("The answer was cut off. Use a higher --max-tokens.")
+    return Answer(
+        question=question,
+        text=result.output.strip(),
+        sources=None,
+        model=result.response.model_name or "unknown",
+        usage=run_usage(result),
+        cost_usd=cost_usd(result.all_messages()),
+        seconds=seconds,
+    )
+
+
+def run_agent(agent: Agent, question: str, **per_run) -> AgentRunResult:
+    try:
+        return agent.run_sync(question, **per_run)
+    except UnexpectedModelBehavior as error:
+        raise AnswerError(f"The model gave no usable answer: {error}") from error
+
+
+def run_usage(result: AgentRunResult) -> Usage:
     u = result.usage
-    usage = Usage(
+    return Usage(
         input_tokens=u.input_tokens,
         output_tokens=u.output_tokens,
         cache_write_tokens=u.cache_write_tokens,
         cache_read_tokens=u.cache_read_tokens,
-    )
-    return Answer(
-        question=question,
-        text=result.output.answer.strip(),
-        sources=sources,
-        model=result.response.model_name or "unknown",
-        usage=usage,
-        cost_usd=cost_usd(result.all_messages()),
-        seconds=seconds,
-        searched=searched,
     )
 
 
@@ -267,13 +323,17 @@ def load_snapshot(path: Path) -> list[Article]:
     return [Article(**a) for a in snapshot["articles"]]
 
 
+def find_article(articles: list[Article], url: str) -> Article | None:
+    return next((a for a in articles if a.url.rstrip("/") == url.rstrip("/")), None)
+
+
 def format_answer(answer: Answer) -> str:
-    lines = [answer.text, ""]
+    lines = [answer.text]
     if answer.sources:
-        lines.append("Sources:")
+        lines += ["", "Sources:"]
         lines += [f"- [{a.title}]({a.url}) ({a.date})" for a in answer.sources]
-    else:
-        lines.append("Sources: none")
+    elif answer.sources is not None:
+        lines += ["", "Sources: none"]
     cost = f"${answer.cost_usd:.4f}" if answer.cost_usd is not None else "unknown"
     u = answer.usage
     lines += [
@@ -301,7 +361,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         "--version",
         choices=VERSIONS,
         default=DEFAULT_VERSION,
-        help="what to send to the model: one-prompt = all articles, "
+        help="what to send to the model: one-article = the open article, one-prompt = all articles, "
         "knowledge-base = only the chunks that match the question",
     )
     parser.add_argument("--top", type=positive_int, default=DEFAULT_TOP, help="knowledge-base: chunks to send")
@@ -309,6 +369,8 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
 
 def prepare(args: argparse.Namespace, articles: list[Article]) -> tuple[Agent, KnowledgeBase | None]:
     """The agent, and the knowledge base if the chosen version has one."""
+    if args.version == "one-article":
+        return build_article_agent(args.model, args.effort, args.max_tokens), None
     if args.version == "one-prompt":
         return build_agent(articles, args.model, args.effort, args.max_tokens), None
     return build_knowledge_base_agent(args.model, args.effort, args.max_tokens), KnowledgeBase(articles)
@@ -317,13 +379,22 @@ def prepare(args: argparse.Namespace, articles: list[Article]) -> tuple[Agent, K
 def main() -> None:
     parser = argparse.ArgumentParser(description="Answer a question from the blog articles.")
     parser.add_argument("question")
+    parser.add_argument("--article", metavar="URL", help="one-article: the article that the reader has open")
     add_model_arguments(parser)
     args = parser.parse_args()
+    if (args.version == "one-article") != (args.article is not None):
+        parser.error("--version one-article and --article go together")
 
     articles = load_snapshot(args.articles)
+    article = find_article(articles, args.article) if args.article else None
+    if args.article and article is None:
+        parser.error(f"{args.article} is not in {args.articles}")
     agent, knowledge_base = prepare(args, articles)
     try:
-        answer = ask(agent, articles, args.question, knowledge_base, args.top)
+        if article:
+            answer = ask_article(agent, article, args.question)
+        else:
+            answer = ask(agent, articles, args.question, knowledge_base, args.top)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
     print(format_answer(answer))
