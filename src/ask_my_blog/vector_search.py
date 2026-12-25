@@ -24,11 +24,12 @@ def load_model() -> Embed:
     """The local embedding model. The first call downloads it."""
     from fastembed import TextEmbedding  # here, because tests and text search do not need it
 
-    # By default, FastEmbed saves the model in the temporary directory. The system can clear it,
-    # and then the model downloads again.
+    # Save the model in the home directory, not in FastEmbed's default, the temporary directory.
+    # The system can clear that one, and then the model downloads again.
     cache = os.environ.get("FASTEMBED_CACHE_PATH") or str(Path.home() / ".cache" / "fastembed")
     model = TextEmbedding(MODEL, cache_dir=cache)
-    # Padding makes every text in a batch as long as the longest one, so a large batch wastes work.
+    # Use batches of 4, not FastEmbed's default of 256. Padding makes every text in a batch as long
+    # as the longest one, so one long chunk in a large batch wastes a lot of work.
     return lambda texts: np.array(list(model.embed(texts, batch_size=4)))
 
 
