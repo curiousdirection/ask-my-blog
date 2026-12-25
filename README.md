@@ -49,9 +49,12 @@ This command also takes the same options as `ask`. It writes `results/<version>-
 
 ```bash
 uv run run-search --note "index the excerpt"
+uv run run-search --search vector --note "a different embedding model"
 ```
 
-This command does not call the model, so it is free and takes less than a second. It writes `results/search-<time>.md`. Use it first when you change the search. It shows:
+`--search text` (default) matches words. `--search vector` matches meaning, with a local embedding model that the first run downloads ([why](docs/decisions/0003-search-vectors-in-memory.md)).
+
+This command is free, because it does not call the model that writes the answers. After you change the search, run it before `run-questions`, which costs money. It writes `results/search-<time>.md`, which shows:
 
 - **Recall:** the part of the expected sections that the search finds, for 8, 12 and 20 chunks.
 - **Mean reciprocal rank:** how high the first expected section is. 1 is best.

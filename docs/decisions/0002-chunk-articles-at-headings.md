@@ -1,6 +1,6 @@
 # ADR 0002: Chunk the articles at their headings
 
-ADR: architecture decision record. Chunk: a piece of an article that the search can find on its own.
+Chunk: a piece of an article that the search can find on its own.
 
 ## Status
 

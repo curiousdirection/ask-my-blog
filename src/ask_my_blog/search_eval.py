@@ -9,8 +9,11 @@ from pathlib import Path
 from ask_my_blog.answer import load_snapshot
 from ask_my_blog.evals import DEFAULT_QUESTIONS, git_version
 from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
+from ask_my_blog.vector_search import VectorSearch
 
 TOPS = [8, 12, 20]
+SEARCHES = {"text": KnowledgeBase, "vector": VectorSearch}
+DEFAULT_SEARCH = "text"
 
 
 def section(chunk: Chunk) -> tuple[str, str]:
@@ -34,7 +37,7 @@ def first_expected_rank(chunks: list[Chunk], expected: set[tuple[str, str]]) -> 
     return None
 
 
-def evaluate(knowledge_base: KnowledgeBase, questions: list[dict], top: int) -> list[dict]:
+def evaluate(knowledge_base: KnowledgeBase | VectorSearch, questions: list[dict], top: int) -> list[dict]:
     """Search for each question. Keep the results next to the sections that we expected.
 
     Skips questions without expected sections, such as "write me a poem about cats":
@@ -66,9 +69,13 @@ def mean_reciprocal_rank(rows: list[dict]) -> float:
     return statistics.mean(1 / r["first_rank"] if r["first_rank"] else 0 for r in rows)
 
 
-def report_markdown(rows: list[dict], tops: list[int], commit: str | None = None, note: str | None = None) -> str:
+def report_markdown(
+    rows: list[dict], tops: list[int], search: str, commit: str | None = None, note: str | None = None
+) -> str:
     lines = [
         "# Search run",
+        "",
+        f"Search: {search}",
         "",
         f"Note: {note or 'none'}",
         "",
@@ -103,6 +110,12 @@ def report_markdown(rows: list[dict], tops: list[int], commit: str | None = None
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure the search without the model.")
     parser.add_argument("--note", help='what you changed since the last run, for example "index the excerpt"')
+    parser.add_argument(
+        "--search",
+        choices=list(SEARCHES),
+        default=DEFAULT_SEARCH,
+        help="text = match words, vector = match meaning",
+    )
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     parser.add_argument("--articles", type=Path, default=Path("articles.json"))
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
@@ -111,10 +124,10 @@ def main() -> None:
     if not args.articles.exists():
         raise SystemExit(f"Error: {args.articles} does not exist. Run load-articles first.")
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
-    rows = evaluate(KnowledgeBase(load_snapshot(args.articles)), questions, max(TOPS))
+    rows = evaluate(SEARCHES[args.search](load_snapshot(args.articles)), questions, max(TOPS))
     if not rows:
         raise SystemExit(f"Error: no question in {args.questions} has expected sections.")
-    report = report_markdown(rows, TOPS, git_version(), args.note)
+    report = report_markdown(rows, TOPS, args.search, git_version(), args.note)
 
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     args.out_dir.mkdir(parents=True, exist_ok=True)
