@@ -360,6 +360,16 @@ def test_starter_questions_are_well_formed():
     assert all(q["question"] and q["good_answer"] for q in questions)
 
 
+ARTICLE_QUESTIONS = Path("evals/article_questions.json")
+
+
+def test_article_questions_are_well_formed():
+    questions = json.loads(ARTICLE_QUESTIONS.read_text(encoding="utf-8"))
+    assert [q["id"] for q in questions] == list(range(1, 31))
+    assert all(q["question"] and q["good_answer"] for q in questions)
+    assert sum(q["held_out"] for q in questions) == 10
+
+
 BLOG_CONTENT = os.environ.get("BLOG_CONTENT_DIR")
 
 # Starter questions for which the search does not find every expected article.
@@ -381,6 +391,18 @@ def test_starter_questions_point_at_real_sections():
         assert set(q["expected_sources"]) <= urls, q["id"]
         assert {(s["url"], s["section"]) for s in q["expected_sections"]} <= sections, q["id"]
         assert {s["url"] for s in q["expected_sections"]} == set(q["expected_sources"]), q["id"]
+
+
+@pytest.mark.skipif(
+    not BLOG_CONTENT and not os.environ.get("CI"),
+    reason="BLOG_CONTENT_DIR is not set",
+)
+def test_article_questions_point_at_real_sections():
+    assert BLOG_CONTENT, "BLOG_CONTENT_DIR must be set in CI"
+    articles = load_articles(Path(BLOG_CONTENT))
+    sections = {a.url: {c.heading_path for c in chunk_article(a)} for a in articles}
+    for q in json.loads(ARTICLE_QUESTIONS.read_text(encoding="utf-8")):
+        assert set(q["sections"]) <= sections[q["article"]], q["id"]
 
 
 @pytest.mark.skipif(

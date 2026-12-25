@@ -45,6 +45,13 @@ Use `--note` to say what you changed. Each result keeps the note and the git com
 
 This command also takes the same options as `ask`. It writes `results/<version>-<time>.json` and a Markdown report next to it. The report shows each answer, whether it cites the expected articles, and the cost and time per question. For `knowledge-base`, it also shows if the search found the expected articles. This separates a search failure from a model failure.
 
+## Questions about one article
+
+`evals/article_questions.json` holds 30 questions that a visitor could ask while they read an article. No command runs them yet, because the version that answers from one article does not exist yet.
+
+- `sections`: where the answer is. An empty list means that the article does not answer the question, and the model must say so.
+- `held_out`: do not use these questions to change the prompt. Use them only to check that a change also helps with other questions.
+
 ## Measure the search
 
 ```bash
