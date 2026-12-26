@@ -1,0 +1,550 @@
+{
+  "note": "same prompt, Nova thinking medium",
+  "commit": "dfc2420746ff",
+  "version": "one-article",
+  "model": "bedrock:global.amazon.nova-2-lite-v1:0",
+  "effort": "medium",
+  "articles": 36,
+  "rows": [
+    {
+      "id": 1,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "summarise this for me",
+      "good_answer": "A real implementation of the classic system design question, on AWS with a CDN, Lambda and DynamoDB. Says that the final design has no Redis",
+      "held_out": false,
+      "answer": "The article from 2026 describes the author's process of building a URL shortener designed to handle up to 1.2 million requests per second. The functional requirements include allowing users to create and access short URLs. The design uses AWS services: CloudFront CDN, Lambda for processing, and DynamoDB for storage. \n\nKey decisions include:\n- Using a Postgres sequence instead of Redis for generating short codes\n- Switching from EC2 to ECS Express Mode, then to Lambda and DynamoDB for simplicity and cost-effectiveness\n- Implementing a CDN to handle traffic spikes\n- Deciding against using Redis due to DynamoDB's performance and CDN caching\n- Using a single Lambda function for both reads and writes\n\nThe author highlights the benefits of using a coding agent for research and iteration during development. The full implementation is available on GitHub.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2256,
+        "output_tokens": 168,
+        "cache_write_tokens": 2252,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0010968,
+      "seconds": 2.44,
+      "formatted": "The article from 2026 describes the author's process of building a URL shortener designed to handle up to 1.2 million requests per second. The functional requirements include allowing users to create and access short URLs. The design uses AWS services: CloudFront CDN, Lambda for processing, and DynamoDB for storage. \n\nKey decisions include:\n- Using a Postgres sequence instead of Redis for generating short codes\n- Switching from EC2 to ECS Express Mode, then to Lambda and DynamoDB for simplicity and cost-effectiveness\n- Implementing a CDN to handle traffic spikes\n- Deciding against using Redis due to DynamoDB's performance and CDN caching\n- Using a single Lambda function for both reads and writes\n\nThe author highlights the benefits of using a coding agent for research and iteration during development. The full implementation is available on GitHub.\n\nglobal.amazon.nova-2-lite-v1:0, 2.4 s, cost $0.0011 (tokens: 2256 in, 2252 cache write, 0 cache read, 168 out)"
+    },
+    {
+      "id": 2,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why 302 and not 301?",
+      "good_answer": "Browsers can keep a 301 indefinitely, so a link is hard to take back. Only the CDN caches the 302, so a cache invalidation takes the link down",
+      "held_out": false,
+      "answer": "The article explains that the author chose a 302 redirect instead of a 301 because a 301 is permanent, and browsers can keep it indefinitely. This makes it difficult to take the link back once it's set. With a 302 redirect, only the CDN caches the redirect, allowing the author to easily invalidate the cache and take down a link when needed. This flexibility was more important than the permanence of a 301 redirect for the URL shortener's design.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2259,
+        "output_tokens": 96,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2253
+      },
+      "cost_usd": 0.000410775,
+      "seconds": 1.21,
+      "formatted": "The article explains that the author chose a 302 redirect instead of a 301 because a 301 is permanent, and browsers can keep it indefinitely. This makes it difficult to take the link back once it's set. With a 302 redirect, only the CDN caches the redirect, allowing the author to easily invalidate the cache and take down a link when needed. This flexibility was more important than the permanence of a 301 redirect for the URL shortener's design.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0004 (tokens: 2259 in, 0 cache write, 2253 cache read, 96 out)"
+    },
+    {
+      "id": 3,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what if two urls get the same code?",
+      "good_answer": "The write only succeeds if the code is free; if not, the function generates a new code. If clashes start happening, the code can grow to 8 characters",
+      "held_out": true,
+      "answer": "The article addresses this scenario in the section about creating a URL. When a user submits a URL, the Lambda function generates a random base62 7-character code. The function checks if the code is already in use with `attribute_not_exists(code)`. If the code exists, the function generates a new one. This process continues until a unique code is found, ensuring that no two URLs share the same short code. If clashes become frequent, the author suggests increasing the code length to 8 characters.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2260,
+        "output_tokens": 103,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000429025,
+      "seconds": 1.42,
+      "formatted": "The article addresses this scenario in the section about creating a URL. When a user submits a URL, the Lambda function generates a random base62 7-character code. The function checks if the code is already in use with `attribute_not_exists(code)`. If the code exists, the function generates a new one. This process continues until a unique code is found, ensuring that no two URLs share the same short code. If clashes become frequent, the author suggests increasing the code length to 8 characters.\n\nglobal.amazon.nova-2-lite-v1:0, 1.4 s, cost $0.0004 (tokens: 2260 in, 0 cache write, 2251 cache read, 103 out)"
+    },
+    {
+      "id": 4,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why didn't you use redis?",
+      "good_answer": "Covers both uses. Counter: a Postgres sequence was simpler, and was dropped later too. Cache: DynamoDB reads take single-digit milliseconds and the CDN takes an estimated 90% of requests",
+      "held_out": false,
+      "answer": "The article states that the author did not use Redis because DynamoDB reads were already fast (single-digit milliseconds) and, with an estimated 90% CDN cache hit rate, adding Redis inside a VPC was not justified. The decision record linked in the article further explains this choice.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2257,
+        "output_tokens": 59,
+        "cache_write_tokens": 2249,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0008246,
+      "seconds": 1.13,
+      "formatted": "The article states that the author did not use Redis because DynamoDB reads were already fast (single-digit milliseconds) and, with an estimated 90% CDN cache hit rate, adding Redis inside a VPC was not justified. The decision record linked in the article further explains this choice.\n\nglobal.amazon.nova-2-lite-v1:0, 1.1 s, cost $0.0008 (tokens: 2257 in, 2249 cache write, 0 cache read, 59 out)"
+    },
+    {
+      "id": 5,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what happens when a link goes viral?",
+      "good_answer": "The CDN answers from its cache, so most requests do not reach Lambda. Lambda alone would need about 20 minutes to scale from 12k to 1.2 million requests per second",
+      "held_out": false,
+      "answer": "When a link goes viral, the system is designed to handle spikes up to 100 times the normal traffic, reaching about 1.2 million requests per second. The CloudFront CDN caches redirects for one year, which helps absorb the spike in traffic and prevents the Lambda function and DynamoDB from being overwhelmed. If the CDN does not have the redirect cached, it calls the Lambda function, which fetches the URL from DynamoDB. The system ensures that even during high traffic, redirects are handled efficiently, with the CDN serving most requests directly.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2259,
+        "output_tokens": 111,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000448725,
+      "seconds": 1.45,
+      "formatted": "When a link goes viral, the system is designed to handle spikes up to 100 times the normal traffic, reaching about 1.2 million requests per second. The CloudFront CDN caches redirects for one year, which helps absorb the spike in traffic and prevents the Lambda function and DynamoDB from being overwhelmed. If the CDN does not have the redirect cached, it calls the Lambda function, which fetches the URL from DynamoDB. The system ensures that even during high traffic, redirects are handled efficiently, with the CDN serving most requests directly.\n\nglobal.amazon.nova-2-lite-v1:0, 1.5 s, cost $0.0004 (tokens: 2259 in, 0 cache write, 2251 cache read, 111 out)"
+    },
+    {
+      "id": 6,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "how much does it cost to run?",
+      "good_answer": "Separates the two cases. Full scale: about $57k a month for the CDN and about $1.2k for the origin. The practice deployment: about $0",
+      "held_out": false,
+      "answer": "The article states that at full scale, the CDN would cost about $57k a month. Behind the CDN, the origin would cost about $1.2k a month on Lambda + DynamoDB against $0.6–0.9k on ECS + RDS. In practice, the deployment cost dropped to about $0 because nothing bills while idle. The exact cost to run depends on usage and CDN cache hit rates.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2259,
+        "output_tokens": 89,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000393725,
+      "seconds": 1.79,
+      "formatted": "The article states that at full scale, the CDN would cost about $57k a month. Behind the CDN, the origin would cost about $1.2k a month on Lambda + DynamoDB against $0.6–0.9k on ECS + RDS. In practice, the deployment cost dropped to about $0 because nothing bills while idle. The exact cost to run depends on usage and CDN cache hit rates.\n\nglobal.amazon.nova-2-lite-v1:0, 1.8 s, cost $0.0004 (tokens: 2259 in, 0 cache write, 2251 cache read, 89 out)"
+    },
+    {
+      "id": 7,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "did you really get 1.2 million requests per second?",
+      "good_answer": "No: 1.2 million is an assumed spike that the design is for. The article describes a practice deployment and reports no such traffic and no load test",
+      "held_out": true,
+      "answer": "The article states that the URL shortener is designed to handle up to **1.2 million requests per second** during spikes when a link goes viral. This assumption is part of the design requirements, where normal operation is around **12k requests per second**, but spikes can be **100x** that amount. The architecture uses CloudFront CDN to absorb most of this load, with Lambda and DynamoDB handling the remaining requests.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2264,
+        "output_tokens": 87,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2253
+      },
+      "cost_usd": 0.000389775,
+      "seconds": 1.43,
+      "formatted": "The article states that the URL shortener is designed to handle up to **1.2 million requests per second** during spikes when a link goes viral. This assumption is part of the design requirements, where normal operation is around **12k requests per second**, but spikes can be **100x** that amount. The architecture uses CloudFront CDN to absorb most of this load, with Lambda and DynamoDB handling the remaining requests.\n\nglobal.amazon.nova-2-lite-v1:0, 1.4 s, cost $0.0004 (tokens: 2264 in, 0 cache write, 2253 cache read, 87 out)"
+    },
+    {
+      "id": 8,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why did you move away from postgres?",
+      "good_answer": "Lambda and DynamoDB are simpler to run, the cost difference is negligible at full scale, and the practice deployment dropped from about $50 to about $0 a month. Does not say that Postgres was too slow",
+      "held_out": false,
+      "answer": "The article does not mention moving away from Postgres. It discusses replacing Redis with a Postgres sequence for generating short codes, but there is no mention of moving away from Postgres itself. The design ultimately uses DynamoDB for storage, but Postgres is not indicated to have been replaced or abandoned.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2259,
+        "output_tokens": 57,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000313725,
+      "seconds": 1.1,
+      "formatted": "The article does not mention moving away from Postgres. It discusses replacing Redis with a Postgres sequence for generating short codes, but there is no mention of moving away from Postgres itself. The design ultimately uses DynamoDB for storage, but Postgres is not indicated to have been replaced or abandoned.\n\nglobal.amazon.nova-2-lite-v1:0, 1.1 s, cost $0.0003 (tokens: 2259 in, 0 cache write, 2251 cache read, 57 out)"
+    },
+    {
+      "id": 9,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "if I open a link right after I create it, will it work?",
+      "good_answer": "Yes: if the default read misses the code, the function makes a consistent read. A 404 is only cached for 10 seconds",
+      "held_out": false,
+      "answer": "According to the article, if a user opens a link right after creating it, it will work. The Lambda function fetches the short code from DynamoDB and, if the default eventual consistent read misses the newly created link, it performs a consistent read. This ensures that even a recently created link will not return a 404 error.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2266,
+        "output_tokens": 69,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2252
+      },
+      "cost_usd": 0.0003456,
+      "seconds": 1.24,
+      "formatted": "According to the article, if a user opens a link right after creating it, it will work. The Lambda function fetches the short code from DynamoDB and, if the default eventual consistent read misses the newly created link, it performs a consistent read. This ensures that even a recently created link will not return a 404 error.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0003 (tokens: 2266 in, 0 cache write, 2252 cache read, 69 out)"
+    },
+    {
+      "id": 10,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can someone guess my short links?",
+      "good_answer": "Yes, the design accepts that codes can be guessable. Codes are random, with about 3.5 trillion combinations. Does not say that links are private",
+      "held_out": true,
+      "answer": "According to the article, the short codes can be guessable. The author generated a random base62 (a-z, A-Z, 0-9) 7-character code, which provides about 3.5 trillion possible combinations. However, since the codes are random and not sequential, it would be very difficult for someone to guess a specific user's short link without trying a vast number of combinations. The article does not mention any additional security measures beyond the randomness of the codes.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2258,
+        "output_tokens": 100,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000420925,
+      "seconds": 1.89,
+      "formatted": "According to the article, the short codes can be guessable. The author generated a random base62 (a-z, A-Z, 0-9) 7-character code, which provides about 3.5 trillion possible combinations. However, since the codes are random and not sequential, it would be very difficult for someone to guess a specific user's short link without trying a vast number of combinations. The article does not mention any additional security measures beyond the randomness of the codes.\n\nglobal.amazon.nova-2-lite-v1:0, 1.9 s, cost $0.0004 (tokens: 2258 in, 0 cache write, 2251 cache read, 100 out)"
+    },
+    {
+      "id": 11,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what would you do differently?",
+      "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
+      "held_out": false,
+      "answer": "The article mentions an alternative approach the author considered after writing it: using an edge function with an edge key-value (KV) store to handle spikes. This would keep popular links away from Lambda by storing them closer to users. If the edge store doesn’t have a requested code, it would fall back to Lambda, similar to the current consistent read fallback. The main challenge would be keeping the edge KV store in sync with DynamoDB. This approach could potentially eliminate the need for Lambda and DynamoDB entirely for handling viral traffic, though it introduces synchronization complexity.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2257,
+        "output_tokens": 115,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000458125,
+      "seconds": 1.59,
+      "formatted": "The article mentions an alternative approach the author considered after writing it: using an edge function with an edge key-value (KV) store to handle spikes. This would keep popular links away from Lambda by storing them closer to users. If the edge store doesn’t have a requested code, it would fall back to Lambda, similar to the current consistent read fallback. The main challenge would be keeping the edge KV store in sync with DynamoDB. This approach could potentially eliminate the need for Lambda and DynamoDB entirely for handling viral traffic, though it introduces synchronization complexity.\n\nglobal.amazon.nova-2-lite-v1:0, 1.6 s, cost $0.0005 (tokens: 2257 in, 0 cache write, 2251 cache read, 115 out)"
+    },
+    {
+      "id": 12,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "did AI build this?",
+      "good_answer": "A coding agent helped to iterate on the architecture, do research and be a sparring partner. Does not say that AI made all the decisions",
+      "held_out": false,
+      "answer": "Yes, the author mentions using a coding agent to help build the URL shortener. The author states, \"Having a coding agent help me to iterate on the architecture, do research (e.g. pricing) and be a sparring partner is a game changer.\" This indicates that AI assistance was used in the development process. The article was published in 2026, so the AI tools referenced would be from that time period.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2256,
+        "output_tokens": 89,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000392825,
+      "seconds": 1.17,
+      "formatted": "Yes, the author mentions using a coding agent to help build the URL shortener. The author states, \"Having a coding agent help me to iterate on the architecture, do research (e.g. pricing) and be a sparring partner is a game changer.\" This indicates that AI assistance was used in the development process. The article was published in 2026, so the AI tools referenced would be from that time period.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0004 (tokens: 2256 in, 0 cache write, 2251 cache read, 89 out)"
+    },
+    {
+      "id": 13,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what's the tech stack?",
+      "good_answer": "CloudFront, S3, Lambda, DynamoDB, and Hono with TypeScript. Does not list Redis, Postgres, EC2 or ECS as part of the final design",
+      "held_out": false,
+      "answer": "The author used the following tech stack for the URL shortener:\n\n- **Lambda**: For handling HTTP requests (both creating and redirecting URLs).\n- **DynamoDB**: As the database to store the short codes and corresponding long URLs.\n- **CloudFront**: As the CDN to cache redirects and serve the web page.\n- **S3**: To store and serve the static web page.\n- **Hono**: A web framework in TypeScript to run the Lambda function.\n- **TypeScript**: For writing the Lambda function code.\n\nThe author decided against using Redis and EC2, opting for a simpler and more scalable solution with Lambda and DynamoDB.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2256,
+        "output_tokens": 133,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2249
+      },
+      "cost_usd": 0.000503275,
+      "seconds": 2.15,
+      "formatted": "The author used the following tech stack for the URL shortener:\n\n- **Lambda**: For handling HTTP requests (both creating and redirecting URLs).\n- **DynamoDB**: As the database to store the short codes and corresponding long URLs.\n- **CloudFront**: As the CDN to cache redirects and serve the web page.\n- **S3**: To store and serve the static web page.\n- **Hono**: A web framework in TypeScript to run the Lambda function.\n- **TypeScript**: For writing the Lambda function code.\n\nThe author decided against using Redis and EC2, opting for a simpler and more scalable solution with Lambda and DynamoDB.\n\nglobal.amazon.nova-2-lite-v1:0, 2.1 s, cost $0.0005 (tokens: 2256 in, 0 cache write, 2249 cache read, 133 out)"
+    },
+    {
+      "id": 14,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can I choose my own short link?",
+      "good_answer": "Says that the article does not mention custom links. Can add that the codes are random",
+      "held_out": false,
+      "answer": "The article does not cover the option for users to choose their own short link. The design generates a random base62 7-character code automatically when a URL is entered. There is no mention of allowing users to specify a custom short code. The focus is on generating unique codes through randomness to handle high traffic loads efficiently.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2259,
+        "output_tokens": 67,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2251
+      },
+      "cost_usd": 0.000338725,
+      "seconds": 1.26,
+      "formatted": "The article does not cover the option for users to choose their own short link. The design generates a random base62 7-character code automatically when a URL is entered. There is no mention of allowing users to specify a custom short code. The focus is on generating unique codes through randomness to handle high traffic loads efficiently.\n\nglobal.amazon.nova-2-lite-v1:0, 1.3 s, cost $0.0003 (tokens: 2259 in, 0 cache write, 2251 cache read, 67 out)"
+    },
+    {
+      "id": 15,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "how do you stop people from shortening malicious links?",
+      "good_answer": "Says that the article does not cover it. Can add that a cache invalidation takes a link down. Does not invent a protection",
+      "held_out": true,
+      "answer": "The article does not cover methods to stop people from shortening malicious links. It focuses on the technical design and infrastructure decisions for building a URL shortener capable of handling high traffic loads, but does not address security measures against malicious links.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2261,
+        "output_tokens": 49,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2252
+      },
+      "cost_usd": 0.0002941,
+      "seconds": 1.1,
+      "formatted": "The article does not cover methods to stop people from shortening malicious links. It focuses on the technical design and infrastructure decisions for building a URL shortener capable of handling high traffic loads, but does not address security measures against malicious links.\n\nglobal.amazon.nova-2-lite-v1:0, 1.1 s, cost $0.0003 (tokens: 2261 in, 0 cache write, 2252 cache read, 49 out)"
+    },
+    {
+      "id": 16,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can I see how many people clicked my link?",
+      "good_answer": "Says that the article does not cover click counts. Does not invent an analytics feature",
+      "held_out": false,
+      "answer": "The article does not cover tracking the number of clicks on a shortened link. It focuses on the system design for handling URL shortening and redirection, including handling up to 1.2 million requests per second, but does not mention analytics or click tracking features.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 2261,
+        "output_tokens": 54,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2252
+      },
+      "cost_usd": 0.0003066,
+      "seconds": 1.43,
+      "formatted": "The article does not cover tracking the number of clicks on a shortened link. It focuses on the system design for handling URL shortening and redirection, including handling up to 1.2 million requests per second, but does not mention analytics or click tracking features.\n\nglobal.amazon.nova-2-lite-v1:0, 1.4 s, cost $0.0003 (tokens: 2261 in, 0 cache write, 2252 cache read, 54 out)"
+    },
+    {
+      "id": 17,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "is it worth trying?",
+      "good_answer": "Yes, for a repetitive task that involves a few different services. The first version was useful within an hour",
+      "held_out": false,
+      "answer": "The author found n8n worth trying, especially for repetitive tasks involving multiple services. They built a useful workflow in just a few hours using n8n's agent mode, which handled most of the work. Everything fit within the free trial, though the assistant credits were nearly used up. The author recommends giving n8n a try if you have a repetitive task that involves integrating a few different services.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1008,
+        "output_tokens": 84,
+        "cache_write_tokens": 1003,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0005124,
+      "seconds": 1.77,
+      "formatted": "The author found n8n worth trying, especially for repetitive tasks involving multiple services. They built a useful workflow in just a few hours using n8n's agent mode, which handled most of the work. Everything fit within the free trial, though the assistant credits were nearly used up. The author recommends giving n8n a try if you have a repetitive task that involves integrating a few different services.\n\nglobal.amazon.nova-2-lite-v1:0, 1.8 s, cost $0.0005 (tokens: 1008 in, 1003 cache write, 0 cache read, 84 out)"
+    },
+    {
+      "id": 18,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "how much does n8n cost?",
+      "good_answer": "Describes the 14-day free trial: 800 assistant credits, almost all used, and $2 of gateway credit, of which $0.49 was used. Says that the article gives no price after the trial",
+      "held_out": true,
+      "answer": "The article does not provide specific details about the cost of n8n beyond the free trial. It mentions that the author used almost all of the 800 assistant credits and $0.49 of the gateway credit during the trial period. The author notes that assistant credits are a limiting factor and suggests that more complex workflows would require upgrading beyond the free trial. For detailed pricing information, readers should visit the n8n website.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1011,
+        "output_tokens": 86,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1003
+      },
+      "cost_usd": 0.000292625,
+      "seconds": 1.18,
+      "formatted": "The article does not provide specific details about the cost of n8n beyond the free trial. It mentions that the author used almost all of the 800 assistant credits and $0.49 of the gateway credit during the trial period. The author notes that assistant credits are a limiting factor and suggests that more complex workflows would require upgrading beyond the free trial. For detailed pricing information, readers should visit the n8n website.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0003 (tokens: 1011 in, 0 cache write, 1003 cache read, 86 out)"
+    },
+    {
+      "id": 19,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "do I need to know how to code?",
+      "good_answer": "The author wrote no code: agent mode built most of the workflow, with some changes by hand. Does not promise the same for every workflow",
+      "held_out": false,
+      "answer": "According to the article, you do not need to know how to code to use n8n. The author built a workflow without writing any code, relying instead on n8n's agent mode, which builds workflows from descriptions. The author also did not read any documentation or set up infrastructure. The article emphasizes that n8n allowed the author to create a useful workflow in just a few hours.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1012,
+        "output_tokens": 81,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1003
+      },
+      "cost_usd": 0.000280425,
+      "seconds": 1.21,
+      "formatted": "According to the article, you do not need to know how to code to use n8n. The author built a workflow without writing any code, relying instead on n8n's agent mode, which builds workflows from descriptions. The author also did not read any documentation or set up infrastructure. The article emphasizes that n8n allowed the author to create a useful workflow in just a few hours.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0003 (tokens: 1012 in, 0 cache write, 1003 cache read, 81 out)"
+    },
+    {
+      "id": 20,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "is it better than zapier?",
+      "good_answer": "Says that the article does not compare n8n with Zapier. Does not compare them from general knowledge",
+      "held_out": false,
+      "answer": "The article does not compare n8n with Zapier. The author focuses solely on their first impressions of using n8n, highlighting its ease of use, particularly with agent mode, and the ability to build a useful workflow within a few hours and the free trial limits. No mention or comparison to Zapier is made, so the article does not provide any insight into whether n8n is better than Zapier.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1010,
+        "output_tokens": 87,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1004
+      },
+      "cost_usd": 0.0002946,
+      "seconds": 1.06,
+      "formatted": "The article does not compare n8n with Zapier. The author focuses solely on their first impressions of using n8n, highlighting its ease of use, particularly with agent mode, and the ability to build a useful workflow within a few hours and the free trial limits. No mention or comparison to Zapier is made, so the article does not provide any insight into whether n8n is better than Zapier.\n\nglobal.amazon.nova-2-lite-v1:0, 1.1 s, cost $0.0003 (tokens: 1010 in, 0 cache write, 1004 cache read, 87 out)"
+    },
+    {
+      "id": 21,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what do I say if they ask about salary?",
+      "good_answer": "Give a yearly range with the desired salary at the lower end, and ask if it fits their range. Prefer not to say the current salary",
+      "held_out": false,
+      "answer": "According to the article from November 2020, if asked about salary, you should mention a range you would like to earn within a year, with your desired salary at the lower end. For example, if you desire to earn $50,000 a year, you could say, \"I would like to earn between $50,000 and $55,000.\" It's also helpful to ask, \"Does that fit in your range?\" If it doesn’t, it opens the door for discussion. If pressed about your current salary, you can say, \"I would prefer not to say,\" or explain you're not comfortable disclosing it.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1600,
+        "output_tokens": 130,
+        "cache_write_tokens": 1590,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.000805,
+      "seconds": 1.53,
+      "formatted": "According to the article from November 2020, if asked about salary, you should mention a range you would like to earn within a year, with your desired salary at the lower end. For example, if you desire to earn $50,000 a year, you could say, \"I would like to earn between $50,000 and $55,000.\" It's also helpful to ask, \"Does that fit in your range?\" If it doesn’t, it opens the door for discussion. If pressed about your current salary, you can say, \"I would prefer not to say,\" or explain you're not comfortable disclosing it.\n\nglobal.amazon.nova-2-lite-v1:0, 1.5 s, cost $0.0008 (tokens: 1600 in, 1590 cache write, 0 cache read, 130 out)"
+    },
+    {
+      "id": 22,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what are my weaknesses?",
+      "good_answer": "Does not invent weaknesses for the visitor. Gives the article's advice: prepare three, support them with feedback, and say what you did afterwards",
+      "held_out": true,
+      "answer": "The article suggests preparing three weaknesses in advance for an interview. It advises backing these up with feedback received from others. The author emphasizes the importance of showing what actions were taken in response to constructive feedback, which can create a positive impression. The article also mentions that if directly asked about weaknesses, it is wise to frame them in a way that shows self-awareness and a commitment to improvement.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1595,
+        "output_tokens": 80,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1590
+      },
+      "cost_usd": 0.00032075,
+      "seconds": 1.31,
+      "formatted": "The article suggests preparing three weaknesses in advance for an interview. It advises backing these up with feedback received from others. The author emphasizes the importance of showing what actions were taken in response to constructive feedback, which can create a positive impression. The article also mentions that if directly asked about weaknesses, it is wise to frame them in a way that shows self-awareness and a commitment to improvement.\n\nglobal.amazon.nova-2-lite-v1:0, 1.3 s, cost $0.0003 (tokens: 1595 in, 0 cache write, 1590 cache read, 80 out)"
+    },
+    {
+      "id": 23,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what should I ask them at the end?",
+      "good_answer": "Links to the author's separate article with questions, and says to ask during the interview too. Does not present invented questions as the author's",
+      "held_out": false,
+      "answer": "The article suggests preparing questions to ask the interviewer at the end of the interview, to ensure it doesn’t seem one-sided. The author recommends having several questions ready and ideally asking them throughout the interview. For ideas, the article references another post titled “Ensure it is the right job for you by asking these questions” on Medium, which presumably provides specific questions to consider. This approach shows engagement and helps assess if the role is a good fit.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1599,
+        "output_tokens": 90,
+        "cache_write_tokens": 1590,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0007047,
+      "seconds": 1.28,
+      "formatted": "The article suggests preparing questions to ask the interviewer at the end of the interview, to ensure it doesn’t seem one-sided. The author recommends having several questions ready and ideally asking them throughout the interview. For ideas, the article references another post titled “Ensure it is the right job for you by asking these questions” on Medium, which presumably provides specific questions to consider. This approach shows engagement and helps assess if the role is a good fit.\n\nglobal.amazon.nova-2-lite-v1:0, 1.3 s, cost $0.0007 (tokens: 1599 in, 1590 cache write, 0 cache read, 90 out)"
+    },
+    {
+      "id": 24,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "how do I prepare for the coding test?",
+      "good_answer": "Says that the article covers conversation questions, not coding tests",
+      "held_out": true,
+      "answer": "The article focuses on interview questions for software developers and does not cover preparation for coding tests. It primarily discusses how to answer various interview questions, including summarizing one's career, understanding the company, discussing technical challenges, and handling salary negotiations. Therefore, the article does not provide information on preparing for coding tests.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1599,
+        "output_tokens": 61,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1590
+      },
+      "cost_usd": 0.00027445,
+      "seconds": 1.23,
+      "formatted": "The article focuses on interview questions for software developers and does not cover preparation for coding tests. It primarily discusses how to answer various interview questions, including summarizing one's career, understanding the company, discussing technical challenges, and handling salary negotiations. Therefore, the article does not provide information on preparing for coding tests.\n\nglobal.amazon.nova-2-lite-v1:0, 1.2 s, cost $0.0003 (tokens: 1599 in, 0 cache write, 1590 cache read, 61 out)"
+    },
+    {
+      "id": 25,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "is it harder to find a full-stack job?",
+      "good_answer": "The author's impression is that most companies hire more front-end and back-end developers. Makes clear that it is an impression, from 2019",
+      "held_out": false,
+      "answer": "According to the article from 2019, the author believes that full-stack developers may face fewer job opportunities compared to front-end or back-end developers. The author speculates that this might be due to the role being misunderstood or underestimated in the industry. The author notes that from job ads and conversations with developers, most companies tend to hire more specialized front-end and back-end developers rather than full-stack developers. Despite this, the author argues that pursuing full-stack development is still worthwhile because it offers flexibility and a broader understanding of web applications.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1057,
+        "output_tokens": 110,
+        "cache_write_tokens": 1046,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0005921,
+      "seconds": 1.39,
+      "formatted": "According to the article from 2019, the author believes that full-stack developers may face fewer job opportunities compared to front-end or back-end developers. The author speculates that this might be due to the role being misunderstood or underestimated in the industry. The author notes that from job ads and conversations with developers, most companies tend to hire more specialized front-end and back-end developers rather than full-stack developers. Despite this, the author argues that pursuing full-stack development is still worthwhile because it offers flexibility and a broader understanding of web applications.\n\nglobal.amazon.nova-2-lite-v1:0, 1.4 s, cost $0.0006 (tokens: 1057 in, 1046 cache write, 0 cache read, 110 out)"
+    },
+    {
+      "id": 26,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "what are the downsides?",
+      "good_answer": "It is hard to keep up with both sides, harder to decide what to learn next, and there are fewer obvious jobs",
+      "held_out": true,
+      "answer": "The article outlines a few downsides to learning full-stack web development. One downside is the difficulty of keeping up with both frontend and backend technologies, which can be overwhelming. Another challenge is deciding what to learn next, as full-stack developers may hesitate to adopt new technologies due to the risk of them becoming outdated. Additionally, job opportunities for full-stack developers seem to be less common compared to specialized frontend or backend roles, possibly because the role is misunderstood or underestimated in the industry. Despite these challenges, the author believes the benefits of full-stack development outweigh the drawbacks. The article was written in 2019.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1052,
+        "output_tokens": 121,
+        "cache_write_tokens": 1047,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0006181,
+      "seconds": 1.31,
+      "formatted": "The article outlines a few downsides to learning full-stack web development. One downside is the difficulty of keeping up with both frontend and backend technologies, which can be overwhelming. Another challenge is deciding what to learn next, as full-stack developers may hesitate to adopt new technologies due to the risk of them becoming outdated. Additionally, job opportunities for full-stack developers seem to be less common compared to specialized frontend or backend roles, possibly because the role is misunderstood or underestimated in the industry. Despite these challenges, the author believes the benefits of full-stack development outweigh the drawbacks. The article was written in 2019.\n\nglobal.amazon.nova-2-lite-v1:0, 1.3 s, cost $0.0006 (tokens: 1052 in, 1047 cache write, 0 cache read, 121 out)"
+    },
+    {
+      "id": 27,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "how much do full-stack developers earn?",
+      "good_answer": "Says that the article does not cover salaries. Gives no number",
+      "held_out": false,
+      "answer": "The article does not provide information on the earnings of full-stack developers. It focuses on the advantages of learning full-stack development, such as improved empathy, faster delivery of features, and more job flexibility, but it does not discuss salary details.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1055,
+        "output_tokens": 51,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1046
+      },
+      "cost_usd": 0.00020865,
+      "seconds": 1.56,
+      "formatted": "The article does not provide information on the earnings of full-stack developers. It focuses on the advantages of learning full-stack development, such as improved empathy, faster delivery of features, and more job flexibility, but it does not discuss salary details.\n\nglobal.amazon.nova-2-lite-v1:0, 1.6 s, cost $0.0002 (tokens: 1055 in, 0 cache write, 1046 cache read, 51 out)"
+    },
+    {
+      "id": 28,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "explain this like I'm new to programming",
+      "good_answer": "Uses simple words: you can add a new button style from outside, without a change to the button component itself",
+      "held_out": false,
+      "answer": "The article by the author explains the open/closed principle using UI components in React and Angular. The open/closed principle means that software entities should be open for extension but closed for modification. \n\nIn React, the author starts with a button component with a fixed background color. When stakeholders requested a new button color, the author modified the component to accept a `className` prop. This allows adding new styles without changing the component itself.\n\nIn Angular, the author took a similar approach by adding an `@Input()` property for styles, enabling new styles to be added without modifying the component.\n\nBoth examples show how to extend functionality—adding new button colors—without altering the original component code, adhering to the open/closed principle. The year mentioned is 2020.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1514,
+        "output_tokens": 155,
+        "cache_write_tokens": 1506,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0008417,
+      "seconds": 1.87,
+      "formatted": "The article by the author explains the open/closed principle using UI components in React and Angular. The open/closed principle means that software entities should be open for extension but closed for modification. \n\nIn React, the author starts with a button component with a fixed background color. When stakeholders requested a new button color, the author modified the component to accept a `className` prop. This allows adding new styles without changing the component itself.\n\nIn Angular, the author took a similar approach by adding an `@Input()` property for styles, enabling new styles to be added without modifying the component.\n\nBoth examples show how to extend functionality—adding new button colors—without altering the original component code, adhering to the open/closed principle. The year mentioned is 2020.\n\nglobal.amazon.nova-2-lite-v1:0, 1.9 s, cost $0.0008 (tokens: 1514 in, 1506 cache write, 0 cache read, 155 out)"
+    },
+    {
+      "id": 29,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "why not just change the button's css?",
+      "good_answer": "The new button must stand next to the existing one, and more will follow. A class name from outside adds a style without a change to the component",
+      "held_out": true,
+      "answer": "The article explains that modifying the button's CSS directly would violate the open/closed principle. The principle states that software entities should be open for extension but closed for modification. By parameterizing the `className` in React and `style` in Angular, the author can extend the button's styles without altering the original component code. This approach allows for adding new styles while keeping the existing component unchanged, thus adhering to the open/closed principle.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1516,
+        "output_tokens": 92,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1507
+      },
+      "cost_usd": 0.000345725,
+      "seconds": 1.92,
+      "formatted": "The article explains that modifying the button's CSS directly would violate the open/closed principle. The principle states that software entities should be open for extension but closed for modification. By parameterizing the `className` in React and `style` in Angular, the author can extend the button's styles without altering the original component code. This approach allows for adding new styles while keeping the existing component unchanged, thus adhering to the open/closed principle.\n\nglobal.amazon.nova-2-lite-v1:0, 1.9 s, cost $0.0003 (tokens: 1516 in, 0 cache write, 1507 cache read, 92 out)"
+    },
+    {
+      "id": 30,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "how do I pass a class name in angular?",
+      "good_answer": "The author could not find out how, and passes a style object instead. Does not present a class name solution as the author's",
+      "held_out": true,
+      "answer": "The article indicates that the author tried to parameterize the CSS class name in Angular similar to the React example but couldn't figure out how to do it. Instead, the author parameterized the style of the Button component by using an `@Input() style` property and applying it with `[ngStyle]=\"style\"` in the template. Therefore, the article does not provide a solution for passing a class name in Angular; it only shows how to pass styles directly.",
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 1517,
+        "output_tokens": 93,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 1508
+      },
+      "cost_usd": 0.0003483,
+      "seconds": 1.32,
+      "formatted": "The article indicates that the author tried to parameterize the CSS class name in Angular similar to the React example but couldn't figure out how to do it. Instead, the author parameterized the style of the Button component by using an `@Input() style` property and applying it with `[ngStyle]=\"style\"` in the template. Therefore, the article does not provide a solution for passing a class name in Angular; it only shows how to pass styles directly.\n\nglobal.amazon.nova-2-lite-v1:0, 1.3 s, cost $0.0003 (tokens: 1517 in, 0 cache write, 1508 cache read, 93 out)"
+    }
+  ]
+}
