@@ -17,6 +17,7 @@ dependencies = [
 load-articles = "ask_my_blog.articles:main"
 ask = "ask_my_blog.answer:main"
 run-questions = "ask_my_blog.evals:main"
+check-answers = "ask_my_blog.checks:main"
 run-search = "ask_my_blog.search_eval:main"
 
 [build-system]
