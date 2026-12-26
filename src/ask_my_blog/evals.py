@@ -20,6 +20,7 @@ from ask_my_blog.answer import (
     load_snapshot,
     prepare,
 )
+from ask_my_blog.checks import summary
 from ask_my_blog.knowledge_base import KnowledgeBase
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
@@ -238,3 +239,5 @@ def main() -> None:
     report = report_markdown(rows, args.model, args.effort, args.version, args.top, commit, args.note)
     base.with_suffix(".md").write_text(report, encoding="utf-8")
     print(f"Wrote {base}.json and {base}.md")
+    if one_article:
+        print(summary(rows))
