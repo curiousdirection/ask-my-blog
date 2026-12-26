@@ -179,9 +179,32 @@ def answer_fields(answer: Answer) -> dict:
     }
 
 
+def question_ids(text: str) -> list[int]:
+    try:
+        return [int(id) for id in text.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be numbers with commas between them, for example 11,23") from None
+
+
+def select_questions(questions: list[dict], ids: list[int] | None, held_out: str | None) -> list[dict]:
+    """The questions that match both filters. A filter that is None selects all questions."""
+    if ids is not None:
+        unknown = set(ids) - {q["id"] for q in questions}
+        if unknown:
+            raise ValueError(f"no question has the id {', '.join(map(str, sorted(unknown)))}")
+        questions = [q for q in questions if q["id"] in ids]
+    if held_out is not None:
+        questions = [q for q in questions if q.get("held_out", False) == (held_out == "yes")]
+    if not questions:
+        raise ValueError("no question matches --ids and --held-out")
+    return questions
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a set of questions and write a report.")
     parser.add_argument("--questions", type=Path, help="default: the questions for the chosen version")
+    parser.add_argument("--ids", type=question_ids, help="run only these questions, for example 11,23")
+    parser.add_argument("--held-out", choices=["yes", "no"], help="run only the held-out questions, or only the others")
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
     parser.add_argument("--note", help='what you changed since the last run, for example "send 12 chunks, not 8"')
     add_model_arguments(parser)
@@ -194,6 +217,10 @@ def main() -> None:
     questions = json.loads(questions_file.read_text(encoding="utf-8"))
     if any(("article" in q) != one_article for q in questions):
         parser.error(f"{questions_file} is not for --version {args.version}")
+    try:
+        questions = select_questions(questions, args.ids, args.held_out)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         agent, knowledge_base = prepare(args, articles)
         rows = run(agent, articles, questions, knowledge_base=knowledge_base, top=args.top)
