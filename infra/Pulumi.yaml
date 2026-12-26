@@ -1,0 +1,8 @@
+name: ask-my-blog
+description: The question box backend
+runtime:
+  name: python
+  options:
+    toolchain: uv
+config:
+  aws:region: eu-north-1

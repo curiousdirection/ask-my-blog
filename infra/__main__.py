@@ -1,0 +1,100 @@
+"""The AWS resources of the question box backend."""
+
+import json
+
+import pulumi
+import pulumi_aws as aws
+
+from ask_my_blog.answer import DEFAULT_MODEL
+from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
+
+NAME = "ask-my-blog"
+
+region = aws.get_region().region
+account = aws.get_caller_identity().account_id
+profile_id = DEFAULT_MODEL.removeprefix("bedrock:")
+model_id = profile_id.removeprefix("global.")
+profile_arn = f"arn:aws:bedrock:{region}:{account}:inference-profile/{profile_id}"
+
+role = aws.iam.Role(
+    "role",
+    assume_role_policy=json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "lambda.amazonaws.com"},
+                    "Action": "sts:AssumeRole",
+                }
+            ],
+        }
+    ),
+)
+aws.iam.RolePolicyAttachment(
+    "logs", role=role.name, policy_arn="arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+)
+# A global inference profile needs the profile, the model in this region, and the model without a region:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html
+aws.iam.RolePolicy(
+    "bedrock",
+    role=role.name,
+    policy=json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {"Effect": "Allow", "Action": "bedrock:InvokeModel", "Resource": profile_arn},
+                {
+                    "Effect": "Allow",
+                    "Action": "bedrock:InvokeModel",
+                    "Resource": [
+                        f"arn:aws:bedrock:{region}::foundation-model/{model_id}",
+                        f"arn:aws:bedrock:::foundation-model/{model_id}",
+                    ],
+                    "Condition": {"StringEquals": {"bedrock:InferenceProfileArn": profile_arn}},
+                },
+            ],
+        }
+    ),
+)
+
+log_group = aws.cloudwatch.LogGroup("logs", name=f"/aws/lambda/{NAME}", retention_in_days=30)
+function = aws.lambda_.Function(
+    "backend",
+    name=NAME,
+    runtime="python3.13",
+    handler="ask_my_blog.backend.handler",
+    code=pulumi.FileArchive("build"),
+    role=role.arn,
+    memory_size=1769,  # one full CPU, for a faster first request
+    timeout=MODEL_TIMEOUT_SECONDS + 10,
+    opts=pulumi.ResourceOptions(depends_on=[log_group]),
+)
+url = aws.lambda_.FunctionUrl(
+    "url",
+    function_name=function.name,
+    authorization_type="NONE",
+    cors={
+        "allow_origins": ALLOWED_ORIGINS,
+        "allow_methods": ["POST"],
+        "allow_headers": ["content-type"],
+        "max_age": 86400,
+    },
+)
+# A public function URL needs both permissions: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html
+aws.lambda_.Permission(
+    "public-url",
+    function=function.name,
+    action="lambda:InvokeFunctionUrl",
+    principal="*",
+    function_url_auth_type="NONE",
+)
+aws.lambda_.Permission(
+    "public-invoke",
+    function=function.name,
+    action="lambda:InvokeFunction",
+    principal="*",
+    invoked_via_function_url=True,
+)
+
+pulumi.export("url", url.function_url)
