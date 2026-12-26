@@ -1,5 +1,5 @@
 {
-  "note": "same prompt, Nova thinking medium",
+  "note": "same prompt, Nova without thinking, second run",
   "commit": "dfc2420746ff",
   "version": "one-article",
   "model": "bedrock:global.amazon.nova-2-lite-v1:0",
