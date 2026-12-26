@@ -115,7 +115,6 @@
       "Interesting decisions > A CDN isn't the only way to absorb a spike"
     ],
     "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
-    "partly_covered": true,
     "held_out": false
   },
   {

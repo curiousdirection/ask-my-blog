@@ -20,10 +20,11 @@ from ask_my_blog.answer import (
     load_snapshot,
     prepare,
 )
-from ask_my_blog.checks import ARTICLE_QUESTIONS, summary
+from ask_my_blog.checks import summary
 from ask_my_blog.knowledge_base import KnowledgeBase
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
+ARTICLE_QUESTIONS = Path("evals/article_questions.json")
 
 
 def sources_match(answer: Answer, expected: list[str]) -> bool:
@@ -239,4 +240,4 @@ def main() -> None:
     base.with_suffix(".md").write_text(report, encoding="utf-8")
     print(f"Wrote {base}.json and {base}.md")
     if one_article:
-        print(summary(rows, questions))
+        print(summary(rows))
