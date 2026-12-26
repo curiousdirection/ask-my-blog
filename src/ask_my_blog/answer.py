@@ -5,7 +5,7 @@ articles. "knowledge-base" searches the articles and sends only the chunks that 
 the question best.
 
 The model is any Pydantic AI model string, so the vendor and host can change
-without code changes. The default is Amazon Nova 2 Lite on Amazon Bedrock.
+without code changes.
 """
 
 import argparse
