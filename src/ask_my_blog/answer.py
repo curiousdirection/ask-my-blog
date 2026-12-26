@@ -39,7 +39,7 @@ from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-DEFAULT_MODEL = "bedrock:global.amazon.nova-2-lite-v1:0"
+DEFAULT_MODEL = "bedrock:global.amazon.ergo-1.0"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 NOVA_EFFORTS = ["low", "medium"]  # "high" does not allow a limit on the output tokens
 DEFAULT_MAX_TOKENS = 8000
