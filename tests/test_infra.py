@@ -1,0 +1,41 @@
+import json
+import runpy
+from pathlib import Path
+
+import pulumi
+
+PROGRAM = Path(__file__).parent.parent / "infra" / "__main__.py"
+
+
+class FakeAws(pulumi.runtime.Mocks):
+    def __init__(self):
+        self.resources = []
+
+    def new_resource(self, args):
+        self.resources.append(args)
+        return f"{args.name}-id", args.inputs
+
+    def call(self, args):
+        return {"region": "eu-north-1", "accountId": "123456789012"}
+
+
+def test_the_program_makes_the_resources():
+    fake = FakeAws()
+    pulumi.runtime.set_mocks(fake)
+    pulumi.runtime.set_all_config({"project:budgetEmail": "me@example.com"})
+
+    @pulumi.runtime.test
+    def run():
+        runpy.run_path(str(PROGRAM))
+
+    run()
+    by_name = {r.name: r for r in fake.resources}
+    statements = json.loads(by_name["bedrock"].inputs["policy"])["Statement"]
+    assert statements[0]["Resource"] == (
+        "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.amazon.ergo-1.0"
+    )
+    assert "arn:aws:bedrock:::foundation-model/amazon.ergo-1.0" in statements[1]["Resource"]
+    assert by_name["public-url"].inputs["functionUrlAuthType"] == "NONE"
+    assert by_name["public-invoke"].inputs["invokedViaFunctionUrl"] is True
+    assert "reservedConcurrentExecutions" not in by_name["backend"].inputs
+    assert by_name["budget"].inputs["filterExpression"]["not"]["dimensions"]["values"] == ["Credit", "Refund"]

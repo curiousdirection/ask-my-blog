@@ -1,0 +1,101 @@
+"""The question box backend: an AWS Lambda function behind a function URL."""
+
+import base64
+import json
+import logging
+from functools import cache
+from pathlib import Path
+from typing import Annotated
+
+import boto3
+from botocore.config import Config
+from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
+from pydantic_ai import Agent
+from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
+from pydantic_ai.models import infer_model
+from pydantic_ai.providers.bedrock import BedrockProvider
+
+from ask_my_blog.answer import CLI_ERRORS, DEFAULT_MODEL, ask_article, build_article_agent, find_article, load_snapshot
+from ask_my_blog.articles import SITE_URL, Article
+
+ALLOWED_ORIGINS = [
+    SITE_URL,
+    "https://preview--learnitmyway.netlify.app",
+    "http://localhost:1313",
+]
+MAX_QUESTION_LENGTH = 500
+MAX_TOKENS = 3000
+MODEL_TIMEOUT_SECONDS = 25
+
+logger = logging.getLogger(__name__)
+
+
+class Request(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    article: str
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_LENGTH)
+    ]
+
+
+@cache
+def articles() -> list[Article]:
+    return load_snapshot(Path("articles.json"))
+
+
+def bedrock_client():
+    # Without total_max_attempts=1, boto3 waits and tries again when AWS says "too many requests".
+    config = Config(
+        retries={"total_max_attempts": 1}, connect_timeout=5, read_timeout=MODEL_TIMEOUT_SECONDS
+    )
+    return boto3.client("bedrock-runtime", config=config)
+
+
+@cache
+def article_agent() -> Agent:
+    agent = build_article_agent(max_tokens=MAX_TOKENS)
+    agent.model = infer_model(DEFAULT_MODEL, lambda _: BedrockProvider(bedrock_client=bedrock_client()))
+    return agent
+
+
+def handler(event: dict, context: object) -> dict:
+    # CORS only stops other sites from reading the answer: without this check, their requests still cost money.
+    if event["headers"].get("origin") not in ALLOWED_ORIGINS:
+        return error(403, "origin_not_allowed")
+    if event["requestContext"]["http"]["method"] != "POST":
+        return error(405, "method_not_allowed")
+    try:
+        request = Request.model_validate_json(body(event))
+    except ValidationError:
+        return error(400, "invalid_request")
+    article = find_article(articles(), request.article)
+    if article is None:
+        return error(404, "article_not_found")
+    try:
+        answer = ask_article(article_agent(), article, request.question)
+    except (ModelRateLimitError, ModelQuotaExceededError):
+        logger.exception("AWS limit reached")
+        return error(429, "too_many_requests")
+    except CLI_ERRORS:
+        logger.exception("The model call failed")
+        return error(502, "model_error")
+    print(json.dumps({"article": article.url, "seconds": answer.seconds, "cost_usd": answer.cost_usd}))
+    return response(200, {"answer": answer.text, "model": answer.model})
+
+
+def body(event: dict) -> str | bytes:
+    text = event.get("body") or ""
+    return base64.b64decode(text) if event.get("isBase64Encoded") else text
+
+
+def error(status: int, code: str) -> dict:
+    return response(status, {"error": code})
+
+
+def response(status: int, content: dict) -> dict:
+    return {
+        "statusCode": status,
+        "headers": {"content-type": "application/json"},
+        "body": json.dumps(content, ensure_ascii=False),
+    }

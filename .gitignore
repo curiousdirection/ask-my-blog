@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 articles.json
 blog/
+infra/build/
+infra/Pulumi.*.yaml
