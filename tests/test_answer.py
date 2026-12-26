@@ -30,7 +30,7 @@ from ask_my_blog.answer import (
     format_answer,
 )
 from ask_my_blog.articles import Article, load_articles
-from ask_my_blog.evals import ARTICLE_QUESTIONS, DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
+from ask_my_blog.evals import ARTICLE_QUESTIONS, DEFAULT_QUESTIONS, git_version, report_markdown, run, select_questions, sources_match
 from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 CAREERS = Article(
@@ -513,3 +513,30 @@ def test_search_misses_only_the_known_starter_questions():
         if not set(q["expected_sources"]) <= found:
             missed.add(q["id"])
     assert missed == KNOWN_SEARCH_MISSES
+
+
+QUESTIONS = [{"id": 1, "held_out": False}, {"id": 2, "held_out": True}, {"id": 3, "held_out": False}]
+
+
+@pytest.mark.parametrize(
+    ("ids", "held_out", "expected"),
+    [
+        (None, None, [1, 2, 3]),
+        ([3, 1], None, [1, 3]),
+        (None, "yes", [2]),
+        (None, "no", [1, 3]),
+        ([1, 2], "no", [1]),
+    ],
+)
+def test_select_questions(ids, held_out, expected):
+    assert [q["id"] for q in select_questions(QUESTIONS, ids, held_out)] == expected
+
+
+def test_select_questions_rejects_an_unknown_id():
+    with pytest.raises(ValueError, match="no question has the id 99"):
+        select_questions(QUESTIONS, [1, 99], None)
+
+
+def test_select_questions_rejects_filters_that_match_nothing():
+    with pytest.raises(ValueError, match="no question matches"):
+        select_questions(QUESTIONS, [2], "no")
