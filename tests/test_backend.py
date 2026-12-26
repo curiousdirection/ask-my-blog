@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from botocore.exceptions import ConnectTimeoutError
-from pydantic_ai import ModelResponse, TextPart
+from pydantic_ai import ModelResponse, TextPart, ThinkingPart
 from pydantic_ai.models.function import FunctionModel
 
 from ask_my_blog import backend
@@ -128,6 +128,19 @@ def test_does_not_count_a_rejected_request(limits):
 def test_an_answer_that_is_cut_off_is_a_model_error(monkeypatch):
     model_answers(monkeypatch, "Because of", finish_reason="length")
     assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
+
+
+def test_the_log_does_not_contain_what_the_model_wrote(monkeypatch, caplog):
+    agent = build_article_agent()
+    agent.model = FunctionModel(
+        lambda messages, info: ModelResponse(
+            parts=[ThinkingPart("The reader asks about their secret.")], finish_reason="content_filter"
+        )
+    )
+    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
+    assert "ContentFilterError" in caplog.text
+    assert "secret" not in caplog.text
 
 
 @pytest.mark.parametrize(

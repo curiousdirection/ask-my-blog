@@ -16,7 +16,15 @@ from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
 from pydantic_ai.models import infer_model
 from pydantic_ai.providers.bedrock import BedrockProvider
 
-from ask_my_blog.answer import CLI_ERRORS, DEFAULT_MODEL, ask_article, build_article_agent, find_article, load_snapshot
+from ask_my_blog.answer import (
+    CLI_ERRORS,
+    DEFAULT_MODEL,
+    AnswerError,
+    ask_article,
+    build_article_agent,
+    find_article,
+    load_snapshot,
+)
 from ask_my_blog.articles import SITE_URL, Article
 from ask_my_blog.limits import LimitReached, Limits
 
@@ -92,6 +100,10 @@ def handler(event: dict, context: object) -> dict:
     except (ModelRateLimitError, ModelQuotaExceededError):
         logger.exception("AWS limit reached")
         return error(429, "too_many_requests")
+    except AnswerError as failure:
+        # No text or traceback: they can contain what the model wrote about the question.
+        logger.error("The model gave no usable answer: %s", type(failure.__cause__ or failure).__name__)
+        return error(502, "model_error")
     except CLI_ERRORS:
         logger.exception("The model call failed")
         return error(502, "model_error")
