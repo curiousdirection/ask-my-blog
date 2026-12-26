@@ -55,6 +55,8 @@ This command also takes the same options as `ask`. It writes `results/<version>-
 uv run run-questions --version one-article --note "first run"
 ```
 
+Use `--ids 11,23` to run only these questions. Use `--held-out no` or `--held-out yes` to run only the questions for prompt work or only the held-out questions.
+
 The report shows each answer next to a description of a good answer. It does not judge the answers: read them yourself. It marks the held-out questions.
 
 - `sections`: where the answer is. An empty list means that the article does not answer the question, and the model must say so.
