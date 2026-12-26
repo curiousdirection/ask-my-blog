@@ -25,8 +25,8 @@ def test_finds_the_wrong_person(text, word):
 
 
 def test_finds_a_long_answer():
-    assert check_answer("word " * 150) == []
-    assert check_answer("- word\n" * 151) == ["151 words"]
+    assert check_answer("word " * 180) == []
+    assert check_answer("- word\n" * 181) == ["181 words"]
 
 
 def test_summary_shows_only_a_count_for_held_out_questions():
