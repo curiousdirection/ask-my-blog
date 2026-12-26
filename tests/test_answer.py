@@ -8,7 +8,7 @@ import pytest
 from botocore.exceptions import NoCredentialsError
 
 from pydantic_ai import ModelResponse, RequestUsage, TextPart, ToolCallPart
-from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError
+from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError, UserError
 from pydantic_ai.models import infer_model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -86,21 +86,64 @@ def test_answer_type_only_allows_known_urls():
     assert items["enum"] == [CAREERS.url, GATSBY.url]
 
 
-def test_build_agent_uses_nova_on_bedrock_by_default(monkeypatch):
+def test_build_agent_uses_ergo_on_bedrock_by_default(monkeypatch):
     monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
     model = infer_model(build_agent(ARTICLES).model)
-    assert model.model_name == "global.amazon.nova-2-lite-v1:0"
+    assert model.model_name == "global.amazon.ergo-1.0"
     assert model.system == "bedrock"
 
 
 def test_build_agent_caches_articles_and_sets_effort():
-    agent = build_agent(ARTICLES, effort="low")
+    agent = build_agent(ARTICLES, model="openai:gpt-6-luna", effort="low")
     assert agent.model_settings["cache"] == {"messages": False}
     assert agent.model_settings["thinking"] == "low"
 
 
 def test_build_agent_leaves_effort_to_the_model_by_default():
-    assert "thinking" not in build_agent(ARTICLES).model_settings
+    settings = build_agent(ARTICLES).model_settings
+    assert "thinking" not in settings
+    assert "bedrock_additional_model_requests_fields" not in settings
+
+
+def test_effort_reaches_the_bedrock_request_for_nova_2_lite(monkeypatch):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        monkeypatch.setenv(name, "test")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
+    name = "bedrock:global.amazon.nova-2-lite-v1:0"
+    model = infer_model(name)
+    requests = []
+
+    def converse(**request):
+        requests.append(request)
+        return {
+            "output": {
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {"reasoningContent": {"reasoningText": {"text": "[REDACTED]"}}},
+                        {"text": "It is about careers."},
+                    ],
+                }
+            },
+            "stopReason": "end_turn",
+            "usage": {"inputTokens": 20, "outputTokens": 100, "totalTokens": 120},
+            "ResponseMetadata": {"RequestId": "1", "HTTPStatusCode": 200, "HTTPHeaders": {}, "RetryAttempts": 0},
+        }
+
+    monkeypatch.setattr(model.client, "converse", converse)
+    agent = build_article_agent(name, effort="low")
+    with agent.override(model=model):
+        answer = ask_article(agent, CAREERS, "what is this about?")
+
+    assert requests[0]["additionalModelRequestFields"] == {
+        "reasoningConfig": {"type": "enabled", "maxReasoningEffort": "low"}
+    }
+    assert answer.text == "It is about careers."
+
+
+def test_nova_2_lite_rejects_an_effort_that_it_cannot_use():
+    with pytest.raises(UserError, match="low or medium"):
+        build_article_agent("bedrock:global.amazon.nova-2-lite-v1:0", effort="high")
 
 
 def test_build_agent_stays_under_small_model_output_limits():

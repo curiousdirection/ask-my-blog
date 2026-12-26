@@ -194,8 +194,8 @@ def main() -> None:
     questions = json.loads(questions_file.read_text(encoding="utf-8"))
     if any(("article" in q) != one_article for q in questions):
         parser.error(f"{questions_file} is not for --version {args.version}")
-    agent, knowledge_base = prepare(args, articles)
     try:
+        agent, knowledge_base = prepare(args, articles)
         rows = run(agent, articles, questions, knowledge_base=knowledge_base, top=args.top)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None

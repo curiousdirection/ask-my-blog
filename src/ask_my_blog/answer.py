@@ -27,6 +27,7 @@ from pydantic_ai.exceptions import (
     UserError,
 )
 from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models.bedrock import BedrockModelSettings
 from pydantic_ai.run import AgentRunResult
 from pydantic_ai.settings import ModelSettings
 
@@ -38,8 +39,9 @@ from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-DEFAULT_MODEL = "bedrock:global.amazon.nova-2-lite-v1:0"
+DEFAULT_MODEL = "bedrock:global.amazon.ergo-1.0"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+NOVA_EFFORTS = ["low", "medium"]  # "high" does not allow a limit on the output tokens
 DEFAULT_MAX_TOKENS = 8000
 VERSIONS = ["one-article", "one-prompt", "knowledge-base"]
 DEFAULT_VERSION = "knowledge-base"
@@ -148,8 +150,17 @@ def answer_type(articles: list[Article]) -> type[BaseModel]:
     )
 
 
-def model_settings(effort: str | None, max_tokens: int) -> ModelSettings:
+def model_settings(model: str, effort: str | None, max_tokens: int) -> ModelSettings:
     settings: ModelSettings = {"max_tokens": max_tokens}
+    if effort and "nova-2-lite" in model:
+        # Pydantic AI 2.82 ignores "thinking" for Nova 2 Lite without a warning, so send Amazon's own field.
+        # https://docs.aws.amazon.com/nova/latest/nova2-userguide/extended-thinking.html
+        if effort not in NOVA_EFFORTS:
+            raise UserError(f"Nova 2 Lite: use --effort {' or '.join(NOVA_EFFORTS)}, not {effort}.")
+        reasoning = {"type": "enabled", "maxReasoningEffort": effort}
+        return BedrockModelSettings(
+            **settings, bedrock_additional_model_requests_fields={"reasoningConfig": reasoning}
+        )
     if effort:
         settings["thinking"] = effort
     return settings
@@ -163,7 +174,7 @@ def build_agent(
 ) -> Agent:
     """The one-prompt agent: the same articles for every question."""
     # The articles do not change between questions: cache them, not the one-off question.
-    settings: ModelSettings = {**model_settings(effort, max_tokens), "cache": {"messages": False}}
+    settings: ModelSettings = {**model_settings(model, effort, max_tokens), "cache": {"messages": False}}
     return Agent(
         model,
         instructions=build_system(articles),
@@ -181,7 +192,7 @@ def build_knowledge_base_agent(
 ) -> Agent:
     """The knowledge-base agent. `ask` gives it the instructions and output type of each question."""
     # No cache setting: the chunks change with each question, so a cache would not be used again.
-    return Agent(model, model_settings=model_settings(effort, max_tokens), defer_model_check=True)
+    return Agent(model, model_settings=model_settings(model, effort, max_tokens), defer_model_check=True)
 
 
 def build_article_agent(
@@ -191,7 +202,7 @@ def build_article_agent(
 ) -> Agent:
     """The one-article agent. `ask_article` gives it the instructions with the open article."""
     # Readers ask different questions about the same article: cache the article, not the question.
-    settings: ModelSettings = {**model_settings(effort, max_tokens), "cache": {"messages": False}}
+    settings: ModelSettings = {**model_settings(model, effort, max_tokens), "cache": {"messages": False}}
     return Agent(model, model_settings=settings, defer_model_check=True)
 
 
@@ -389,8 +400,8 @@ def main() -> None:
     article = find_article(articles, args.article) if args.article else None
     if args.article and article is None:
         parser.error(f"{args.article} is not in {args.articles}")
-    agent, knowledge_base = prepare(args, articles)
     try:
+        agent, knowledge_base = prepare(args, articles)
         if article:
             answer = ask_article(agent, article, args.question)
         else:
