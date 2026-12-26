@@ -4,12 +4,14 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+from botocore.exceptions import ConnectTimeoutError
 from pydantic_ai import ModelResponse, TextPart
 from pydantic_ai.models.function import FunctionModel
 
 from ask_my_blog import backend
 from ask_my_blog.answer import build_article_agent
 from ask_my_blog.articles import SITE_URL, Article
+from ask_my_blog.limits import LimitReached
 
 CAREERS = Article(
     title="Why I changed careers",
@@ -26,6 +28,24 @@ def one_article(monkeypatch):
     monkeypatch.setattr(backend, "articles", lambda: [CAREERS])
 
 
+class FakeLimits:
+    def __init__(self, error=None):
+        self.error = error
+        self.ips = []
+
+    def count_question(self, ip):
+        self.ips.append(ip)
+        if self.error:
+            raise self.error
+
+
+@pytest.fixture(autouse=True)
+def limits(monkeypatch):
+    fake = FakeLimits()
+    monkeypatch.setattr(backend, "limits", lambda: fake)
+    return fake
+
+
 def model_answers(monkeypatch, text, finish_reason="stop"):
     agent = build_article_agent()
     agent.model = FunctionModel(
@@ -39,7 +59,7 @@ def post(body, origin=SITE_URL, method="POST", **event):
     result = backend.handler(
         {
             "headers": {"origin": origin} if origin else {},
-            "requestContext": {"http": {"method": method}},
+            "requestContext": {"http": {"method": method, "sourceIp": "203.0.113.7"}},
             "body": body if isinstance(body, str) else json.dumps(body),
             **event,
         },
@@ -83,6 +103,26 @@ def test_rejects_an_invalid_request(body):
 def test_rejects_an_unknown_article():
     request = {"article": "https://learnitmyway.com/other/", "question": "Why?"}
     assert post(request) == (404, {"error": "article_not_found"})
+
+
+@pytest.mark.parametrize(
+    ("limit_error", "expected"),
+    [
+        (LimitReached("visitor_limit"), (429, {"error": "visitor_limit"})),
+        (LimitReached("daily_limit"), (429, {"error": "daily_limit"})),
+        (ConnectTimeoutError(endpoint_url="dynamodb"), (500, {"error": "counter_error"})),
+    ],
+)
+def test_does_not_call_the_model_without_a_counted_question(monkeypatch, limits, limit_error, expected):
+    monkeypatch.setattr(backend, "article_agent", lambda: pytest.fail("called the model"))
+    limits.error = limit_error
+    assert post({"article": CAREERS.url, "question": "Why?"}) == expected
+    assert limits.ips == ["203.0.113.7"]
+
+
+def test_does_not_count_a_rejected_request(limits):
+    post({"article": "https://learnitmyway.com/other/", "question": "Why?"})
+    assert limits.ips == []
 
 
 def test_an_answer_that_is_cut_off_is_a_model_error(monkeypatch):

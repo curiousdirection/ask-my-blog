@@ -10,7 +10,7 @@ Log in to AWS, and give Pulumi the credentials:
 aws login --profile playground
 eval "$(aws configure export-credentials --profile playground --format env)"
 export AWS_REGION=eu-north-1
-export PULUMI_CONFIG_PASSPHRASE=""  # the settings contain no secrets
+export PULUMI_CONFIG_PASSPHRASE=""  # only your AWS account can read the state
 ```
 
 Make a bucket for the Pulumi state, and a stack:
@@ -21,7 +21,7 @@ aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Sta
 pulumi login s3://<bucket>
 cd infra
 pulumi stack init prod
-pulumi config set budgetEmail <email>
+pulumi config set email <email>
 ```
 
 The settings are in `infra/Pulumi.prod.yaml`, which git ignores because it has your email address. `budgetUsd` (default 5) changes the monthly budget.
@@ -51,6 +51,8 @@ curl "$(pulumi stack output url --cwd infra)" \
   -H "origin: https://learnitmyway.com" -H "content-type: application/json" \
   -d '{"article": "https://learnitmyway.com/n8n-first-impressions/", "question": "is it worth trying?"}'
 ```
+
+After the first deployment, AWS sends you an email. Open its link, or you do not get the emails about the question limits (`src/ask_my_blog/limits.py`).
 
 ## Stop it
 

@@ -4,6 +4,7 @@ import json
 
 import pulumi
 import pulumi_aws as aws
+import pulumi_random as random
 
 from ask_my_blog.answer import DEFAULT_MODEL
 from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
@@ -11,6 +12,7 @@ from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 NAME = "ask-my-blog"
 
 config = pulumi.Config()
+email = config.require("email")
 reserved_concurrency = config.get_int("reservedConcurrency")
 if reserved_concurrency is None:
     pulumi.log.warn("reservedConcurrency is not set: only the account limit stops many calls at the same time.")
@@ -63,6 +65,31 @@ aws.iam.RolePolicy(
     ),
 )
 
+counters = aws.dynamodb.Table(
+    "counters",
+    billing_mode="PAY_PER_REQUEST",
+    hash_key="counter",
+    attributes=[{"name": "counter", "type": "S"}],
+    ttl={"attribute_name": "expires", "enabled": True},
+)
+alerts = aws.sns.Topic("alerts")
+aws.sns.TopicSubscription("email", topic=alerts.arn, protocol="email", endpoint=email)
+aws.iam.RolePolicy(
+    "limits",
+    role=role.name,
+    policy=pulumi.Output.json_dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {"Effect": "Allow", "Action": "dynamodb:UpdateItem", "Resource": counters.arn},
+                {"Effect": "Allow", "Action": "sns:Publish", "Resource": alerts.arn},
+            ],
+        }
+    ),
+)
+# Without a secret key, anyone can find the IP address of a hash: there are only 4 billion IPv4 addresses.
+visitor_key = random.RandomPassword("visitor-key", length=32)
+
 log_group = aws.cloudwatch.LogGroup("logs", name=f"/aws/lambda/{NAME}", retention_in_days=30)
 function = aws.lambda_.Function(
     "backend",
@@ -74,6 +101,13 @@ function = aws.lambda_.Function(
     memory_size=1769,  # one full CPU, for a faster first request
     timeout=MODEL_TIMEOUT_SECONDS + 10,
     reserved_concurrent_executions=reserved_concurrency,
+    environment={
+        "variables": {
+            "COUNTERS_TABLE": counters.name,
+            "ALERTS_TOPIC": alerts.arn,
+            "VISITOR_KEY": visitor_key.result,
+        }
+    },
     opts=pulumi.ResourceOptions(depends_on=[log_group]),
 )
 url = aws.lambda_.FunctionUrl(
@@ -103,7 +137,6 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
-email = config.require("budgetEmail")
 aws.budgets.Budget(
     "budget",
     budget_type="COST",
