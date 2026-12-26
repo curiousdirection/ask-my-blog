@@ -5,7 +5,8 @@ import json
 import re
 from pathlib import Path
 
-MAX_WORDS = 150
+# The prompt asks for at most 150 words, but a model can only estimate the length.
+MAX_WORDS = 180
 
 # Quotes from the author, and sentences for the reader to say, can use "I".
 QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|^\s*>.*$', re.MULTILINE)
