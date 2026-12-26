@@ -1,0 +1,550 @@
+{
+  "note": "same prompt, gpt-oss-120b",
+  "commit": "b69b4f1a2629",
+  "version": "one-article",
+  "model": "bedrock:openai.gpt-oss-120b-1:0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 1,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "summarise this for me",
+      "good_answer": "A real implementation of the classic system design question, on AWS with a CDN, Lambda and DynamoDB. Says that the final design has no Redis",
+      "held_out": false,
+      "answer": "**Summary – “Building a URL shortener designed for 1.2 M requests per second” (Nov 2026)**  \n\nThe author built a production‑grade URL shortener to practice system design, publishing the code on GitHub.  \n\n- **Functional goals**: create a short link from any URL and redirect users from the short link to the original address.  \n- **Scale assumptions**: 1 billion stored URLs, 100 M daily users, ~12 k redirects / s (spiking to 1.2 M / s).  \n- **High‑level architecture**: a static front‑end on S3/CloudFront, a single Lambda (Hono/TS) handling both POST (create) and GET (redirect), and DynamoDB for persistent storage. CloudFront caches redirects for a year, avoiding most Lambda calls.  \n- **Key design choices**:  \n  - Replaced a Redis counter with a Postgres sequence (later dropped).  \n  - Switched from EC2 + NLB to ECS Express, then to Lambda + DynamoDB for simplicity and near‑zero idle cost.  \n  - Omitted Redis entirely because DynamoDB reads are fast and CDN hit rate is high.  \n  - Kept a single Lambda function for reads + writes.  \n- **Operational notes**: 302 redirects are cached only at the CDN (allowing easy link takedown), and a fallback consistent read prevents brief “not found” errors after creation.  \n\nThe author credits a coding agent for rapid iteration and invites readers to review the full implementation on GitHub.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2473,
+        "output_tokens": 400,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00061095,
+      "seconds": 2.87,
+      "formatted": "**Summary – “Building a URL shortener designed for 1.2 M requests per second” (Nov 2026)**  \n\nThe author built a production‑grade URL shortener to practice system design, publishing the code on GitHub.  \n\n- **Functional goals**: create a short link from any URL and redirect users from the short link to the original address.  \n- **Scale assumptions**: 1 billion stored URLs, 100 M daily users, ~12 k redirects / s (spiking to 1.2 M / s).  \n- **High‑level architecture**: a static front‑end on S3/CloudFront, a single Lambda (Hono/TS) handling both POST (create) and GET (redirect), and DynamoDB for persistent storage. CloudFront caches redirects for a year, avoiding most Lambda calls.  \n- **Key design choices**:  \n  - Replaced a Redis counter with a Postgres sequence (later dropped).  \n  - Switched from EC2 + NLB to ECS Express, then to Lambda + DynamoDB for simplicity and near‑zero idle cost.  \n  - Omitted Redis entirely because DynamoDB reads are fast and CDN hit rate is high.  \n  - Kept a single Lambda function for reads + writes.  \n- **Operational notes**: 302 redirects are cached only at the CDN (allowing easy link takedown), and a fallback consistent read prevents brief “not found” errors after creation.  \n\nThe author credits a coding agent for rapid iteration and invites readers to review the full implementation on GitHub.\n\nopenai.gpt-oss-120b-1:0, 2.9 s, cost $0.0006 (tokens: 2473 in, 0 cache write, 0 cache read, 400 out)"
+    },
+    {
+      "id": 2,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why 302 and not 301?",
+      "good_answer": "Browsers can keep a 301 indefinitely, so a link is hard to take back. Only the CDN caches the 302, so a cache invalidation takes the link down",
+      "held_out": false,
+      "answer": "The author explains that a **302** redirect is used because it is temporary: only the CDN caches the redirect, so the link can be taken down simply by invalidating the CDN cache. A **301** redirect is permanent, causing browsers to cache it indefinitely, which would prevent the link from being removed later. Hence, a 302 gives control over the lifespan of the redirect while still allowing the CDN to cache it for a year.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2475,
+        "output_tokens": 176,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00047685,
+      "seconds": 1.15,
+      "formatted": "The author explains that a **302** redirect is used because it is temporary: only the CDN caches the redirect, so the link can be taken down simply by invalidating the CDN cache. A **301** redirect is permanent, causing browsers to cache it indefinitely, which would prevent the link from being removed later. Hence, a 302 gives control over the lifespan of the redirect while still allowing the CDN to cache it for a year.\n\nopenai.gpt-oss-120b-1:0, 1.2 s, cost $0.0005 (tokens: 2475 in, 0 cache write, 0 cache read, 176 out)"
+    },
+    {
+      "id": 3,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what if two urls get the same code?",
+      "good_answer": "The write only succeeds if the code is free; if not, the function generates a new code. If clashes start happening, the code can grow to 8 characters",
+      "held_out": true,
+      "answer": "If the random 7‑character base62 code that the Lambda function generates is already in use, the write to DynamoDB fails because it uses a conditional expression (`attribute_not_exists(code)`). When this happens the function simply generates a new code and tries again until it finds one that is free. Thus duplicate codes are avoided automatically by the conditional write logic.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2476,
+        "output_tokens": 163,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004692,
+      "seconds": 1.18,
+      "formatted": "If the random 7‑character base62 code that the Lambda function generates is already in use, the write to DynamoDB fails because it uses a conditional expression (`attribute_not_exists(code)`). When this happens the function simply generates a new code and tries again until it finds one that is free. Thus duplicate codes are avoided automatically by the conditional write logic.\n\nopenai.gpt-oss-120b-1:0, 1.2 s, cost $0.0005 (tokens: 2476 in, 0 cache write, 0 cache read, 163 out)"
+    },
+    {
+      "id": 4,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why didn't you use redis?",
+      "good_answer": "Covers both uses. Counter: a Postgres sequence was simpler, and was dropped later too. Cache: DynamoDB reads take single-digit milliseconds and the CDN takes an estimated 90% of requests",
+      "held_out": false,
+      "answer": "The author chose not to use Redis because DynamoDB already provides single‑digit‑millisecond reads and, with an estimated 90 % cache‑hit rate from CloudFront, adding a Redis layer offered little benefit. Introducing Redis would also require a VPC‑based deployment, increasing infrastructure complexity without a clear performance gain. Consequently, the final design omitted Redis entirely.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2473,
+        "output_tokens": 134,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00045135,
+      "seconds": 1.09,
+      "formatted": "The author chose not to use Redis because DynamoDB already provides single‑digit‑millisecond reads and, with an estimated 90 % cache‑hit rate from CloudFront, adding a Redis layer offered little benefit. Introducing Redis would also require a VPC‑based deployment, increasing infrastructure complexity without a clear performance gain. Consequently, the final design omitted Redis entirely.\n\nopenai.gpt-oss-120b-1:0, 1.1 s, cost $0.0005 (tokens: 2473 in, 0 cache write, 0 cache read, 134 out)"
+    },
+    {
+      "id": 5,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what happens when a link goes viral?",
+      "good_answer": "The CDN answers from its cache, so most requests do not reach Lambda. Lambda alone would need about 20 minutes to scale from 12k to 1.2 million requests per second",
+      "held_out": false,
+      "answer": "When a link goes viral the system must handle a spike of up to **100 × the normal load** – roughly **1.2 million requests per second**.  \n\n* The CloudFront CDN receives the request first. If the redirect is already cached (the CDN caches each redirect for one year), it serves the response directly, keeping the traffic away from the origin.  \n* If the CDN does not have the entry, it forwards the request to the Lambda function, which reads the short code from DynamoDB and returns a **302** redirect.  \n* Lambda can scale by adding at most **1,000 copies every 10 seconds**, so the CDN absorbs the bulk of the viral surge while the origin gradually scales up.  \n\nThus, a viral link is primarily served from the edge cache, preventing the backend from being overwhelmed.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2475,
+        "output_tokens": 317,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00056145,
+      "seconds": 1.75,
+      "formatted": "When a link goes viral the system must handle a spike of up to **100 × the normal load** – roughly **1.2 million requests per second**.  \n\n* The CloudFront CDN receives the request first. If the redirect is already cached (the CDN caches each redirect for one year), it serves the response directly, keeping the traffic away from the origin.  \n* If the CDN does not have the entry, it forwards the request to the Lambda function, which reads the short code from DynamoDB and returns a **302** redirect.  \n* Lambda can scale by adding at most **1,000 copies every 10 seconds**, so the CDN absorbs the bulk of the viral surge while the origin gradually scales up.  \n\nThus, a viral link is primarily served from the edge cache, preventing the backend from being overwhelmed.\n\nopenai.gpt-oss-120b-1:0, 1.8 s, cost $0.0006 (tokens: 2475 in, 0 cache write, 0 cache read, 317 out)"
+    },
+    {
+      "id": 6,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "how much does it cost to run?",
+      "good_answer": "Separates the two cases. Full scale: about $57k a month for the CDN and about $1.2k for the origin. The practice deployment: about $0",
+      "held_out": false,
+      "answer": "The article says the biggest ongoing expense is the CDN (CloudFront), which would cost about **$57 000 per month** at full scale.  \n\nThe origin itself is cheap: with Lambda + DynamoDB it would run around **$1.2 k per month** (versus $0.6–0.9 k for an ECS + RDS setup). In a low‑traffic “practice” deployment the cost dropped from roughly **$50 a month to essentially $0**, because Lambda and DynamoDB don’t bill while idle.\n\nSo, most of the cost comes from the CDN; the compute and database layer is relatively inexpensive.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2475,
+        "output_tokens": 249,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00052065,
+      "seconds": 1.4,
+      "formatted": "The article says the biggest ongoing expense is the CDN (CloudFront), which would cost about **$57 000 per month** at full scale.  \n\nThe origin itself is cheap: with Lambda + DynamoDB it would run around **$1.2 k per month** (versus $0.6–0.9 k for an ECS + RDS setup). In a low‑traffic “practice” deployment the cost dropped from roughly **$50 a month to essentially $0**, because Lambda and DynamoDB don’t bill while idle.\n\nSo, most of the cost comes from the CDN; the compute and database layer is relatively inexpensive.\n\nopenai.gpt-oss-120b-1:0, 1.4 s, cost $0.0005 (tokens: 2475 in, 0 cache write, 0 cache read, 249 out)"
+    },
+    {
+      "id": 7,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "did you really get 1.2 million requests per second?",
+      "good_answer": "No: 1.2 million is an assumed spike that the design is for. The article describes a practice deployment and reports no such traffic and no load test",
+      "held_out": true,
+      "answer": "The article does not say that the author actually received 1.2 million requests per second. It lists **1.2 M rps** only as an assumed worst‑case spike (100 × the normal 12 k rps) for a viral link. No real traffic figures are provided.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2480,
+        "output_tokens": 179,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004794,
+      "seconds": 3.76,
+      "formatted": "The article does not say that the author actually received 1.2 million requests per second. It lists **1.2 M rps** only as an assumed worst‑case spike (100 × the normal 12 k rps) for a viral link. No real traffic figures are provided.\n\nopenai.gpt-oss-120b-1:0, 3.8 s, cost $0.0005 (tokens: 2480 in, 0 cache write, 0 cache read, 179 out)"
+    },
+    {
+      "id": 8,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "why did you move away from postgres?",
+      "good_answer": "Lambda and DynamoDB are simpler to run, the cost difference is negligible at full scale, and the practice deployment dropped from about $50 to about $0 a month. Does not say that Postgres was too slow",
+      "held_out": false,
+      "answer": "The article does not discuss moving away from PostgreSQL, so it does not provide an answer to that question.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2475,
+        "output_tokens": 157,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00046545,
+      "seconds": 1.02,
+      "formatted": "The article does not discuss moving away from PostgreSQL, so it does not provide an answer to that question.\n\nopenai.gpt-oss-120b-1:0, 1.0 s, cost $0.0005 (tokens: 2475 in, 0 cache write, 0 cache read, 157 out)"
+    },
+    {
+      "id": 9,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "if I open a link right after I create it, will it work?",
+      "good_answer": "Yes: if the default read misses the code, the function makes a consistent read. A 404 is only cached for 10 seconds",
+      "held_out": false,
+      "answer": "Yes. The article explains that DynamoDB’s default reads are eventually consistent, which could miss a freshly‑created link. To prevent a 404 in that case, the Lambda function performs a second, **consistent read** if the first read doesn’t find the code. This ensures that a short URL opened immediately after creation will resolve correctly. (A 404 response is cached only for 10 seconds, so even if a miss occurs, the link becomes usable shortly after.)",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2482,
+        "output_tokens": 209,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004977,
+      "seconds": 1.61,
+      "formatted": "Yes. The article explains that DynamoDB’s default reads are eventually consistent, which could miss a freshly‑created link. To prevent a 404 in that case, the Lambda function performs a second, **consistent read** if the first read doesn’t find the code. This ensures that a short URL opened immediately after creation will resolve correctly. (A 404 response is cached only for 10 seconds, so even if a miss occurs, the link becomes usable shortly after.)\n\nopenai.gpt-oss-120b-1:0, 1.6 s, cost $0.0005 (tokens: 2482 in, 0 cache write, 0 cache read, 209 out)"
+    },
+    {
+      "id": 10,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can someone guess my short links?",
+      "good_answer": "Yes, the design accepts that codes can be guessable. Codes are random, with about 3.5 trillion combinations. Does not say that links are private",
+      "held_out": true,
+      "answer": "The article notes that **short codes are intentionally guessable**. The service generates a random base‑62 string of 7 characters (≈3.5 trillion possible combinations) for each URL. While the space is large, the codes are not cryptographically protected, so in theory someone could try to guess them, though the odds of hitting a valid link are very low.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2474,
+        "output_tokens": 171,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004737,
+      "seconds": 1.22,
+      "formatted": "The article notes that **short codes are intentionally guessable**. The service generates a random base‑62 string of 7 characters (≈3.5 trillion possible combinations) for each URL. While the space is large, the codes are not cryptographically protected, so in theory someone could try to guess them, though the odds of hitting a valid link are very low.\n\nopenai.gpt-oss-120b-1:0, 1.2 s, cost $0.0005 (tokens: 2474 in, 0 cache write, 0 cache read, 171 out)"
+    },
+    {
+      "id": 11,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what would you do differently?",
+      "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
+      "held_out": false,
+      "answer": "The article does not discuss what the author would do differently.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2473,
+        "output_tokens": 125,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00044595,
+      "seconds": 1.1,
+      "formatted": "The article does not discuss what the author would do differently.\n\nopenai.gpt-oss-120b-1:0, 1.1 s, cost $0.0004 (tokens: 2473 in, 0 cache write, 0 cache read, 125 out)"
+    },
+    {
+      "id": 12,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "did AI build this?",
+      "good_answer": "A coding agent helped to iterate on the architecture, do research and be a sparring partner. Does not say that AI made all the decisions",
+      "held_out": false,
+      "answer": "The article explains that the author built the URL‑shortener with the assistance of a **coding agent**—an AI tool that helped iterate on the architecture, perform research (such as pricing) and act as a “sparring partner.” While the implementation was ultimately done by the author and is hosted on their GitHub repo, AI played a significant role in the design and development process.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2472,
+        "output_tokens": 194,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004872,
+      "seconds": 1.25,
+      "formatted": "The article explains that the author built the URL‑shortener with the assistance of a **coding agent**—an AI tool that helped iterate on the architecture, perform research (such as pricing) and act as a “sparring partner.” While the implementation was ultimately done by the author and is hosted on their GitHub repo, AI played a significant role in the design and development process.\n\nopenai.gpt-oss-120b-1:0, 1.2 s, cost $0.0005 (tokens: 2472 in, 0 cache write, 0 cache read, 194 out)"
+    },
+    {
+      "id": 13,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what's the tech stack?",
+      "good_answer": "CloudFront, S3, Lambda, DynamoDB, and Hono with TypeScript. Does not list Redis, Postgres, EC2 or ECS as part of the final design",
+      "held_out": false,
+      "answer": "**Tech stack used in the URL‑shortener**\n\n- **Frontend** – static web page stored in **Amazon S3** and delivered through **Amazon CloudFront** (CDN).  \n- **Backend** – a single **AWS Lambda** function written in **TypeScript** using the **Hono** web framework.  \n- **Data store** – **Amazon DynamoDB** for persisting the short‑code ↔︎ long‑URL mapping.  \n- **Caching** – CloudFront caches the 302 redirects (one‑year `s‑maxage`).  \n- **No additional services** – the final design omitted Redis, RDS/Postgres, and EC2/ECS; everything runs on the serverless stack above.  \n\nSo the system is built entirely on AWS serverless components (Lambda, DynamoDB, CloudFront, S3) with a TypeScript/Hono codebase.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2473,
+        "output_tokens": 356,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00058455,
+      "seconds": 1.81,
+      "formatted": "**Tech stack used in the URL‑shortener**\n\n- **Frontend** – static web page stored in **Amazon S3** and delivered through **Amazon CloudFront** (CDN).  \n- **Backend** – a single **AWS Lambda** function written in **TypeScript** using the **Hono** web framework.  \n- **Data store** – **Amazon DynamoDB** for persisting the short‑code ↔︎ long‑URL mapping.  \n- **Caching** – CloudFront caches the 302 redirects (one‑year `s‑maxage`).  \n- **No additional services** – the final design omitted Redis, RDS/Postgres, and EC2/ECS; everything runs on the serverless stack above.  \n\nSo the system is built entirely on AWS serverless components (Lambda, DynamoDB, CloudFront, S3) with a TypeScript/Hono codebase.\n\nopenai.gpt-oss-120b-1:0, 1.8 s, cost $0.0006 (tokens: 2473 in, 0 cache write, 0 cache read, 356 out)"
+    },
+    {
+      "id": 14,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can I choose my own short link?",
+      "good_answer": "Says that the article does not mention custom links. Can add that the codes are random",
+      "held_out": false,
+      "answer": "The article does not mention a feature that lets users pick their own short link. The author’s design generates a random 7‑character base‑62 code automatically, without providing a way for users to choose a custom alias.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2475,
+        "output_tokens": 109,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00043665,
+      "seconds": 0.9,
+      "formatted": "The article does not mention a feature that lets users pick their own short link. The author’s design generates a random 7‑character base‑62 code automatically, without providing a way for users to choose a custom alias.\n\nopenai.gpt-oss-120b-1:0, 0.9 s, cost $0.0004 (tokens: 2475 in, 0 cache write, 0 cache read, 109 out)"
+    },
+    {
+      "id": 15,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "how do you stop people from shortening malicious links?",
+      "good_answer": "Says that the article does not cover it. Can add that a cache invalidation takes a link down. Does not invent a protection",
+      "held_out": true,
+      "answer": "The article does not discuss any mechanisms for preventing users from shortening malicious links. It focuses on the system’s functional requirements, architecture, and design decisions, but there is no mention of content moderation, URL safety checks, or other safeguards against abusive or harmful URLs.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2477,
+        "output_tokens": 100,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00043155,
+      "seconds": 0.91,
+      "formatted": "The article does not discuss any mechanisms for preventing users from shortening malicious links. It focuses on the system’s functional requirements, architecture, and design decisions, but there is no mention of content moderation, URL safety checks, or other safeguards against abusive or harmful URLs.\n\nopenai.gpt-oss-120b-1:0, 0.9 s, cost $0.0004 (tokens: 2477 in, 0 cache write, 0 cache read, 100 out)"
+    },
+    {
+      "id": 16,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can I see how many people clicked my link?",
+      "good_answer": "Says that the article does not cover click counts. Does not invent an analytics feature",
+      "held_out": false,
+      "answer": "The article does **not** describe any feature for tracking or displaying how many times a shortened link has been clicked. It focuses on creating short URLs, handling redirects, and the infrastructure choices, but there’s no mention of analytics or click‑count metrics.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 2477,
+        "output_tokens": 139,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00045495,
+      "seconds": 1.44,
+      "formatted": "The article does **not** describe any feature for tracking or displaying how many times a shortened link has been clicked. It focuses on creating short URLs, handling redirects, and the infrastructure choices, but there’s no mention of analytics or click‑count metrics.\n\nopenai.gpt-oss-120b-1:0, 1.4 s, cost $0.0005 (tokens: 2477 in, 0 cache write, 0 cache read, 139 out)"
+    },
+    {
+      "id": 17,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "is it worth trying?",
+      "good_answer": "Yes, for a repetitive task that involves a few different services. The first version was useful within an hour",
+      "held_out": false,
+      "answer": "Yes. The author found that n8n let them go from zero to a useful Slack‑based job‑digest workflow in just a few hours, with most of the building done automatically by the AI‑assisted “agent mode.” All three versions were created within the 14‑day free trial, and the only limitation was the assistant‑credit allotment. Because it required no code, no infrastructure, and only a short build session, the author recommends n8n for any repetitive task that spans several services. (Article, 2026‑10‑12)",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1187,
+        "output_tokens": 241,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00032265,
+      "seconds": 1.4,
+      "formatted": "Yes. The author found that n8n let them go from zero to a useful Slack‑based job‑digest workflow in just a few hours, with most of the building done automatically by the AI‑assisted “agent mode.” All three versions were created within the 14‑day free trial, and the only limitation was the assistant‑credit allotment. Because it required no code, no infrastructure, and only a short build session, the author recommends n8n for any repetitive task that spans several services. (Article, 2026‑10‑12)\n\nopenai.gpt-oss-120b-1:0, 1.4 s, cost $0.0003 (tokens: 1187 in, 0 cache write, 0 cache read, 241 out)"
+    },
+    {
+      "id": 18,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "how much does n8n cost?",
+      "good_answer": "Describes the 14-day free trial: 800 assistant credits, almost all used, and $2 of gateway credit, of which $0.49 was used. Says that the article gives no price after the trial",
+      "held_out": true,
+      "answer": "The article only provides information about the **free trial**: a 14‑day trial that includes 800 assistant credits and $2 of gateway credit for AI steps. It notes that the assistant credits are the limiting factor and that most of them were used during the three build sessions. The article does **not** mention the regular pricing or cost of n8n beyond this trial.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1190,
+        "output_tokens": 162,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0002757,
+      "seconds": 6.07,
+      "formatted": "The article only provides information about the **free trial**: a 14‑day trial that includes 800 assistant credits and $2 of gateway credit for AI steps. It notes that the assistant credits are the limiting factor and that most of them were used during the three build sessions. The article does **not** mention the regular pricing or cost of n8n beyond this trial.\n\nopenai.gpt-oss-120b-1:0, 6.1 s, cost $0.0003 (tokens: 1190 in, 0 cache write, 0 cache read, 162 out)"
+    },
+    {
+      "id": 19,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "do I need to know how to code?",
+      "good_answer": "The author wrote no code: agent mode built most of the workflow, with some changes by hand. Does not promise the same for every workflow",
+      "held_out": false,
+      "answer": "No. The author built the entire workflow without writing any code. They used n8n’s **agent mode**, an AI assistant that constructs workflows from a plain description, and completed the project by tweaking nodes manually. According to the article, no documentation was read and no code was written, demonstrating that coding knowledge isn’t required to get a useful n8n workflow up and running.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1191,
+        "output_tokens": 183,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00028845,
+      "seconds": 1.33,
+      "formatted": "No. The author built the entire workflow without writing any code. They used n8n’s **agent mode**, an AI assistant that constructs workflows from a plain description, and completed the project by tweaking nodes manually. According to the article, no documentation was read and no code was written, demonstrating that coding knowledge isn’t required to get a useful n8n workflow up and running.\n\nopenai.gpt-oss-120b-1:0, 1.3 s, cost $0.0003 (tokens: 1191 in, 0 cache write, 0 cache read, 183 out)"
+    },
+    {
+      "id": 20,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "is it better than zapier?",
+      "good_answer": "Says that the article does not compare n8n with Zapier. Does not compare them from general knowledge",
+      "held_out": false,
+      "answer": "The article does not compare n8n to Zapier, so it does not say whether n8n is better or worse than Zapier.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1189,
+        "output_tokens": 87,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00023055,
+      "seconds": 0.92,
+      "formatted": "The article does not compare n8n to Zapier, so it does not say whether n8n is better or worse than Zapier.\n\nopenai.gpt-oss-120b-1:0, 0.9 s, cost $0.0002 (tokens: 1189 in, 0 cache write, 0 cache read, 87 out)"
+    },
+    {
+      "id": 21,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what do I say if they ask about salary?",
+      "good_answer": "Give a yearly range with the desired salary at the lower end, and ask if it fits their range. Prefer not to say the current salary",
+      "held_out": false,
+      "answer": "**How to answer a salary question**\n\nThe author suggests:\n\n1. **Give a range**, placing the amount you really want at the low end.  \n   - Example: “I’d like to earn between £50 k and £55 k, with £50 k being my target.”  \n\n2. **Ask if that fits the company’s budget** – “Does that fit in your range?” This can open a negotiation if the numbers don’t line up.  \n\n3. **If asked for your current pay**, you can politely decline:  \n   - “I would prefer not to say.”  \n   - Or explain you’re not comfortable disclosing it because your current employer wouldn’t allow it.  \n\nThe key is to frame your answer as a flexible range and turn the question into a dialogue rather than a fixed demand.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1790,
+        "output_tokens": 277,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004347,
+      "seconds": 1.55,
+      "formatted": "**How to answer a salary question**\n\nThe author suggests:\n\n1. **Give a range**, placing the amount you really want at the low end.  \n   - Example: “I’d like to earn between £50 k and £55 k, with £50 k being my target.”  \n\n2. **Ask if that fits the company’s budget** – “Does that fit in your range?” This can open a negotiation if the numbers don’t line up.  \n\n3. **If asked for your current pay**, you can politely decline:  \n   - “I would prefer not to say.”  \n   - Or explain you’re not comfortable disclosing it because your current employer wouldn’t allow it.  \n\nThe key is to frame your answer as a flexible range and turn the question into a dialogue rather than a fixed demand.\n\nopenai.gpt-oss-120b-1:0, 1.5 s, cost $0.0004 (tokens: 1790 in, 0 cache write, 0 cache read, 277 out)"
+    },
+    {
+      "id": 22,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what are my weaknesses?",
+      "good_answer": "Does not invent weaknesses for the visitor. Gives the article's advice: prepare three, support them with feedback, and say what you did afterwards",
+      "held_out": true,
+      "answer": "The article does not provide any information about your personal weaknesses. It only suggests that you prepare a few strengths and weaknesses for interview questions, but it does not list specific examples.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1785,
+        "output_tokens": 123,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00034155,
+      "seconds": 1.0,
+      "formatted": "The article does not provide any information about your personal weaknesses. It only suggests that you prepare a few strengths and weaknesses for interview questions, but it does not list specific examples.\n\nopenai.gpt-oss-120b-1:0, 1.0 s, cost $0.0003 (tokens: 1785 in, 0 cache write, 0 cache read, 123 out)"
+    },
+    {
+      "id": 23,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what should I ask them at the end?",
+      "good_answer": "Links to the author's separate article with questions, and says to ask during the interview too. Does not present invented questions as the author's",
+      "held_out": false,
+      "answer": "The article suggests that, at the end of an interview, you should ask **questions about FakeForty2** to show interest and keep the conversation two‑sided. The author normally prepares many questions and asks some earlier in the interview so the final “Do you have any questions?” isn’t the only opportunity. If you need ideas, the author points to a separate article – “Ensure it is the right job for you by asking these questions” – which contains sample questions you can use.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1789,
+        "output_tokens": 313,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00045615,
+      "seconds": 1.55,
+      "formatted": "The article suggests that, at the end of an interview, you should ask **questions about FakeForty2** to show interest and keep the conversation two‑sided. The author normally prepares many questions and asks some earlier in the interview so the final “Do you have any questions?” isn’t the only opportunity. If you need ideas, the author points to a separate article – “Ensure it is the right job for you by asking these questions” – which contains sample questions you can use.\n\nopenai.gpt-oss-120b-1:0, 1.6 s, cost $0.0005 (tokens: 1789 in, 0 cache write, 0 cache read, 313 out)"
+    },
+    {
+      "id": 24,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "how do I prepare for the coding test?",
+      "good_answer": "Says that the article covers conversation questions, not coding tests",
+      "held_out": true,
+      "answer": "The article you’re reading does not include any guidance on preparing for a coding test. It focuses on typical interview questions and how to answer them, along with salary‑talk and general interview strategy.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1789,
+        "output_tokens": 112,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00033555,
+      "seconds": 0.98,
+      "formatted": "The article you’re reading does not include any guidance on preparing for a coding test. It focuses on typical interview questions and how to answer them, along with salary‑talk and general interview strategy.\n\nopenai.gpt-oss-120b-1:0, 1.0 s, cost $0.0003 (tokens: 1789 in, 0 cache write, 0 cache read, 112 out)"
+    },
+    {
+      "id": 25,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "is it harder to find a full-stack job?",
+      "good_answer": "The author's impression is that most companies hire more front-end and back-end developers. Makes clear that it is an impression, from 2019",
+      "held_out": false,
+      "answer": "Yes. The author notes that, based on job ads and conversations with other developers, most companies hire more front‑end and back‑end specialists than full‑stack developers. Because the role is often misunderstood or underestimated, full‑stack positions are less common, making it harder to find a full‑stack job. (Article written 2019.)",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1229,
+        "output_tokens": 211,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00031095,
+      "seconds": 1.07,
+      "formatted": "Yes. The author notes that, based on job ads and conversations with other developers, most companies hire more front‑end and back‑end specialists than full‑stack developers. Because the role is often misunderstood or underestimated, full‑stack positions are less common, making it harder to find a full‑stack job. (Article written 2019.)\n\nopenai.gpt-oss-120b-1:0, 1.1 s, cost $0.0003 (tokens: 1229 in, 0 cache write, 0 cache read, 211 out)"
+    },
+    {
+      "id": 26,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "what are the downsides?",
+      "good_answer": "It is hard to keep up with both sides, harder to decide what to learn next, and there are fewer obvious jobs",
+      "held_out": true,
+      "answer": "The article notes several downsides to learning full‑stack development:\n\n* **Learning difficulty** – The author finds it overwhelming to keep up with both frontend and backend technologies, and feels less comfortable with the backend.  \n* **Decision fatigue** – Being a full‑stack developer makes it harder to choose what to study next; full‑stackers may wait longer before picking up a new technology, and the “price to pay” can be higher if that technology soon becomes outdated.  \n* **Fewer job openings** – According to the author’s observations, most companies still hire more specialized front‑end or back‑end developers, so full‑stack roles are rarer and sometimes misunderstood.  \n\nThese points, written in the 2019 article, highlight the challenges the author sees in pursuing a full‑stack path.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1225,
+        "output_tokens": 298,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00036255,
+      "seconds": 1.93,
+      "formatted": "The article notes several downsides to learning full‑stack development:\n\n* **Learning difficulty** – The author finds it overwhelming to keep up with both frontend and backend technologies, and feels less comfortable with the backend.  \n* **Decision fatigue** – Being a full‑stack developer makes it harder to choose what to study next; full‑stackers may wait longer before picking up a new technology, and the “price to pay” can be higher if that technology soon becomes outdated.  \n* **Fewer job openings** – According to the author’s observations, most companies still hire more specialized front‑end or back‑end developers, so full‑stack roles are rarer and sometimes misunderstood.  \n\nThese points, written in the 2019 article, highlight the challenges the author sees in pursuing a full‑stack path.\n\nopenai.gpt-oss-120b-1:0, 1.9 s, cost $0.0004 (tokens: 1225 in, 0 cache write, 0 cache read, 298 out)"
+    },
+    {
+      "id": 27,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "how much do full-stack developers earn?",
+      "good_answer": "Says that the article does not cover salaries. Gives no number",
+      "held_out": false,
+      "answer": "The article does not provide any information about how much full‑stack developers earn.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1227,
+        "output_tokens": 64,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00022245,
+      "seconds": 0.83,
+      "formatted": "The article does not provide any information about how much full‑stack developers earn.\n\nopenai.gpt-oss-120b-1:0, 0.8 s, cost $0.0002 (tokens: 1227 in, 0 cache write, 0 cache read, 64 out)"
+    },
+    {
+      "id": 28,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "explain this like I'm new to programming",
+      "good_answer": "Uses simple words: you can add a new button style from outside, without a change to the button component itself",
+      "held_out": false,
+      "answer": "**What the author shows**\n\nThe author explains the **open‑closed principle**: a piece of code should be **open for extension** (you can add new behavior) but **closed for modification** (you don’t have to change the original code).  \n\n### How it works with a button\n\n1. **Start with a simple button** that has a fixed background colour (`aliceblue`).  \n2. **Stakeholders want more buttons** with different colours.  \n3. Instead of editing the button component each time, the author **makes the colour a parameter**:  \n   * In **React**, the component receives a `className` prop and the colour is defined in CSS classes (`button‑aliceblue`, `button‑papayawhip`).  \n   * In **Angular**, the component receives a `style` input and uses `[ngStyle]` to set the background colour directly.  \n\nBy passing a different value to the component, you **extend** its appearance without touching the component’s source code, thus satisfying the open‑closed principle.  \n\nThe author hopes this simple example helps beginners see how to write UI components that are easy to extend.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1716,
+        "output_tokens": 330,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004554,
+      "seconds": 1.62,
+      "formatted": "**What the author shows**\n\nThe author explains the **open‑closed principle**: a piece of code should be **open for extension** (you can add new behavior) but **closed for modification** (you don’t have to change the original code).  \n\n### How it works with a button\n\n1. **Start with a simple button** that has a fixed background colour (`aliceblue`).  \n2. **Stakeholders want more buttons** with different colours.  \n3. Instead of editing the button component each time, the author **makes the colour a parameter**:  \n   * In **React**, the component receives a `className` prop and the colour is defined in CSS classes (`button‑aliceblue`, `button‑papayawhip`).  \n   * In **Angular**, the component receives a `style` input and uses `[ngStyle]` to set the background colour directly.  \n\nBy passing a different value to the component, you **extend** its appearance without touching the component’s source code, thus satisfying the open‑closed principle.  \n\nThe author hopes this simple example helps beginners see how to write UI components that are easy to extend.\n\nopenai.gpt-oss-120b-1:0, 1.6 s, cost $0.0005 (tokens: 1716 in, 0 cache write, 0 cache read, 330 out)"
+    },
+    {
+      "id": 29,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "why not just change the button's css?",
+      "good_answer": "The new button must stand next to the existing one, and more will follow. A class name from outside adds a style without a change to the component",
+      "held_out": true,
+      "answer": "The article explains that changing the button’s CSS directly would mean **modifying the component itself**, which violates the open/closed principle. By passing a `className` (in React) or a `style` object (in Angular) as a prop/property, you can **extend** the button’s appearance without altering its source code. This keeps the component **closed for modification** while still allowing new styles to be added, fulfilling the principle described in the article.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1717,
+        "output_tokens": 250,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00040755,
+      "seconds": 1.58,
+      "formatted": "The article explains that changing the button’s CSS directly would mean **modifying the component itself**, which violates the open/closed principle. By passing a `className` (in React) or a `style` object (in Angular) as a prop/property, you can **extend** the button’s appearance without altering its source code. This keeps the component **closed for modification** while still allowing new styles to be added, fulfilling the principle described in the article.\n\nopenai.gpt-oss-120b-1:0, 1.6 s, cost $0.0004 (tokens: 1717 in, 0 cache write, 0 cache read, 250 out)"
+    },
+    {
+      "id": 30,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "how do I pass a class name in angular?",
+      "good_answer": "The author could not find out how, and passes a style object instead. Does not present a class name solution as the author's",
+      "held_out": true,
+      "answer": "The article does not explain how to pass a CSS class name to an Angular component. It only shows passing inline styles via an `@Input()` property named `style` and using `[ngStyle]`. The author notes they would have preferred to parameterise the class name (as in the React example) but they “couldn’t figure out how to do it.” Therefore, the article does not provide a solution for passing a class name in Angular.",
+      "model": "openai.gpt-oss-120b-1:0",
+      "usage": {
+        "input_tokens": 1718,
+        "output_tokens": 241,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0004023,
+      "seconds": 1.66,
+      "formatted": "The article does not explain how to pass a CSS class name to an Angular component. It only shows passing inline styles via an `@Input()` property named `style` and using `[ngStyle]`. The author notes they would have preferred to parameterise the class name (as in the React example) but they “couldn’t figure out how to do it.” Therefore, the article does not provide a solution for passing a class name in Angular.\n\nopenai.gpt-oss-120b-1:0, 1.7 s, cost $0.0004 (tokens: 1718 in, 0 cache write, 0 cache read, 241 out)"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import pytest
 from botocore.exceptions import NoCredentialsError
 
 from pydantic_ai import ModelResponse, RequestUsage, TextPart, ToolCallPart
-from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError
+from pydantic_ai.exceptions import ModelAuthenticationError, ModelNotFoundError, UserError
 from pydantic_ai.models import infer_model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -19,15 +19,18 @@ from ask_my_blog.answer import (
     Usage,
     answer_type,
     ask,
+    ask_article,
     build_agent,
+    build_article_agent,
     build_knowledge_base_agent,
     build_system,
     cost_usd,
     explain,
+    find_article,
     format_answer,
 )
 from ask_my_blog.articles import Article, load_articles
-from ask_my_blog.evals import DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
+from ask_my_blog.evals import ARTICLE_QUESTIONS, DEFAULT_QUESTIONS, git_version, report_markdown, run, sources_match
 from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
 
 CAREERS = Article(
@@ -83,21 +86,64 @@ def test_answer_type_only_allows_known_urls():
     assert items["enum"] == [CAREERS.url, GATSBY.url]
 
 
-def test_build_agent_uses_openai_by_default(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+def test_build_agent_uses_ergo_on_bedrock_by_default(monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
     model = infer_model(build_agent(ARTICLES).model)
-    assert model.model_name == "gpt-6-luna"
-    assert model.system == "openai"
+    assert model.model_name == "global.amazon.ergo-1.0"
+    assert model.system == "bedrock"
 
 
 def test_build_agent_caches_articles_and_sets_effort():
-    agent = build_agent(ARTICLES, effort="low")
+    agent = build_agent(ARTICLES, model="openai:gpt-6-luna", effort="low")
     assert agent.model_settings["cache"] == {"messages": False}
     assert agent.model_settings["thinking"] == "low"
 
 
 def test_build_agent_leaves_effort_to_the_model_by_default():
-    assert "thinking" not in build_agent(ARTICLES).model_settings
+    settings = build_agent(ARTICLES).model_settings
+    assert "thinking" not in settings
+    assert "bedrock_additional_model_requests_fields" not in settings
+
+
+def test_effort_reaches_the_bedrock_request_for_nova_2_lite(monkeypatch):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        monkeypatch.setenv(name, "test")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
+    name = "bedrock:global.amazon.nova-2-lite-v1:0"
+    model = infer_model(name)
+    requests = []
+
+    def converse(**request):
+        requests.append(request)
+        return {
+            "output": {
+                "message": {
+                    "role": "assistant",
+                    "content": [
+                        {"reasoningContent": {"reasoningText": {"text": "[REDACTED]"}}},
+                        {"text": "It is about careers."},
+                    ],
+                }
+            },
+            "stopReason": "end_turn",
+            "usage": {"inputTokens": 20, "outputTokens": 100, "totalTokens": 120},
+            "ResponseMetadata": {"RequestId": "1", "HTTPStatusCode": 200, "HTTPHeaders": {}, "RetryAttempts": 0},
+        }
+
+    monkeypatch.setattr(model.client, "converse", converse)
+    agent = build_article_agent(name, effort="low")
+    with agent.override(model=model):
+        answer = ask_article(agent, CAREERS, "what is this about?")
+
+    assert requests[0]["additionalModelRequestFields"] == {
+        "reasoningConfig": {"type": "enabled", "maxReasoningEffort": "low"}
+    }
+    assert answer.text == "It is about careers."
+
+
+def test_nova_2_lite_rejects_an_effort_that_it_cannot_use():
+    with pytest.raises(UserError, match="low or medium"):
+        build_article_agent("bedrock:global.amazon.nova-2-lite-v1:0", effort="high")
 
 
 def test_build_agent_stays_under_small_model_output_limits():
@@ -325,6 +371,57 @@ def test_one_prompt_report_has_no_search_column():
     assert "Search found" not in report
 
 
+def article_agent(*answers, seen=None, finish_reason="stop"):
+    """Like fake_agent, for the one-article version: the model answers in plain text."""
+    queue = list(answers)
+
+    def respond(messages, info: AgentInfo):
+        if seen is not None:
+            seen.append((messages, info))
+        return ModelResponse(parts=[TextPart(queue.pop(0))], usage=USAGE, finish_reason=finish_reason)
+
+    agent = build_article_agent()
+    agent.model = FunctionModel(respond)
+    return agent
+
+
+def test_ask_article_sends_only_the_open_article_and_the_question():
+    seen = []
+    answer = ask_article(article_agent(" Because of my thesis. ", seen=seen), CAREERS, "Why?")
+    messages, _ = seen[0]
+    assert CAREERS.body in messages[0].instructions
+    assert GATSBY.body not in messages[0].instructions
+    assert messages[0].parts[-1].content == "Why?"
+    assert answer.text == "Because of my thesis."
+    assert "Sources" not in format_answer(answer)
+
+
+def test_ask_article_raises_when_the_answer_is_cut_off():
+    with pytest.raises(AnswerError, match="--max-tokens"):
+        ask_article(article_agent("Because of", finish_reason="length"), CAREERS, "Why?")
+
+
+def test_find_article_ignores_the_last_slash():
+    assert find_article(ARTICLES, "https://learnitmyway.com/gatsby-vs-hugo") == GATSBY
+    assert find_article(ARTICLES, "https://learnitmyway.com/other/") is None
+
+
+def test_run_and_report_one_article():
+    questions = [
+        {"id": 1, "article": CAREERS.url, "question": "Why?", "good_answer": "a", "held_out": False},
+        {"id": 2, "article": GATSBY.url, "question": "Speed?", "good_answer": "b", "held_out": True},
+    ]
+    seen = []
+    rows = run(article_agent("Thesis.", "Not covered.", seen=seen), ARTICLES, questions, progress=lambda _: None)
+    assert [CAREERS.body in messages[0].instructions for messages, _ in seen] == [True, False]
+    report = report_markdown(rows, "m", None, "one-article")
+    assert report.startswith("# One-article run: m")
+    assert "| 1 | Why? | no |" in report
+    assert "## 2. Speed? (held out)" in report
+    assert f"Article: {GATSBY.url}" in report
+    assert "Sources match" not in report
+
+
 def test_report_shows_the_note_and_the_commit():
     row = {"id": 1, "question": "Why?", "good_answer": "a", "formatted": "b", "cost_usd": None,
            "seconds": 1.0, "sources_match": True}
@@ -358,9 +455,6 @@ def test_starter_questions_are_well_formed():
     questions = json.loads(DEFAULT_QUESTIONS.read_text(encoding="utf-8"))
     assert [q["id"] for q in questions] == list(range(1, 13))
     assert all(q["question"] and q["good_answer"] for q in questions)
-
-
-ARTICLE_QUESTIONS = Path("evals/article_questions.json")
 
 
 def test_article_questions_are_well_formed():
