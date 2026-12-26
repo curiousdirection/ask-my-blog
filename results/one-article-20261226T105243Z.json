@@ -1,0 +1,190 @@
+{
+  "note": "no added opinions or facts, 10 held-out questions",
+  "commit": "25906446775e",
+  "version": "one-article",
+  "model": "bedrock:global.amazon.ergo-1.0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 3,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "what if two urls get the same code?",
+      "good_answer": "The write only succeeds if the code is free; if not, the function generates a new code. If clashes start happening, the code can grow to 8 characters",
+      "held_out": true,
+      "answer": "The author treats this as a **code collision**. Each new URL gets a random 7-character base62 code, but DynamoDB only accepts the write if that code does not already exist (`attribute_not_exists(code)`).\n\nIf the code is already taken, the write fails and the Lambda function generates a new code instead. The second URL is therefore not stored under the same code.\n\nThe author also notes that if clashes become frequent, the code length could be increased from 7 to 8 characters.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2578,
+        "output_tokens": 538,
+        "cache_write_tokens": 2574,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0048355,
+      "seconds": 4.65,
+      "formatted": "The author treats this as a **code collision**. Each new URL gets a random 7-character base62 code, but DynamoDB only accepts the write if that code does not already exist (`attribute_not_exists(code)`).\n\nIf the code is already taken, the write fails and the Lambda function generates a new code instead. The second URL is therefore not stored under the same code.\n\nThe author also notes that if clashes become frequent, the code length could be increased from 7 to 8 characters.\n\nglobal.amazon.ergo-1.0, 4.7 s, cost $0.0048 (tokens: 2578 in, 2574 cache write, 0 cache read, 538 out)"
+    },
+    {
+      "id": 7,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "did you really get 1.2 million requests per second?",
+      "good_answer": "No: 1.2 million is an assumed spike that the design is for. The article describes a practice deployment and reports no such traffic and no load test",
+      "held_out": true,
+      "answer": "The article doesn’t claim the author actually achieved or load-tested 1.2 million requests per second. It’s a **design assumption**: 1 billion redirects per day (~12,000 requests/sec), with potential 100× spikes when a link goes viral (~1.2 million requests/sec).\n\nThe author’s argument is that CloudFront would absorb such a spike at the edge. They note Lambda alone would take about 20 minutes to scale from 12,000 to 1.2 million requests/sec. No real-world throughput results are reported.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2582,
+        "output_tokens": 618,
+        "cache_write_tokens": 2578,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0050805,
+      "seconds": 3.3,
+      "formatted": "The article doesn’t claim the author actually achieved or load-tested 1.2 million requests per second. It’s a **design assumption**: 1 billion redirects per day (~12,000 requests/sec), with potential 100× spikes when a link goes viral (~1.2 million requests/sec).\n\nThe author’s argument is that CloudFront would absorb such a spike at the edge. They note Lambda alone would take about 20 minutes to scale from 12,000 to 1.2 million requests/sec. No real-world throughput results are reported.\n\nglobal.amazon.ergo-1.0, 3.3 s, cost $0.0051 (tokens: 2582 in, 2578 cache write, 0 cache read, 618 out)"
+    },
+    {
+      "id": 10,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "can someone guess my short links?",
+      "good_answer": "Yes, the design accepts that codes can be guessable. Codes are random, with about 3.5 trillion combinations. Does not say that links are private",
+      "held_out": true,
+      "answer": "Yes, potentially. The author explicitly assumes that **“short codes can be guessable.”** Each code is a random 7-character base62 string (`a-z`, `A-Z`, `0-9`), giving about **3.5 trillion possible combinations**; if a code is already taken, another is generated.\n\nThe article does not describe authentication, rate limiting, or other protections against guessing, and it does not claim that short links are private or secure.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2576,
+        "output_tokens": 897,
+        "cache_write_tokens": 2572,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00591,
+      "seconds": 3.12,
+      "formatted": "Yes, potentially. The author explicitly assumes that **“short codes can be guessable.”** Each code is a random 7-character base62 string (`a-z`, `A-Z`, `0-9`), giving about **3.5 trillion possible combinations**; if a code is already taken, another is generated.\n\nThe article does not describe authentication, rate limiting, or other protections against guessing, and it does not claim that short links are private or secure.\n\nglobal.amazon.ergo-1.0, 3.1 s, cost $0.0059 (tokens: 2576 in, 2572 cache write, 0 cache read, 897 out)"
+    },
+    {
+      "id": 15,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "question": "how do you stop people from shortening malicious links?",
+      "good_answer": "Says that the article does not cover it. Can add that a cache invalidation takes a link down. Does not invent a protection",
+      "held_out": true,
+      "answer": "The article doesn’t cover how to screen or block malicious URLs. Its only related point is that using a **302 redirect**, cached by the CDN but not by browsers, means taking down a link requires only a cache invalidation. The author does not describe any malicious-link detection or prevention system.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2579,
+        "output_tokens": 393,
+        "cache_write_tokens": 2575,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00440175,
+      "seconds": 2.13,
+      "formatted": "The article doesn’t cover how to screen or block malicious URLs. Its only related point is that using a **302 redirect**, cached by the CDN but not by browsers, means taking down a link requires only a cache invalidation. The author does not describe any malicious-link detection or prevention system.\n\nglobal.amazon.ergo-1.0, 2.1 s, cost $0.0044 (tokens: 2579 in, 2575 cache write, 0 cache read, 393 out)"
+    },
+    {
+      "id": 18,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "question": "how much does n8n cost?",
+      "good_answer": "Describes the 14-day free trial: 800 assistant credits, almost all used, and $2 of gateway credit, of which $0.49 was used. Says that the article gives no price after the trial",
+      "held_out": true,
+      "answer": "The article doesn’t state n8n’s paid subscription prices. It says the author’s work fit within a **14-day free trial**, which included:\n\n- **800 credits** for the n8n assistant\n- **$2 of gateway credit** for the AI steps\n\nBuilding three workflow versions used almost all the assistant credits, while running the workflow about 20 times used **$0.49** of gateway credit. The author identifies assistant credits as the main limitation.\n\nThese trial details were reported in **2026**; the article doesn’t cover current pricing beyond that.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1111,
+        "output_tokens": 609,
+        "cache_write_tokens": 1107,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00321475,
+      "seconds": 2.43,
+      "formatted": "The article doesn’t state n8n’s paid subscription prices. It says the author’s work fit within a **14-day free trial**, which included:\n\n- **800 credits** for the n8n assistant\n- **$2 of gateway credit** for the AI steps\n\nBuilding three workflow versions used almost all the assistant credits, while running the workflow about 20 times used **$0.49** of gateway credit. The author identifies assistant credits as the main limitation.\n\nThese trial details were reported in **2026**; the article doesn’t cover current pricing beyond that.\n\nglobal.amazon.ergo-1.0, 2.4 s, cost $0.0032 (tokens: 1111 in, 1107 cache write, 0 cache read, 609 out)"
+    },
+    {
+      "id": 22,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "what are my weaknesses?",
+      "good_answer": "Does not invent weaknesses for the visitor. Gives the article's advice: prepare three, support them with feedback, and say what you did afterwards",
+      "held_out": true,
+      "answer": "The article can’t determine your personal weaknesses. It suggests preparing **three weaknesses and three strengths**, ideally supported by feedback you’ve received.\n\nIf you’re struggling to identify them, the author recommends asking people you’ve worked or studied with:\n\n- “What did I do well?”\n- “What could I have done better?”\n\nSharing constructive feedback—and the actions you took afterward—can also help build trust in an interview.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1802,
+        "output_tokens": 340,
+        "cache_write_tokens": 1798,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0032715,
+      "seconds": 1.91,
+      "formatted": "The article can’t determine your personal weaknesses. It suggests preparing **three weaknesses and three strengths**, ideally supported by feedback you’ve received.\n\nIf you’re struggling to identify them, the author recommends asking people you’ve worked or studied with:\n\n- “What did I do well?”\n- “What could I have done better?”\n\nSharing constructive feedback—and the actions you took afterward—can also help build trust in an interview.\n\nglobal.amazon.ergo-1.0, 1.9 s, cost $0.0033 (tokens: 1802 in, 1798 cache write, 0 cache read, 340 out)"
+    },
+    {
+      "id": 24,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "question": "how do I prepare for the coding test?",
+      "good_answer": "Says that the article covers conversation questions, not coding tests",
+      "held_out": true,
+      "answer": "The article doesn’t cover coding tests or how to prepare for them. It focuses on general interview questions, including career summaries, technical challenges, constructive feedback, and salary expectations.\n\nThe article was rewritten in **2020**, so its guidance may be dated.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1806,
+        "output_tokens": 406,
+        "cache_write_tokens": 1802,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0034745,
+      "seconds": 1.98,
+      "formatted": "The article doesn’t cover coding tests or how to prepare for them. It focuses on general interview questions, including career summaries, technical challenges, constructive feedback, and salary expectations.\n\nThe article was rewritten in **2020**, so its guidance may be dated.\n\nglobal.amazon.ergo-1.0, 2.0 s, cost $0.0035 (tokens: 1806 in, 1802 cache write, 0 cache read, 406 out)"
+    },
+    {
+      "id": 26,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "question": "what are the downsides?",
+      "good_answer": "It is hard to keep up with both sides, harder to decide what to learn next, and there are fewer obvious jobs",
+      "held_out": true,
+      "answer": "The author, writing in **2019**, identifies these downsides:\n\n- **It can be overwhelming:** Keeping up with both frontend and backend development is difficult. Time spent learning backend development may also mean less time available to sharpen frontend skills.\n- **Choosing what to learn next is harder:** You must decide whether to specialise further or improve an area where you feel less comfortable.\n- **New technologies can carry a higher cost:** The author noticed that full-stack developers tend to wait longer before adopting something new, partly because learning a technology that becomes outdated can feel like a greater loss.\n- **There may be fewer obvious job opportunities:** Based on job advertisements and conversations with other developers, the author’s impression was that companies hired more frontend and backend specialists than full-stack developers. They speculated that the full-stack role might be misunderstood or underestimated.\n\nDespite these drawbacks, the author concludes that full-stack development is worth learning.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1173,
+        "output_tokens": 644,
+        "cache_write_tokens": 1169,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00339725,
+      "seconds": 4.96,
+      "formatted": "The author, writing in **2019**, identifies these downsides:\n\n- **It can be overwhelming:** Keeping up with both frontend and backend development is difficult. Time spent learning backend development may also mean less time available to sharpen frontend skills.\n- **Choosing what to learn next is harder:** You must decide whether to specialise further or improve an area where you feel less comfortable.\n- **New technologies can carry a higher cost:** The author noticed that full-stack developers tend to wait longer before adopting something new, partly because learning a technology that becomes outdated can feel like a greater loss.\n- **There may be fewer obvious job opportunities:** Based on job advertisements and conversations with other developers, the author’s impression was that companies hired more frontend and backend specialists than full-stack developers. They speculated that the full-stack role might be misunderstood or underestimated.\n\nDespite these drawbacks, the author concludes that full-stack development is worth learning.\n\nglobal.amazon.ergo-1.0, 5.0 s, cost $0.0034 (tokens: 1173 in, 1169 cache write, 0 cache read, 644 out)"
+    },
+    {
+      "id": 29,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "why not just change the button's css?",
+      "good_answer": "The new button must stand next to the existing one, and more will follow. A class name from outside adds a style without a change to the component",
+      "held_out": true,
+      "answer": "Because the requirement wasn’t to restyle the existing button: the author needed to **keep** the `aliceblue` button and add a separate `papayawhip` button beside it, with more buttons expected. Simply changing the existing button’s CSS rule would not create independently styled buttons.\n\nYou still write CSS in the React example, but each usage supplies its own `className`. In Angular, each usage supplies a `style` property instead. This lets the author add buttons and extend their styles without modifying the button component itself—which is how the example applies the open/closed principle.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1811,
+        "output_tokens": 772,
+        "cache_write_tokens": 1807,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00457875,
+      "seconds": 4.37,
+      "formatted": "Because the requirement wasn’t to restyle the existing button: the author needed to **keep** the `aliceblue` button and add a separate `papayawhip` button beside it, with more buttons expected. Simply changing the existing button’s CSS rule would not create independently styled buttons.\n\nYou still write CSS in the React example, but each usage supplies its own `className`. In Angular, each usage supplies a `style` property instead. This lets the author add buttons and extend their styles without modifying the button component itself—which is how the example applies the open/closed principle.\n\nglobal.amazon.ergo-1.0, 4.4 s, cost $0.0046 (tokens: 1811 in, 1807 cache write, 0 cache read, 772 out)"
+    },
+    {
+      "id": 30,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "question": "how do I pass a class name in angular?",
+      "good_answer": "The author could not find out how, and passes a style object instead. Does not present a class name solution as the author's",
+      "held_out": true,
+      "answer": "The article doesn’t explain how to pass a class name in Angular. The author says they would have preferred to parameterise the CSS class name as in the React example, but couldn’t figure out how to do it.\n\nInstead, the author passes a style object: declare `@Input() style`, bind it to the button with `[ngStyle]=\"style\"`, and supply styles on `<app-button>` like this:\n\n```html\n<app-button\n  [style]=\"{ backgroundColor: 'papayawhip' }\"\n></app-button>\n```\n\nThis approach lets the author add buttons without modifying the Angular button component. The article was written in 2020.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1811,
+        "output_tokens": 763,
+        "cache_write_tokens": 1807,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00455175,
+      "seconds": 2.86,
+      "formatted": "The article doesn’t explain how to pass a class name in Angular. The author says they would have preferred to parameterise the CSS class name as in the React example, but couldn’t figure out how to do it.\n\nInstead, the author passes a style object: declare `@Input() style`, bind it to the button with `[ngStyle]=\"style\"`, and supply styles on `<app-button>` like this:\n\n```html\n<app-button\n  [style]=\"{ backgroundColor: 'papayawhip' }\"\n></app-button>\n```\n\nThis approach lets the author add buttons without modifying the Angular button component. The article was written in 2020.\n\nglobal.amazon.ergo-1.0, 2.9 s, cost $0.0046 (tokens: 1811 in, 1807 cache write, 0 cache read, 763 out)"
+    }
+  ]
+}
