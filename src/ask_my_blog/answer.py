@@ -5,7 +5,7 @@ articles. "knowledge-base" searches the articles and sends only the chunks that 
 the question best.
 
 The model is any Pydantic AI model string, so the vendor and host can change
-without code changes. The default is GPT-6 Luna on the OpenAI API.
+without code changes. The default is Amazon Nova 2 Lite on Amazon Bedrock.
 """
 
 import argparse
@@ -38,7 +38,7 @@ from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-DEFAULT_MODEL = "openai:gpt-6-luna"
+DEFAULT_MODEL = "bedrock:global.amazon.nova-2-lite-v1:0"
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_MAX_TOKENS = 8000
 VERSIONS = ["one-article", "one-prompt", "knowledge-base"]

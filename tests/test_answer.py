@@ -86,11 +86,11 @@ def test_answer_type_only_allows_known_urls():
     assert items["enum"] == [CAREERS.url, GATSBY.url]
 
 
-def test_build_agent_uses_openai_by_default(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+def test_build_agent_uses_nova_on_bedrock_by_default(monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
     model = infer_model(build_agent(ARTICLES).model)
-    assert model.model_name == "gpt-6-luna"
-    assert model.system == "openai"
+    assert model.model_name == "global.amazon.nova-2-lite-v1:0"
+    assert model.system == "bedrock"
 
 
 def test_build_agent_caches_articles_and_sets_effort():

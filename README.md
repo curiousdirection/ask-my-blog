@@ -18,14 +18,26 @@ There are three versions. Select one with `--version`:
 
 - `one-article`: sends the whole article that the reader has open. Select the article with `--article`. It needs no search, and the answer lists no sources.
 - `knowledge-base` (default): splits each article into chunks at its headings ([why](docs/decisions/0002-chunk-articles-at-headings.md)) and searches the chunks with SQLite full-text search ([why SQLite](docs/decisions/0001-search-with-sqlite-fts5.md)). It sends only the best chunks to the model. If the search finds nothing, it does not call the model.
-- `one-prompt`: sends all articles to the model in one prompt. The articles are cached, so questions after the first cost less.
+- `one-prompt`: sends all articles to the model in one prompt. Some models cache the articles, so questions after the first cost less. Nova 2 Lite did not cache them in [our run](results/one-prompt-20261223T155703Z.md).
 
 For the two versions that use the whole blog, the answer lists its source articles with links and dates. The model can only cite URLs of articles that it received.
 
-The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is GPT-6 Luna on the OpenAI API. Before the first run:
+The code uses [Pydantic AI](https://ai.pydantic.dev/), so it is not tied to one model vendor. The default model is Amazon Nova 2 Lite on Amazon Bedrock.
 
-1. Make an API key at [platform.openai.com](https://platform.openai.com/). Set a low monthly budget there.
-2. Set the key without saving it in your shell history: `read -s OPENAI_API_KEY && export OPENAI_API_KEY`
+Before the first run, set the AWS region:
+
+```bash
+aws configure set region eu-north-1 --profile playground
+```
+
+Log in to AWS:
+
+```bash
+aws login --profile playground
+export AWS_PROFILE=playground
+```
+
+Then ask:
 
 ```bash
 uv run ask --version one-article --article https://learnitmyway.com/n8n-first-impressions/ "is it worth trying?"
@@ -33,7 +45,13 @@ uv run ask "Is n8n worth trying?"
 uv run ask --version one-prompt "Is n8n worth trying?"
 ```
 
-Options: `--version` (default `knowledge-base`), `--top` (number of chunks that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `openai:gpt-6-luna`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. The OpenAI and Amazon Bedrock providers are installed; another provider, such as Ollama, needs its Pydantic AI extra in `pyproject.toml`.
+Options: `--version` (default `knowledge-base`), `--top` (number of chunks that `knowledge-base` sends; default 8), `--articles` (default `articles.json`), `--model` (default `bedrock:global.amazon.nova-2-lite-v1:0`), `--effort` (thinking effort; default: the model's own), `--max-tokens` (default 8000). `--model` takes any [Pydantic AI model string](https://ai.pydantic.dev/models/overview/), for example `openai:gpt-5-nano`. The OpenAI and Amazon Bedrock providers are installed; another provider, such as Ollama, needs its Pydantic AI extra in `pyproject.toml`.
+
+To use GPT-6 Luna on the OpenAI API:
+
+1. Make an API key at [platform.openai.com](https://platform.openai.com/). Set a low monthly budget there.
+2. Set the key without saving it in your shell history: `read -s OPENAI_API_KEY && export OPENAI_API_KEY`
+3. Add `--model openai:gpt-6-luna` to the command.
 
 ## Run the starter questions
 
@@ -77,27 +95,6 @@ This command is free, because it does not call the model that writes the answers
 
 Questions without expected sections are left out.
 
-## AWS
-
-Set up:
-
-```bash
-aws configure set region eu-north-1 --profile playground
-```
-
-Log in:
-
-```bash
-aws login --profile playground
-export AWS_PROFILE=playground
-```
-
-Then use a model on Amazon Bedrock:
-
-```bash
-uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
-```
-
 ## Test
 
 ```bash
@@ -117,9 +114,12 @@ The CI workflow checks out learnitmyway into `blog/`, runs the tests, and upload
     - didn't finish after 5 mins 
   - no: bedrock:global.openai.gpt-6-luna 
     - denied by aws
-  - no: global.amazon.nova-2-lite-v1:0
-    - get's throttled because we are sending about 36000 tokens in the one-prompt version 
-  - gpt-6-luna 
+  - yes, since 2026-12-26: bedrock:global.amazon.nova-2-lite-v1:0
+    - no secret to manage
+    - one article is much less text than all articles
+    - con: get's throttled in the one-prompt version, because we are sending about 36000 tokens
+    - not known yet: the answer quality with one article
+  - was the default until 2026-12-26: gpt-6-luna on the OpenAI API
     - works fine
     - con: secret management
   - revist when
