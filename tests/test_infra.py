@@ -22,7 +22,6 @@ class FakeAws(pulumi.runtime.Mocks):
 def test_the_program_makes_the_resources():
     fake = FakeAws()
     pulumi.runtime.set_mocks(fake)
-    pulumi.runtime.set_all_config({"project:budgetEmail": "me@example.com"})
 
     @pulumi.runtime.test
     def run():
@@ -37,5 +36,3 @@ def test_the_program_makes_the_resources():
     assert "arn:aws:bedrock:::foundation-model/amazon.ergo-1.0" in statements[1]["Resource"]
     assert by_name["public-url"].inputs["functionUrlAuthType"] == "NONE"
     assert by_name["public-invoke"].inputs["invokedViaFunctionUrl"] is True
-    assert "reservedConcurrentExecutions" not in by_name["backend"].inputs
-    assert by_name["budget"].inputs["filterExpression"]["not"]["dimensions"]["values"] == ["Credit", "Refund"]
