@@ -11,12 +11,6 @@ from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 NAME = "ask-my-blog"
 
-config = pulumi.Config()
-email = config.require("email")
-reserved_concurrency = config.get_int("reservedConcurrency")
-if reserved_concurrency is None:
-    pulumi.log.warn("reservedConcurrency is not set: only the account limit stops many calls at the same time.")
-
 region = aws.get_region().region
 account = aws.get_caller_identity().account_id
 profile_id = DEFAULT_MODEL.removeprefix("bedrock:")
@@ -73,7 +67,6 @@ counters = aws.dynamodb.Table(
     ttl={"attribute_name": "expires", "enabled": True},
 )
 alerts = aws.sns.Topic("alerts")
-aws.sns.TopicSubscription("email", topic=alerts.arn, protocol="email", endpoint=email)
 aws.iam.RolePolicy(
     "limits",
     role=role.name,
@@ -100,7 +93,6 @@ function = aws.lambda_.Function(
     role=role.arn,
     memory_size=1769,  # one full CPU, for a faster first request
     timeout=MODEL_TIMEOUT_SECONDS + 10,
-    reserved_concurrent_executions=reserved_concurrency,
     environment={
         "variables": {
             "COUNTERS_TABLE": counters.name,
@@ -137,25 +129,5 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
-aws.budgets.Budget(
-    "budget",
-    budget_type="COST",
-    limit_amount=str(config.get_float("budgetUsd") or 5),
-    limit_unit="USD",
-    time_unit="MONTHLY",
-    # By default a budget counts the cost after credits, so on the free plan it stays at $0 and sends no alert.
-    metrics="UnblendedCost",
-    filter_expression={"not_": {"dimensions": {"key": "RECORD_TYPE", "values": ["Credit", "Refund"]}}},
-    notifications=[
-        {
-            "comparison_operator": "GREATER_THAN",
-            "notification_type": "ACTUAL",
-            "threshold": threshold,
-            "threshold_type": "PERCENTAGE",
-            "subscriber_email_addresses": [email],
-        }
-        for threshold in (50, 100)
-    ],
-)
-
 pulumi.export("url", url.function_url)
+pulumi.export("alertsTopic", alerts.arn)

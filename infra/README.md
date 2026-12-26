@@ -4,13 +4,10 @@ You need [Pulumi](https://www.pulumi.com/docs/iac/download-install/), [uv](https
 
 ## Set up once
 
-Log in to AWS, and give Pulumi the credentials:
+[Log in to AWS](../README.md#aws). Pulumi also asks for a passphrase, which can be empty, because only your AWS account can read the state:
 
 ```bash
-aws login --profile playground
-eval "$(aws configure export-credentials --profile playground --format env)"
-export AWS_REGION=eu-north-1
-export PULUMI_CONFIG_PASSPHRASE=""  # only your AWS account can read the state
+export PULUMI_CONFIG_PASSPHRASE=""
 ```
 
 Make a bucket for the Pulumi state, and a stack:
@@ -21,19 +18,9 @@ aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Sta
 pulumi login s3://<bucket>
 cd infra
 pulumi stack init prod
-pulumi config set email <email>
 ```
 
-The settings are in `infra/Pulumi.prod.yaml`, which git ignores because it has your email address. `budgetUsd` (default 5) changes the monthly budget.
-
-Check how many Lambda calls your account can run at the same time:
-
-```bash
-aws lambda get-account-settings --query AccountLimit.ConcurrentExecutions
-```
-
-- 105 or more: run `pulumi config set reservedConcurrency 5`.
-- Less than 105: do not set it, because AWS [keeps 100 calls for other functions](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) and refuses it. The account limit is then your only limit. AWS [raises it automatically](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html), so check it again later.
+Commit `infra/Pulumi.prod.yaml`, which the last command makes.
 
 Tell Amazon Bedrock to keep no questions and answers. The privacy policy of the blog depends on this:
 
@@ -61,7 +48,12 @@ curl "$(pulumi stack output url --cwd infra)" \
   -d '{"article": "https://learnitmyway.com/n8n-first-impressions/", "question": "is it worth trying?"}'
 ```
 
-After the first deployment, AWS sends you an email. Open its link, or you do not get the emails about the question limits (`src/ask_my_blog/limits.py`).
+After the first deployment, subscribe to the emails about the question limits (`src/ask_my_blog/limits.py`), and open the link in the email that AWS sends you:
+
+```bash
+aws sns subscribe --topic-arn "$(pulumi stack output alertsTopic --cwd infra)" \
+  --protocol email --notification-endpoint <email>
+```
 
 ## Stop it
 

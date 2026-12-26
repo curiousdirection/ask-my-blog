@@ -28,11 +28,7 @@ from ask_my_blog.answer import (
 from ask_my_blog.articles import SITE_URL, Article
 from ask_my_blog.limits import LimitReached, Limits
 
-ALLOWED_ORIGINS = [
-    SITE_URL,
-    "https://preview--learnitmyway.netlify.app",
-    "http://localhost:1313",
-]
+ALLOWED_ORIGINS = [SITE_URL, "https://preview--learnitmyway.netlify.app"]
 MAX_QUESTION_LENGTH = 500
 MAX_TOKENS = 3000
 MODEL_TIMEOUT_SECONDS = 25

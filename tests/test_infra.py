@@ -22,7 +22,6 @@ class FakeAws(pulumi.runtime.Mocks):
 def test_the_program_makes_the_resources():
     fake = FakeAws()
     pulumi.runtime.set_mocks(fake)
-    pulumi.runtime.set_all_config({"project:email": "me@example.com"})
 
     @pulumi.runtime.test
     def run():
@@ -40,5 +39,3 @@ def test_the_program_makes_the_resources():
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]
     assert actions == ["dynamodb:UpdateItem", "sns:Publish"]
     assert by_name["counters"].inputs["ttl"] == {"attributeName": "expires", "enabled": True}
-    assert "reservedConcurrentExecutions" not in by_name["backend"].inputs
-    assert by_name["budget"].inputs["filterExpression"]["not"]["dimensions"]["values"] == ["Credit", "Refund"]

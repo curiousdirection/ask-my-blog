@@ -4,4 +4,3 @@ __pycache__/
 articles.json
 blog/
 infra/build/
-infra/Pulumi.*.yaml

@@ -100,6 +100,10 @@ Then use a model on Amazon Bedrock:
 uv run ask --model bedrock:global.anthropic.claude-haiku-5-5 "Is n8n worth trying?"
 ```
 
+## Deploy
+
+The question box backend runs on AWS Lambda. See [infra/README.md](infra/README.md).
+
 ## Test
 
 ```bash
