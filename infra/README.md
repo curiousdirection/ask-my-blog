@@ -35,6 +35,15 @@ aws lambda get-account-settings --query AccountLimit.ConcurrentExecutions
 - 105 or more: run `pulumi config set reservedConcurrency 5`.
 - Less than 105: do not set it, because AWS [keeps 100 calls for other functions](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html) and refuses it. The account limit is then your only limit. AWS [raises it automatically](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html), so check it again later.
 
+Tell Amazon Bedrock to keep no questions and answers. The privacy policy of the blog depends on this:
+
+```bash
+aws bedrock put-account-data-retention --mode none
+aws bedrock get-account-data-retention
+```
+
+The second command must show `"mode": "none"`. This is for your whole account in this region, and models that need to keep data then refuse to answer. Only the region that sends the question [needs the setting](https://aws.amazon.com/blogs/security/enforce-zero-data-retention-on-amazon-bedrock-with-bedrock-projects-and-service-control-policies/), also when AWS processes it in another region.
+
 ## Deploy
 
 Log in again as above, then run this from the root of the repository. Do it again after you change the code or an article:
