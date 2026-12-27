@@ -13,9 +13,10 @@ export PULUMI_CONFIG_PASSPHRASE=""
 Make a bucket for the Pulumi state, and a stack:
 
 ```bash
+export AWS_PROFILE=playground
 aws s3 mb s3://ask-my-blog-pulumi-state
 aws s3api put-bucket-versioning --bucket ask-my-blog-pulumi-state --versioning-configuration Status=Enabled
-pulumi login 's3://ask-my-blog-pulumi-state?region=eu-north-1'
+pulumi login 's3://ask-my-blog-pulumi-state'
 cd infra
 pulumi stack init prod
 ```
@@ -27,7 +28,7 @@ Commit `infra/Pulumi.prod.yaml`, which the last command makes.
 Log in again as above, then run this from the root of the repository. Do it again after you change the code or an article:
 
 ```bash
-infra/build.sh ../learnitmyway/content/post
+infra/build.sh ../learnitmyway-website/content/post
 pulumi up --cwd infra
 ```
 
