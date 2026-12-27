@@ -13,9 +13,9 @@ export PULUMI_CONFIG_PASSPHRASE=""
 Make a bucket for the Pulumi state, and a stack:
 
 ```bash
-aws s3 mb s3://<bucket>
-aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Status=Enabled
-pulumi login s3://<bucket>
+aws s3 mb s3://ask-my-blog-pulumi-state
+aws s3api put-bucket-versioning --bucket ask-my-blog-pulumi-state --versioning-configuration Status=Enabled
+pulumi login 's3://ask-my-blog-pulumi-state?region=eu-north-1'
 cd infra
 pulumi stack init prod
 ```
