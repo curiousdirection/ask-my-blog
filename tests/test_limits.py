@@ -86,6 +86,7 @@ def test_stores_no_ip_address_and_a_different_hash_each_hour(limits):
     items = limits.dynamodb.items
     assert len(items) == 3  # two hours and one day
     assert not any(IP in name for name in items)
+    # The entry for the first hour expires when that hour ends.
     assert min(item["expires"] for item in items.values()) == datetime(2026, 12, 26, 17, tzinfo=UTC).timestamp()
 
 

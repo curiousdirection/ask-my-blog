@@ -67,11 +67,12 @@ class Limits:
         if address.version == 6:
             # One visitor usually has a whole /64 network, so they could use a new address for each question.
             address = ipaddress.ip_network((address, 64), strict=False)
-        # The hour is in the hash, so nobody can follow a visitor from one hour to the next.
+        # The hour makes the hash different each hour, so the table does not show that a visitor came back.
         return hmac.new(self.visitor_key.encode(), f"{hour.isoformat()} {address}".encode(), hashlib.sha256).hexdigest()
 
     def _add_one(self, counter: str, expires: datetime) -> int:
         # DynamoDB can delete expired items days late, so each counter name is for one hour or one day only.
+        # One request adds 1 and returns the new number, so two questions at the same time cannot get the same number.
         result = self.dynamodb.update_item(
             TableName=self.table,
             Key={"counter": {"S": counter}},

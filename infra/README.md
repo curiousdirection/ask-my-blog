@@ -49,11 +49,11 @@ curl "$(pulumi stack output url --cwd infra)" \
   -d '{"article": "https://learnitmyway.com/n8n-first-impressions/", "question": "is it worth trying?"}'
 ```
 
-After the first deployment, subscribe to the emails about the question limits (`src/ask_my_blog/limits.py`), and open the link in the email that AWS sends you:
+The backend sends an email when the site reaches its daily question limit, and when it blocks many questions. To get these emails, run this one time after a deployment, and open the link in the email that AWS sends you:
 
 ```bash
 aws sns subscribe --topic-arn "$(pulumi stack output alertsTopic --cwd infra)" \
-  --protocol email --notification-endpoint <email>
+  --protocol email --notification-endpoint <your email address>
 ```
 
 ## Stop it
