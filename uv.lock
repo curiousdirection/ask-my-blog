@@ -45,6 +45,7 @@ dependencies = [
 dev = [
     { name = "pulumi" },
     { name = "pulumi-aws" },
+    { name = "pulumi-random" },
     { name = "pytest" },
 ]
 
@@ -61,6 +62,7 @@ requires-dist = [
 dev = [
     { name = "pulumi", specifier = "==3.283.0" },
     { name = "pulumi-aws", specifier = "==7.58.0" },
+    { name = "pulumi-random", specifier = "==4.21.7" },
     { name = "pytest", specifier = "==9.2.0" },
 ]
 
@@ -1126,6 +1128,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e5/f4/d379ef667e2811fe16b5240cab45d89bfadbbc31d2a9f05752fb54cbce2a/pulumi_aws-7.58.0.tar.gz", hash = "sha256:c399451864599fee8d6941e6883380633f74493d044a093f8c38af2b0951a287", size = 10308369, upload-time = "2026-12-14T22:49:46.191Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8d/3c/7c29176981f070eb37f3b5e13ebe5c65c68354589ee939be2afe34064c7b/pulumi_aws-7.58.0-py3-none-any.whl", hash = "sha256:c3a3ba730637818b58c304913f1e2d1bdea6508bffd701de2efca0503d37601d", size = 13569943, upload-time = "2026-12-14T22:49:43.1Z" },
+]
+
+[[package]]
+name = "pulumi-random"
+version = "4.21.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "packaging" },
+    { name = "pulumi" },
+    { name = "semver" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6b/06/905535cac0c0d60758a5d6693f7c8cb53b7afbe5c62aa4e5a7e9d06ef00e/pulumi_random-4.21.7.tar.gz", hash = "sha256:83dc76e1f4cd969a8d16424d9be02b54c896f5470020e36b4560398fb060e868", size = 23448, upload-time = "2026-12-24T12:13:47.591Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/27/cc14271691c8f9879240b593970ec84d833e445a259a1bdba25c0a5b0cec/pulumi_random-4.21.7-py3-none-any.whl", hash = "sha256:dbe14488ad62eb1d371d28a2452ad0a65448896f7cd5f722cd945ca7990201ec", size = 36982, upload-time = "2026-12-24T12:13:46.249Z" },
 ]
 
 [[package]]

@@ -9,6 +9,7 @@ from typing import Annotated
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
@@ -25,6 +26,7 @@ from ask_my_blog.answer import (
     load_snapshot,
 )
 from ask_my_blog.articles import SITE_URL, Article
+from ask_my_blog.limits import LimitReached, Limits
 
 ALLOWED_ORIGINS = [SITE_URL, "https://preview--learnitmyway.netlify.app"]
 MAX_QUESTION_LENGTH = 500
@@ -46,6 +48,11 @@ class Request(BaseModel):
 @cache
 def articles() -> list[Article]:
     return load_snapshot(Path("articles.json"))
+
+
+@cache
+def limits() -> Limits:
+    return Limits.from_environment()
 
 
 def bedrock_client():
@@ -76,6 +83,14 @@ def handler(event: dict, context: object) -> dict:
     article = find_article(articles(), request.article)
     if article is None:
         return error(404, "article_not_found")
+    try:
+        # A caller can fake the x-forwarded-for header, but not sourceIp.
+        limits().count_question(event["requestContext"]["http"]["sourceIp"])
+    except LimitReached as limit:
+        return error(429, limit.code)
+    except (BotoCoreError, ClientError):
+        logger.exception("The question was not counted")
+        return error(500, "counter_error")
     try:
         answer = ask_article(article_agent(), article, request.question)
     except (ModelRateLimitError, ModelQuotaExceededError):
