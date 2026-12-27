@@ -4,19 +4,19 @@ You need [Pulumi](https://www.pulumi.com/docs/iac/download-install/), [uv](https
 
 ## Set up once
 
-[Log in to AWS](../README.md#aws), and set these in each new terminal:
+[Log in to AWS](../README.md#aws). Pulumi also asks for a passphrase, which can be empty, because only your AWS account can read the state:
 
 ```bash
-export AWS_REGION=eu-north-1  # the commands below fail or change the wrong region if your default is different
-export PULUMI_CONFIG_PASSPHRASE=""  # can be empty, because only your AWS account can read the state
+export PULUMI_CONFIG_PASSPHRASE=""
 ```
 
 Make a bucket for the Pulumi state, and a stack:
 
 ```bash
-aws s3 mb s3://<bucket>
-aws s3api put-bucket-versioning --bucket <bucket> --versioning-configuration Status=Enabled
-pulumi login 's3://<bucket>?region=eu-north-1'
+export AWS_PROFILE=playground
+aws s3 mb s3://ask-my-blog-pulumi-state
+aws s3api put-bucket-versioning --bucket ask-my-blog-pulumi-state --versioning-configuration Status=Enabled
+pulumi login 's3://ask-my-blog-pulumi-state'
 cd infra
 pulumi stack init prod
 ```
@@ -34,10 +34,10 @@ The second command must show `"mode": "none"`. This is for your whole account in
 
 ## Deploy
 
-Log in and set the variables as above, then run this from the root of the repository. Do it again after you change the code or an article:
+Log in again as above, then run this from the root of the repository. Do it again after you change the code or an article:
 
 ```bash
-infra/build.sh ../learnitmyway/content/post
+infra/build.sh ../learnitmyway-website/content/post
 pulumi up --cwd infra
 ```
 
