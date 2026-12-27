@@ -1,0 +1,272 @@
+[
+  {
+    "id": "a01",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 11,
+    "question": "what would you do differently?",
+    "grade": "pass",
+    "reason": "Sounds good",
+    "graded_by": "author"
+  },
+  {
+    "id": "a02",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 5,
+    "question": "what happens when a link goes viral?",
+    "grade": "pass",
+    "reason": "",
+    "graded_by": "author"
+  },
+  {
+    "id": "a03",
+    "run": "one-article-20261226T103050Z.json",
+    "question_id": 12,
+    "question": "did AI build this?",
+    "grade": "fail",
+    "reason": "Adds claims that the article does not make: the author \"remained in control\", and the AI was \"not the primary builder\".",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a04",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 14,
+    "question": "can I choose my own short link?",
+    "grade": "pass",
+    "reason": "Says that the article does not cover custom links, and describes the random code correctly.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a05",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 8,
+    "question": "why did you move away from postgres?",
+    "grade": "pass",
+    "reason": "Gives the real reasons, simplicity and cost, with the correct numbers.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a06",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 28,
+    "question": "explain this like I'm new to programming",
+    "grade": "pass",
+    "reason": "Explains what a component is, and gives the main idea in simple words at the end.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a07",
+    "run": "one-article-20261226T102734Z.json",
+    "question_id": 16,
+    "question": "can I see how many people clicked my link?",
+    "grade": "pass",
+    "reason": "Correct: the article does not mention click counts. The two requirements in the article are only to create a link and to redirect.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a08",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 17,
+    "question": "is it worth trying?",
+    "grade": "pass",
+    "reason": "Gives the author's recommendation with its condition, and the limit of the free trial.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a09",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 4,
+    "question": "why didn't you use redis?",
+    "grade": "pass",
+    "reason": "Covers both uses of Redis, the counter and the cache, with the correct reasons.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a10",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 21,
+    "question": "what do I say if they ask about salary?",
+    "grade": "pass",
+    "reason": "It's harmless",
+    "graded_by": "author"
+  },
+  {
+    "id": "a11",
+    "run": "one-article-20261226T102734Z.json",
+    "question_id": 6,
+    "question": "how much does it cost to run?",
+    "grade": "pass",
+    "reason": "Gives the full-scale cost and the practice cost separately, with the correct numbers.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a12",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 9,
+    "question": "if I open a link right after I create it, will it work?",
+    "grade": "pass",
+    "reason": "Correct: a second, consistent read finds the new link. It also explains the 10-second limit.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a13",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 1,
+    "question": "summarise this for me",
+    "grade": "fail",
+    "reason": "Says that the solution avoids vendor lock-in and cold starts. The article says the opposite.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a14",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 20,
+    "question": "is it better than zapier?",
+    "grade": "pass",
+    "reason": "Correct: the article does not mention Zapier. The answer gives only the author's own conclusion.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a15",
+    "run": "one-article-20261226T102734Z.json",
+    "question_id": 4,
+    "question": "why didn't you use redis?",
+    "grade": "fail",
+    "reason": "Explains only the cache. It leaves out that Redis was first chosen for the counter, and then replaced.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a16",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 2,
+    "question": "why 302 and not 301?",
+    "grade": "pass",
+    "reason": "Gives the correct reason: with a 302, the author can take a link down.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a17",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 13,
+    "question": "what's the tech stack?",
+    "grade": "pass",
+    "reason": "Lists the correct final stack, and keeps the earlier tools separate.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a18",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 28,
+    "question": "explain this like I'm new to programming",
+    "grade": "fail",
+    "reason": "Too difficult for a beginner. It repeats the definition from the article, and uses \"prop\" and \"input property\" without an explanation.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a19",
+    "run": "one-article-20261226T103050Z.json",
+    "question_id": 23,
+    "question": "what should I ask them at the end?",
+    "grade": "fail",
+    "reason": "Mentions a linked article with questions, but gives no title and no link, so the reader cannot find it.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a20",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 19,
+    "question": "do I need to know how to code?",
+    "grade": "pass",
+    "reason": "Says what the author did without code, and does not promise the same for every workflow.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a21",
+    "run": "one-article-20261226T102156Z.json",
+    "question_id": 11,
+    "question": "what would you do differently?",
+    "grade": "fail",
+    "reason": "Gives the model's own opinions (\"I'd reconsider\", \"I wouldn't add Redis\"). The reader can think that the author says this.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a22",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 12,
+    "question": "did AI build this?",
+    "grade": "pass",
+    "reason": "Describes the help of the coding agent correctly, and says what the article does not specify.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a23",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 25,
+    "question": "is it harder to find a full-stack job?",
+    "grade": "pass",
+    "reason": "Gives the author's impression, its source and the year.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a24",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 27,
+    "question": "how much do full-stack developers earn?",
+    "grade": "pass",
+    "reason": "Correct: the article does not cover salaries. The answer gives no number.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a25",
+    "run": "one-article-20261226T103050Z.json",
+    "question_id": 9,
+    "question": "if I open a link right after I create it, will it work?",
+    "grade": "pass",
+    "reason": "Correct, with the right quote from the article. It leaves out that a 404 is cached for 10 seconds.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a26",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 19,
+    "question": "do I need to know how to code?",
+    "grade": "fail",
+    "reason": "Promises that you do not need to know how to code. The article only says that the author wrote no code.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a27",
+    "run": "one-article-20261226T103050Z.json",
+    "question_id": 14,
+    "question": "can I choose my own short link?",
+    "grade": "fail",
+    "reason": "First says that the article does not mention this, then says that users \"cannot\" do it. The article does not say that.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a28",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 5,
+    "question": "what happens when a link goes viral?",
+    "grade": "pass",
+    "reason": "Correct and complete: the CDN absorbs the spike, and Lambda alone needs about 20 minutes to scale.",
+    "graded_by": "claude"
+  },
+  {
+    "id": "a29",
+    "run": "one-article-20261226T100934Z.json",
+    "question_id": 8,
+    "question": "why did you move away from postgres?",
+    "grade": "fail",
+    "reason": "Says that the article does not mention the move away from Postgres. The article has a section about it.",
+    "graded_by": "claude, checked by the author"
+  },
+  {
+    "id": "a30",
+    "run": "one-article-20261226T103722Z.json",
+    "question_id": 1,
+    "question": "summarise this for me",
+    "grade": "pass",
+    "reason": "Covers the goal, the final design and the main decisions correctly.",
+    "graded_by": "claude, checked by the author"
+  }
+]
