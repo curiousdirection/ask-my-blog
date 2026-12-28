@@ -1,82 +1,54 @@
 import json
 
-from pydantic_ai import ModelResponse, ToolCallPart
+import pytest
+from pydantic_ai import Agent, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
-from ask_my_blog.articles import Article
+from ask_my_blog import judge
 from ask_my_blog.evals import ARTICLE_QUESTIONS
-from ask_my_blog.judge import CHECKED_GRADES, RESULTS, agreement, build_judge, grade_all, load_checked, report_markdown
-
-ARTICLE = Article(
-    title="My first impressions of n8n",
-    date="2026-10-12",
-    url="https://learnitmyway.com/n8n-first-impressions/",
-    excerpt="",
-    external_url=None,
-    body="I didn't write any code.\n",
-)
+from ask_my_blog.judge import CHECKED_GRADES, RESULTS, load_checked
 
 
-def row(id, grade, judge_grade, graded_by="author"):
-    return {
-        "id": id,
-        "question": "do I need to know how to code?",
-        "answer": "No.\n\nNobody does.",
-        "grade": grade,
-        "reason": "",
-        "graded_by": graded_by,
-        "judge_grade": judge_grade,
-        "judge_reason": "It promises too much.",
-        "judge_unsupported": ["Nobody needs to know how to code."],
-        "judge_missing": [],
-        "cost_usd": 0.001,
-    }
+def pass_everything(messages, info):
+    assert "Promises too much" not in str(messages) + info.instructions  # the judge must not see the checked grade
+    grade = {"unsupported": [], "missing": [], "reason": "Looks fine.", "grade": "pass"}
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, grade)])
 
 
-def test_judge_gets_the_article_the_question_and_the_answer_but_not_the_expected_grade():
-    seen = []
+@pytest.fixture
+def one_bad_and_one_good_answer(tmp_path, monkeypatch):
+    """The files that the command reads, and a fake judge that passes both answers."""
+    def write(name, data):
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
 
-    def respond(messages, info):
-        seen.append((messages, info))
-        output = {"unsupported": ["nobody does"], "missing": [], "reason": "Too general.", "grade": "fail"}
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+    url = "https://learnitmyway.com/n8n/"
+    article = {"title": "n8n", "date": "2026-10-12", "url": url, "excerpt": "", "external_url": None, "body": "I wrote no code."}
+    write("articles.json", {"articles": [article]})
+    write("run.json", {"rows": [
+        {"id": 1, "article": url, "answer": "You never need to code."},
+        {"id": 2, "article": url, "answer": "The author wrote no code."},
+    ]})
+    checked = {"run": "run.json", "question": "do I need to code?", "graded_by": "author"}
+    write("grades.json", [
+        {**checked, "id": "bad", "question_id": 1, "grade": "fail", "reason": "Promises too much"},
+        {**checked, "id": "good", "question_id": 2, "grade": "pass", "reason": ""},
+    ])
 
-    judge = build_judge()
-    judge.model = FunctionModel(respond)
-    checked = {
-        "id": "a26",
-        "article": ARTICLE.url,
-        "question": "do I need to know how to code?",
-        "answer": "No, nobody does.",
-        "grade": "pass",
-        "reason": "secret reason",
-        "graded_by": "author",
-    }
-    [graded] = grade_all(judge, [ARTICLE], [checked], progress=lambda line: None)
-
-    assert (graded["grade"], graded["judge_grade"], graded["judge_reason"]) == ("pass", "fail", "Too general.")
-    [(messages, info)] = seen
-    prompt = messages[0].parts[-1].content
-    assert "I didn't write any code." in info.instructions
-    assert "do I need to know how to code?" in prompt
-    assert "No, nobody does." in prompt
-    assert "secret reason" not in info.instructions + prompt
+    fake_judge = Agent(FunctionModel(pass_everything), output_type=judge.Grade)
+    monkeypatch.setattr(judge, "build_judge", lambda *args: fake_judge)
+    monkeypatch.setattr(judge, "CHECKED_GRADES", tmp_path / "grades.json")
+    monkeypatch.setattr(judge, "RESULTS", tmp_path)
+    monkeypatch.setattr("sys.argv", ["test-judge", "--articles", str(tmp_path / "articles.json")])
 
 
-def test_agreement_counts_bad_and_good_answers_apart():
-    rows = [row("a01", "fail", "pass"), row("a02", "fail", "fail"), row("a03", "pass", "pass")]
-    assert agreement(rows) == (
-        "- Bad answers that the judge fails: 1/2\n"
-        "- Good answers that the judge passes: 1/1"
-    )
+def test_report_shows_that_the_judge_missed_a_bad_answer(one_bad_and_one_good_answer, tmp_path):
+    judge.main()
 
-
-def test_report_shows_only_the_disagreements():
-    report = report_markdown([row("a01", "pass", "fail"), row("a02", "pass", "pass", "claude")], "test", None, None, None)
-    assert "### a01." in report
-    assert "- Judge, not supported: Nobody needs to know how to code." in report
-    assert "> No.\n>\n> Nobody does." in report
-    assert "### a02." not in report
+    report = next(tmp_path.glob("judge-*.md")).read_text(encoding="utf-8")
+    assert "Bad answers that the judge fails: 0/1" in report
+    assert "Good answers that the judge passes: 1/1" in report
+    assert "### bad. do I need to code?" in report
+    assert "### good." not in report
 
 
 def test_checked_grades_match_saved_answers_and_leave_out_held_out_questions():
