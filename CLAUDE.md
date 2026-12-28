@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-Change only what the user names.
-
 ## Context
 
 [Ask my blog: AI project plan](https://claude.ai/artifact/Xr4pbFzVK8HgdvsU9yFs3t#abd9f984-4c35)
@@ -16,6 +14,8 @@ Only document what an agent can't get from its training data, the code, or a qui
 Don't document what reading the code makes clear. If the code isn't clear, improve its names or add a short comment next to it rather than writing a doc. Link to sources instead of copying them.
 
 If you document something make it clear so a human can review it.
+
+For ADRs and other documents: show a short draft in the chat and agree on it before you open or change a pull request. Start each table cell with the main point.
 
 ## Architecture decision records (ADRs)
 
