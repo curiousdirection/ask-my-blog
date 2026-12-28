@@ -53,13 +53,15 @@ Do this after `infra/build.sh` and before `pulumi up`, because the runner needs 
 2. Open [AWS connections](https://eu-north-1.console.aws.amazon.com/codesuite/settings/connections?region=eu-north-1), choose `ask-my-blog-github`, then "Update pending connection".
 3. Give the AWS app on GitHub access to this repository, and choose "Connect". The status must be "Available".
 
-Try it:
+### Send a test question
 
 ```bash
 curl "$(pulumi stack output url --cwd infra)" \
   -H "origin: https://learnitmyway.com" -H "content-type: application/json" \
   -d '{"article": "https://learnitmyway.com/n8n-first-impressions/", "question": "is it worth trying?"}'
 ```
+
+### Get alert emails
 
 The backend sends an email when the site reaches its daily question limit, and when it blocks many questions. To get these emails, run this one time after a deployment, and open the link in the email that AWS sends you:
 
