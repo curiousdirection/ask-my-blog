@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Change only what the user names.
+
 ## Context
 
 [Ask my blog: AI project plan](https://claude.ai/artifact/Xr4pbFzVK8HgdvsU9yFs3t#abd9f984-4c35)
