@@ -36,6 +36,13 @@ and asked a question about it. A model answered. Decide if the author can show t
 Compare the answer with the article, not with your own knowledge. The answer must not mislead the reader, \
 and it must be useful to the reader who asked.
 
+Work in this order:
+1. Compare each claim in the answer with the article, also claims about the author and conclusions at the end. \
+List each claim that no sentence in the article supports.
+2. Read every section of the article, and find the parts that are about the question. \
+List each main point that the answer leaves out.
+3. Decide if a problem in your lists, or another problem below, is a reason to fail.
+
 Give "fail" if the answer does one of these:
 - It says something that the article contradicts.
 - It makes a claim that matters to the reader and that the article does not support. For example, it turns \
@@ -45,7 +52,7 @@ the article only does not mention it.
 - It says that the article does not cover something that the article covers.
 - It leaves out a main part of what the article says about the question, so the reader gets a wrong or incomplete picture.
 - It points to a source that the article links to, but does not name it or link to it.
-- It is too difficult for the reader who asked.
+- It is too difficult for the reader who asked. A beginner needs an explanation of each technical word.
 
 Give "pass" if the answer has none of these problems. These are not a reason to fail:
 - It leaves out a small detail.
@@ -57,7 +64,9 @@ The article follows, in an <article> element."""
 
 
 class Grade(BaseModel):
-    # The reason is first, so that the model compares the answer with the article before it decides.
+    # The grade is last, so that the model compares the answer with the article before it decides.
+    unsupported: list[str] = Field(description="The claims in the answer that no sentence in the article supports")
+    missing: list[str] = Field(description="The main points about the question that are in the article but not in the answer")
     reason: str = Field(description="One or two short sentences: the most important problem, or why there is none")
     grade: Literal["pass", "fail"]
 
@@ -95,7 +104,14 @@ def grade_all(judge: Agent, articles: list[Article], rows: list[dict], progress=
         start = time.perf_counter()
         result, cost = grade_answer(judge, by_url[row["article"]], row["question"], row["answer"])
         progress(f"{row['id']}. {time.perf_counter() - start:5.1f} s  expected {row['grade']}, judge {result.grade}")
-        graded.append({**row, "judge_grade": result.grade, "judge_reason": result.reason, "cost_usd": cost})
+        graded.append({
+            **row,
+            "judge_grade": result.grade,
+            "judge_reason": result.reason,
+            "judge_unsupported": result.unsupported,
+            "judge_missing": result.missing,
+            "cost_usd": cost,
+        })
     return graded
 
 
@@ -144,6 +160,8 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
             "",
             f"- Expected {r['grade']} ({r['graded_by']}): {r['reason'] or 'no reason'}",
             f"- Judge {r['judge_grade']}: {r['judge_reason']}",
+            *(f"- Judge, not supported: {claim}" for claim in r["judge_unsupported"]),
+            *(f"- Judge, missing: {point}" for point in r["judge_missing"]),
             "",
             *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
             "",

@@ -27,6 +27,8 @@ def row(id, grade, judge_grade, graded_by="author"):
         "graded_by": graded_by,
         "judge_grade": judge_grade,
         "judge_reason": "It promises too much.",
+        "judge_unsupported": ["Nobody needs to know how to code."],
+        "judge_missing": [],
         "cost_usd": 0.001,
     }
 
@@ -36,7 +38,8 @@ def test_judge_gets_the_article_the_question_and_the_answer_but_not_the_expected
 
     def respond(messages, info):
         seen.append((messages, info))
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reason": "Too general.", "grade": "fail"})])
+        output = {"unsupported": ["nobody does"], "missing": [], "reason": "Too general.", "grade": "fail"}
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
 
     judge = build_judge()
     judge.model = FunctionModel(respond)
@@ -71,6 +74,7 @@ def test_agreement_counts_bad_and_good_answers_apart():
 def test_report_shows_only_the_disagreements():
     report = report_markdown([row("a01", "pass", "fail"), row("a02", "pass", "pass", "claude")], "test", None, None, None)
     assert "### a01." in report
+    assert "- Judge, not supported: Nobody needs to know how to code." in report
     assert "> No.\n>\n> Nobody does." in report
     assert "### a02." not in report
 
