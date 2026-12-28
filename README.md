@@ -62,6 +62,16 @@ The report shows each answer next to a description of a good answer. It does not
 - `sections`: where the answer is. An empty list means that the article does not answer the question, and the model must say so.
 - `held_out`: do not use these questions to change the prompt. Use them only to check that a change also helps with other questions.
 
+## Test the judge
+
+The judge is a second model that grades a one-article answer as pass or fail, with a reason. This command compares its grades with the checked grades in `evals/judge_grades.json`:
+
+```bash
+uv run test-judge --note "first run"
+```
+
+It writes `results/judge-<time>.json` and a Markdown report with each disagreement.
+
 ## Measure the search
 
 ```bash
