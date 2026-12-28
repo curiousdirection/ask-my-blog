@@ -12,6 +12,11 @@ from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 NAME = "ask-my-blog"
 DEPLOYER = f"{NAME}-deploy"
+BEDROCK_ACTIONS = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+# Python on Lambda can't stream by itself. This layer from AWS passes requests to a web server and streams its response:
+# https://aws.github.io/aws-lambda-web-adapter/getting-started/zip-packages.html
+WEB_ADAPTER_ACCOUNT = "753240598075"
+WEB_ADAPTER_LAYER = "LambdaAdapterLayerX86:30"
 
 region = aws.get_region().region
 account = aws.get_caller_identity().account_id
@@ -46,10 +51,10 @@ bedrock_policy = aws.iam.RolePolicy(
         {
             "Version": "2012-10-17",
             "Statement": [
-                {"Effect": "Allow", "Action": "bedrock:InvokeModel", "Resource": profile_arn},
+                {"Effect": "Allow", "Action": BEDROCK_ACTIONS, "Resource": profile_arn},
                 {
                     "Effect": "Allow",
-                    "Action": "bedrock:InvokeModel",
+                    "Action": BEDROCK_ACTIONS,
                     "Resource": [
                         f"arn:aws:bedrock:{region}::foundation-model/{model_id}",
                         f"arn:aws:bedrock:::foundation-model/{model_id}",
@@ -91,13 +96,16 @@ function = aws.lambda_.Function(
     name=NAME,
     description=settings_mark(),
     runtime="python3.13",
-    handler="ask_my_blog.backend.handler",
-    code=pulumi.FileArchive("build"),
+    handler="run.sh",
+    code=pulumi.FileArchive("backend.zip"),
+    layers=[f"arn:aws:lambda:{region}:{WEB_ADAPTER_ACCOUNT}:layer:{WEB_ADAPTER_LAYER}"],
     role=role.arn,
     memory_size=1769,  # one full CPU, for a faster first request
     timeout=MODEL_TIMEOUT_SECONDS + 10,
     environment={
         "variables": {
+            "AWS_LAMBDA_EXEC_WRAPPER": "/opt/bootstrap",
+            "AWS_LWA_INVOKE_MODE": "response_stream",
             "COUNTERS_TABLE": counters.name,
             "ALERTS_TOPIC": alerts.arn,
             "VISITOR_KEY": visitor_key.result,
@@ -110,6 +118,7 @@ url = aws.lambda_.FunctionUrl(
     "url",
     function_name=function.name,
     authorization_type="NONE",
+    invoke_mode="RESPONSE_STREAM",
     cors={
         "allow_origins": ALLOWED_ORIGINS,
         "allow_methods": ["POST"],

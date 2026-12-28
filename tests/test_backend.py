@@ -1,12 +1,13 @@
-import base64
 import json
 import threading
+from contextlib import asynccontextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from botocore.exceptions import ConnectTimeoutError
-from pydantic_ai import ModelResponse, TextPart, ThinkingPart
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.exceptions import ModelRateLimitError
+from pydantic_ai.models.function import DeltaThinkingPart, FunctionModel
+from starlette.testclient import TestClient
 
 from ask_my_blog import backend
 from ask_my_blog.answer import build_article_agent
@@ -46,44 +47,57 @@ def limits(monkeypatch):
     return fake
 
 
-def model_answers(monkeypatch, text, finish_reason="stop"):
+class FakeModel(FunctionModel):
+    def __init__(self, parts, finish_reason):
+        async def stream(messages, info):
+            for part in parts:
+                if isinstance(part, Exception):
+                    raise part
+                yield part
+
+        super().__init__(stream_function=stream, model_name="ergo")
+        self.reason = finish_reason
+
+    @asynccontextmanager
+    async def request_stream(self, *args, **kwargs):
+        async with super().request_stream(*args, **kwargs) as response:
+            response.finish_reason = self.reason
+            yield response
+
+
+def model_answers(monkeypatch, *parts, finish_reason="stop"):
     agent = build_article_agent()
-    agent.model = FunctionModel(
-        lambda messages, info: ModelResponse(parts=[TextPart(text)], finish_reason=finish_reason),
-        model_name="ergo",
-    )
+    agent.model = FakeModel(parts, finish_reason)
     monkeypatch.setattr(backend, "article_agent", lambda: agent)
 
 
-def post(body, origin=SITE_URL, method="POST", **event):
-    result = backend.handler(
-        {
-            "headers": {"origin": origin} if origin else {},
-            "requestContext": {"http": {"method": method, "sourceIp": "203.0.113.7"}},
-            "body": body if isinstance(body, str) else json.dumps(body),
-            **event,
+def post(body, origin=SITE_URL):
+    """The status code, and the JSON of each line."""
+    response = TestClient(backend.app).post(
+        "/",
+        content=body if isinstance(body, str) else json.dumps(body),
+        headers={
+            "x-amzn-request-context": json.dumps({"http": {"sourceIp": "203.0.113.7"}}),
+            **({"origin": origin} if origin else {}),
         },
-        None,
     )
-    return result["statusCode"], json.loads(result["body"])
+    return response.status_code, *[json.loads(line) for line in response.text.splitlines()]
 
 
 def test_answers_a_question_about_an_article(monkeypatch):
-    model_answers(monkeypatch, "Because of **their** thesis.")
-    request = {"article": CAREERS.url, "question": "Why?"}
-    expected = (200, {"answer": "Because of **their** thesis.", "model": "ergo"})
-    assert post(request) == expected
-    assert post(base64.b64encode(json.dumps(request).encode()).decode(), isBase64Encoded=True) == expected
+    model_answers(monkeypatch, "Because of ", "**their** thesis.")
+    assert post({"article": CAREERS.url, "question": "Why?"}) == (
+        200,
+        {"text": "Because of "},
+        {"text": "**their** thesis."},
+        {"model": "ergo"},
+    )
 
 
 @pytest.mark.parametrize("origin", [None, "https://example.com"])
 def test_rejects_other_sites(origin):
     request = {"article": CAREERS.url, "question": "Why?"}
     assert post(request, origin=origin) == (403, {"error": "origin_not_allowed"})
-
-
-def test_rejects_other_methods():
-    assert post("", method="GET") == (405, {"error": "method_not_allowed"})
 
 
 @pytest.mark.parametrize(
@@ -125,19 +139,21 @@ def test_does_not_count_a_rejected_request(limits):
     assert limits.ips == []
 
 
-def test_an_answer_that_is_cut_off_is_a_model_error(monkeypatch):
-    model_answers(monkeypatch, "Because of", finish_reason="length")
-    assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
+@pytest.mark.parametrize(
+    ("parts", "finish_reason", "code"),
+    [
+        (["Because of"], "length", "model_error"),
+        (["Because of", ModelRateLimitError(429, "ergo")], "stop", "too_many_requests"),
+    ],
+)
+def test_an_answer_that_stops_early_ends_with_an_error(monkeypatch, parts, finish_reason, code):
+    model_answers(monkeypatch, *parts, finish_reason=finish_reason)
+    assert post({"article": CAREERS.url, "question": "Why?"}) == (200, {"text": "Because of"}, {"error": code})
 
 
 def test_the_log_does_not_contain_what_the_model_wrote(monkeypatch, caplog):
-    agent = build_article_agent()
-    agent.model = FunctionModel(
-        lambda messages, info: ModelResponse(
-            parts=[ThinkingPart("The reader asks about their secret.")], finish_reason="content_filter"
-        )
-    )
-    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    thinking = {0: DeltaThinkingPart(content="The reader asks about their secret.")}
+    model_answers(monkeypatch, thinking, finish_reason="content_filter")
     assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
     assert "ContentFilterError" in caplog.text
     assert "secret" not in caplog.text

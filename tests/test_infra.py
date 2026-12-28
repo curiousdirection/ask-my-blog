@@ -38,6 +38,8 @@ def test_the_program_makes_the_resources():
         "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.amazon.ergo-1.0"
     )
     assert "arn:aws:bedrock:::foundation-model/amazon.ergo-1.0" in statements[1]["Resource"]
+    assert "bedrock:InvokeModelWithResponseStream" in statements[1]["Action"]
+    assert by_name["url"].inputs["invokeMode"] == "RESPONSE_STREAM"
     assert by_name["public-url"].inputs["functionUrlAuthType"] == "NONE"
     assert by_name["public-invoke"].inputs["invokedViaFunctionUrl"] is True
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]

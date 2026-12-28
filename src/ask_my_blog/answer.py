@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -28,6 +29,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models.bedrock import BedrockModelSettings
+from pydantic_ai.result import StreamedRunResult
 from pydantic_ai.run import AgentRunResult
 from pydantic_ai.settings import ModelSettings
 
@@ -271,12 +273,32 @@ def ask_article(agent: Agent, article: Article, question: str) -> Answer:
     start = time.perf_counter()
     result = run_agent(agent, question, instructions=build_article_system(article))
     seconds = time.perf_counter() - start
+    return article_answer(question, result.output, result, seconds)
+
+
+async def stream_article(agent: Agent, article: Article, question: str, timeout: float) -> AsyncIterator[str | Answer]:
+    """Like `ask_article`, but yields each piece of the text when it arrives, and the whole answer at the end."""
+    start = time.perf_counter()
+    text = ""
+    try:
+        async with agent.run_stream(question, instructions=build_article_system(article), timeout=timeout) as result:
+            async for piece in result.stream_text(delta=True, debounce_by=None):
+                text += piece
+                yield piece
+    except UnexpectedModelBehavior as error:
+        raise AnswerError(f"The model gave no usable answer: {error}") from error
+    yield article_answer(question, text, result, time.perf_counter() - start)
+
+
+def article_answer(
+    question: str, text: str, result: AgentRunResult | StreamedRunResult, seconds: float
+) -> Answer:
     # The output is plain text, so Pydantic AI does not notice when the end is missing.
     if result.response.finish_reason == "length":
         raise AnswerError("The answer was cut off. Use a higher --max-tokens.")
     return Answer(
         question=question,
-        text=result.output.strip(),
+        text=text.strip(),
         sources=None,
         model=result.response.model_name or "unknown",
         usage=run_usage(result),
@@ -292,7 +314,7 @@ def run_agent(agent: Agent, question: str, **per_run) -> AgentRunResult:
         raise AnswerError(f"The model gave no usable answer: {error}") from error
 
 
-def run_usage(result: AgentRunResult) -> Usage:
+def run_usage(result: AgentRunResult | StreamedRunResult) -> Usage:
     u = result.usage
     return Usage(
         input_tokens=u.input_tokens,

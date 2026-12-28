@@ -1,8 +1,9 @@
-"""The question box backend: an AWS Lambda function behind a function URL."""
+"""The question box backend: a web app that streams answers from AWS Lambda."""
 
-import base64
 import json
 import logging
+import time
+from collections.abc import AsyncIterator
 from functools import cache
 from pathlib import Path
 from typing import Annotated
@@ -12,18 +13,24 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
+from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError, RunTimedOut
 from pydantic_ai.models import infer_model
 from pydantic_ai.providers.bedrock import BedrockProvider
+from starlette.applications import Starlette
+from starlette.requests import Request as HttpRequest
+from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.routing import Route
+from starlette.types import Receive, Scope, Send
 
 from ask_my_blog.answer import (
     CLI_ERRORS,
     DEFAULT_MODEL,
+    Answer,
     AnswerError,
-    ask_article,
     build_article_agent,
     find_article,
     load_snapshot,
+    stream_article,
 )
 from ask_my_blog.articles import SITE_URL, Article
 from ask_my_blog.limits import LimitReached, Limits
@@ -33,6 +40,7 @@ MAX_QUESTION_LENGTH = 500
 # Ergo thinks before it answers, and the thinking counts: with 3000, it once used all tokens and wrote no answer.
 MAX_TOKENS = 8192
 MODEL_TIMEOUT_SECONDS = 25
+MODEL_ERRORS = (*CLI_ERRORS, RunTimedOut)
 
 logger = logging.getLogger(__name__)
 
@@ -71,55 +79,92 @@ def article_agent() -> Agent:
     return agent
 
 
-def handler(event: dict, context: object) -> dict:
+async def answer_question(http_request: HttpRequest) -> Response:
     # CORS only stops other sites from reading the answer: without this check, their requests still cost money.
-    if event["headers"].get("origin") not in ALLOWED_ORIGINS:
+    if http_request.headers.get("origin") not in ALLOWED_ORIGINS:
         return error(403, "origin_not_allowed")
-    if event["requestContext"]["http"]["method"] != "POST":
-        return error(405, "method_not_allowed")
     try:
-        request = Request.model_validate_json(body(event))
+        request = Request.model_validate_json(await http_request.body())
     except ValidationError:
         return error(400, "invalid_request")
     article = find_article(articles(), request.article)
     if article is None:
         return error(404, "article_not_found")
     try:
-        # A caller can fake the x-forwarded-for header, but not sourceIp.
-        limits().count_question(event["requestContext"]["http"]["sourceIp"])
+        limits().count_question(visitor_ip(http_request))
     except LimitReached as limit:
         return error(429, limit.code)
     except (BotoCoreError, ClientError):
         logger.exception("The question was not counted")
         return error(500, "counter_error")
+    start = time.perf_counter()
+    pieces = stream_article(article_agent(), article, request.question, MODEL_TIMEOUT_SECONDS)
+    # The status code goes out before the first piece, so wait for that piece to know if the model works.
     try:
-        answer = ask_article(article_agent(), article, request.question)
-    except (ModelRateLimitError, ModelQuotaExceededError):
-        logger.exception("AWS limit reached")
-        return error(429, "too_many_requests")
-    except AnswerError as failure:
+        first = await anext(pieces)
+    except MODEL_ERRORS as failure:
+        return error(*log_failure(failure))
+    first_text_seconds = time.perf_counter() - start
+    return OneTaskStreamingResponse(
+        answer_lines(article, first, pieces, first_text_seconds), media_type="application/x-ndjson"
+    )
+
+
+async def answer_lines(
+    article: Article, first: str | Answer, pieces: AsyncIterator[str | Answer], first_text_seconds: float
+) -> AsyncIterator[str]:
+    """One JSON object per line: {"text"} for each piece, then {"model"} at the end, or {"error"}."""
+    try:
+        piece = first
+        while isinstance(piece, str):
+            yield line({"text": piece})
+            piece = await anext(pieces)
+    except MODEL_ERRORS as failure:
+        _, code = log_failure(failure)
+        yield line({"error": code})
+        return
+    print(
+        json.dumps(
+            {
+                "article": article.url,
+                "first_text_seconds": first_text_seconds,
+                "seconds": piece.seconds,
+                "cost_usd": piece.cost_usd,
+            }
+        )
+    )
+    yield line({"model": piece.model})
+
+
+class OneTaskStreamingResponse(StreamingResponse):
+    # Starlette sends the pieces from a second task, but Pydantic AI must start and end a run in the same task.
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        await self.stream_response(send)
+
+
+def visitor_ip(http_request: HttpRequest) -> str:
+    # The Lambda Web Adapter always sets this header itself, so a caller can't fake it, unlike x-forwarded-for.
+    return json.loads(http_request.headers["x-amzn-request-context"])["http"]["sourceIp"]
+
+
+def log_failure(failure: Exception) -> tuple[int, str]:
+    if isinstance(failure, (ModelRateLimitError, ModelQuotaExceededError)):
+        logger.error("AWS limit reached", exc_info=failure)
+        return 429, "too_many_requests"
+    if isinstance(failure, (AnswerError, RunTimedOut)):
         # No text or traceback: they can contain what the model wrote about the question.
         logger.error("The model gave no usable answer: %s", type(failure.__cause__ or failure).__name__)
-        return error(502, "model_error")
-    except CLI_ERRORS:
-        logger.exception("The model call failed")
-        return error(502, "model_error")
-    print(json.dumps({"article": article.url, "seconds": answer.seconds, "cost_usd": answer.cost_usd}))
-    return response(200, {"answer": answer.text, "model": answer.model})
+    else:
+        logger.error("The model call failed", exc_info=failure)
+    return 502, "model_error"
 
 
-def body(event: dict) -> str | bytes:
-    text = event.get("body") or ""
-    return base64.b64decode(text) if event.get("isBase64Encoded") else text
+def line(content: dict) -> str:
+    return json.dumps(content, ensure_ascii=False) + "\n"
 
 
-def error(status: int, code: str) -> dict:
-    return response(status, {"error": code})
+def error(status: int, code: str) -> Response:
+    return JSONResponse({"error": code}, status)
 
 
-def response(status: int, content: dict) -> dict:
-    return {
-        "statusCode": status,
-        "headers": {"content-type": "application/json"},
-        "body": json.dumps(content, ensure_ascii=False),
-    }
+app = Starlette(routes=[Route("/", answer_question, methods=["POST"])])
