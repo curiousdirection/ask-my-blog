@@ -30,7 +30,8 @@ from ask_my_blog.limits import LimitReached, Limits
 
 ALLOWED_ORIGINS = [SITE_URL, "https://preview--learnitmyway.netlify.app"]
 MAX_QUESTION_LENGTH = 500
-MAX_TOKENS = 3000
+# Ergo thinks before it answers, and the thinking counts: with 3000, it once used all tokens and wrote no answer.
+MAX_TOKENS = 8192
 MODEL_TIMEOUT_SECONDS = 25
 
 logger = logging.getLogger(__name__)
