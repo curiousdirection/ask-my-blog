@@ -37,17 +37,19 @@ Compare the answer with the article, not with your own knowledge. The answer mus
 and it must be useful to the reader who asked.
 
 Work in this order:
-1. Compare each claim in the answer with the article, also claims about the author and conclusions at the end. \
-List each claim that no sentence in the article supports.
-2. Read every section of the article, and find the parts that are about the question. \
-List each main point that the answer leaves out.
-3. Decide if a problem in your lists, or another problem below, is a reason to fail.
+1. Split the answer into its claims. Include each claim about what the author did, decided or thinks, \
+and each conclusion, for example that something is or is not possible. \
+For each claim, copy the sentence from the article that says it. If you can only guess the claim from the article, \
+no sentence says it. Leave out claims that the article does not mention something: step 2 checks them.
+2. Read every section of the article, and list the main points that answer the question. A question can have \
+more than one part to its answer, in different sections. For each point, say if the answer has it. If the answer says that the article does not cover something, check that this is true.
+3. Decide if a claim without a sentence, a missing point or another problem below is a reason to fail.
 
 Give "fail" if the answer does one of these:
 - It says something that the article contradicts.
 - It makes a claim that matters to the reader and that the article does not support. For example, it turns \
 what the author did once into a promise for everyone, or it says that something is impossible when \
-the article only does not mention it.
+the article only does not mention it. A guess about what the author did, decided or thinks always matters.
 - It gives opinions or advice of the model, not of the author.
 - It says that the article does not cover something that the article covers.
 - It leaves out a main part of what the article says about the question, so the reader gets a wrong or incomplete picture.
@@ -63,10 +65,20 @@ Give "pass" if the answer has none of these problems. These are not a reason to 
 The article follows, in an <article> element."""
 
 
+class Claim(BaseModel):
+    claim: str
+    evidence: str | None = Field(description="The sentence from the article that says this, or null if no sentence says it")
+
+
+class Point(BaseModel):
+    point: str
+    in_answer: bool
+
+
 class Grade(BaseModel):
     # The grade is last, so that the model compares the answer with the article before it decides.
-    unsupported: list[str] = Field(description="The claims in the answer that no sentence in the article supports")
-    missing: list[str] = Field(description="The main points about the question that are in the article but not in the answer")
+    claims: list[Claim] = Field(description="Every claim in the answer")
+    points: list[Point] = Field(description="The main points in the article that answer the question")
     reason: str = Field(description="One or two short sentences: the most important problem, or why there is none")
     grade: Literal["pass", "fail"]
 
@@ -108,8 +120,8 @@ def grade_all(judge: Agent, articles: list[Article], rows: list[dict], progress=
             **row,
             "judge_grade": result.grade,
             "judge_reason": result.reason,
-            "judge_unsupported": result.unsupported,
-            "judge_missing": result.missing,
+            "judge_claims": [c.model_dump() for c in result.claims],
+            "judge_points": [p.model_dump() for p in result.points],
             "cost_usd": cost,
         })
     return graded
@@ -160,8 +172,8 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
             "",
             f"- Expected {r['grade']} ({r['graded_by']}): {r['reason'] or 'no reason'}",
             f"- Judge {r['judge_grade']}: {r['judge_reason']}",
-            *(f"- Judge, not supported: {claim}" for claim in r["judge_unsupported"]),
-            *(f"- Judge, missing: {point}" for point in r["judge_missing"]),
+            *(f"- Judge, not supported: {c['claim']}" for c in r["judge_claims"] if not c["evidence"]),
+            *(f"- Judge, missing: {p['point']}" for p in r["judge_points"] if not p["in_answer"]),
             "",
             *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
             "",
