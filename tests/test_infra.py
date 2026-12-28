@@ -39,3 +39,13 @@ def test_the_program_makes_the_resources():
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]
     assert actions == ["dynamodb:UpdateItem", "sns:Publish"]
     assert by_name["counters"].inputs["ttl"] == {"attributeName": "expires", "enabled": True}
+    deploy_actions = [s["Action"] for s in json.loads(by_name["deploy-policy"].inputs["policy"])["Statement"]]
+    assert deploy_actions == [
+        ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"],
+        ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+        ["codeconnections:GetConnection", "codeconnections:GetConnectionToken", "codeconnections:UseConnection"],
+    ]
+    trust = json.loads(by_name["deploy-role"].inputs["assumeRolePolicy"])["Statement"][0]
+    assert trust["Condition"]["StringEquals"]["aws:SourceArn"] == (
+        "arn:aws:codebuild:eu-north-1:123456789012:project/ask-my-blog-deploy"
+    )

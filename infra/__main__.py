@@ -10,6 +10,7 @@ from ask_my_blog.answer import DEFAULT_MODEL
 from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 NAME = "ask-my-blog"
+DEPLOYER = f"{NAME}-deploy"
 
 region = aws.get_region().region
 account = aws.get_caller_identity().account_id
@@ -127,6 +128,94 @@ aws.lambda_.Permission(
     action="lambda:InvokeFunction",
     principal="*",
     invoked_via_function_url=True,
+)
+
+github = aws.codeconnections.Connection("github", name=f"{NAME}-github", provider_type="GitHub")
+deploy_logs = aws.cloudwatch.LogGroup("deploy-logs", name=f"/aws/codebuild/{DEPLOYER}", retention_in_days=14)
+deploy_role = aws.iam.Role(
+    "deploy-role",
+    name=DEPLOYER,
+    assume_role_policy=json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "codebuild.amazonaws.com"},
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                        "StringEquals": {
+                            "aws:SourceAccount": account,
+                            "aws:SourceArn": f"arn:aws:codebuild:{region}:{account}:project/{DEPLOYER}",
+                        }
+                    },
+                }
+            ],
+        }
+    ),
+)
+deploy_policy = aws.iam.RolePolicy(
+    "deploy-policy",
+    role=deploy_role.name,
+    policy=pulumi.Output.json_dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"],
+                    "Resource": function.arn,
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+                    "Resource": [deploy_logs.arn, pulumi.Output.concat(deploy_logs.arn, ":*")],
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": [
+                        "codeconnections:GetConnection",
+                        "codeconnections:GetConnectionToken",
+                        "codeconnections:UseConnection",
+                    ],
+                    "Resource": github.arn,
+                },
+            ],
+        }
+    ),
+)
+runner = aws.codebuild.Project(
+    "runner",
+    name=DEPLOYER,
+    description="Runs the deploy job of .github/workflows/ci.yml",
+    service_role=deploy_role.arn,
+    build_timeout=10,
+    artifacts={"type": "NO_ARTIFACTS"},
+    environment={
+        "type": "LINUX_CONTAINER",
+        "compute_type": "BUILD_GENERAL1_SMALL",
+        "image": "aws/codebuild/amazonlinux-x86_64-standard:5.0",
+    },
+    source={
+        "type": "GITHUB",
+        "location": "https://github.com/curiousdirection/ask-my-blog",
+        "auth": {"type": "CODECONNECTIONS", "resource": github.arn},
+    },
+    logs_config={"cloudwatch_logs": {"group_name": deploy_logs.name}},
+    opts=pulumi.ResourceOptions(depends_on=[deploy_policy]),
+)
+aws.codebuild.Webhook(
+    "runner",
+    project_name=runner.name,
+    build_type="BUILD",
+    filter_groups=[
+        {
+            "filters": [
+                {"type": "EVENT", "pattern": "WORKFLOW_JOB_QUEUED"},
+                {"type": "WORKFLOW_NAME", "pattern": "^CI$"},
+            ]
+        }
+    ],
 )
 
 pulumi.export("url", url.function_url)

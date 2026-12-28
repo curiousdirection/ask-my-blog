@@ -1,9 +1,12 @@
+# The deploy runner only starts for a workflow with this name.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 4 * * *" # every day at 04:17 UTC, to deploy new articles
   workflow_dispatch:
     inputs:
       blog_ref:
@@ -42,3 +45,50 @@ jobs:
         with:
           name: articles
           path: articles.json
+
+  build:
+    needs: articles
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: curiousdirection/learnitmyway
+          ref: main
+          path: blog
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+
+      - run: infra/build.sh blog/content/post
+
+      - run: zip -qr ../backend.zip .
+        working-directory: infra/build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend
+          path: infra/backend.zip
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: codebuild-ask-my-blog-deploy-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 10
+    concurrency:
+      group: deploy
+    env:
+      AWS_REGION: eu-north-1
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend
+
+      # Without --query, AWS prints the environment variables, and one of them is the visitor key.
+      - run: aws lambda update-function-code --function-name ask-my-blog --zip-file fileb://backend.zip --query CodeSha256
+
+      - run: aws lambda wait function-updated --function-name ask-my-blog
