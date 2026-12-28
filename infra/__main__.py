@@ -103,7 +103,7 @@ function = aws.lambda_.Function(
             "VISITOR_KEY": visitor_key.result,
         }
     },
-    # AWS gets the mark only after the permissions that it stands for.
+    # Update the function after its permissions. If they fail, the settings mark stays old and GitHub does not deploy.
     opts=pulumi.ResourceOptions(depends_on=[log_group, bedrock_policy, limits_policy]),
 )
 url = aws.lambda_.FunctionUrl(
