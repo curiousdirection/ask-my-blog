@@ -27,11 +27,8 @@ def row(id, grade, judge_grade, graded_by="author"):
         "graded_by": graded_by,
         "judge_grade": judge_grade,
         "judge_reason": "It promises too much.",
-        "judge_claims": [
-            {"claim": "Nobody needs to know how to code.", "evidence": None},
-            {"claim": "The author wrote no code.", "evidence": "I didn't write any code."},
-        ],
-        "judge_points": [{"point": "Agent mode built it.", "in_answer": False}, {"point": "No code.", "in_answer": True}],
+        "judge_unsupported": ["Nobody needs to know how to code."],
+        "judge_missing": [],
         "cost_usd": 0.001,
     }
 
@@ -41,12 +38,7 @@ def test_judge_gets_the_article_the_question_and_the_answer_but_not_the_expected
 
     def respond(messages, info):
         seen.append((messages, info))
-        output = {
-            "claims": [{"claim": "nobody does", "evidence": None}],
-            "points": [],
-            "reason": "Too general.",
-            "grade": "fail",
-        }
+        output = {"unsupported": ["nobody does"], "missing": [], "reason": "Too general.", "grade": "fail"}
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
 
     judge = build_judge()
@@ -79,13 +71,10 @@ def test_agreement_counts_bad_and_good_answers_apart():
     )
 
 
-def test_report_shows_only_the_disagreements_and_their_problems():
+def test_report_shows_only_the_disagreements():
     report = report_markdown([row("a01", "pass", "fail"), row("a02", "pass", "pass", "claude")], "test", None, None, None)
     assert "### a01." in report
     assert "- Judge, not supported: Nobody needs to know how to code." in report
-    assert "The author wrote no code." not in report
-    assert "- Judge, missing: Agent mode built it." in report
-    assert "- Judge, missing: No code." not in report
     assert "> No.\n>\n> Nobody does." in report
     assert "### a02." not in report
 
