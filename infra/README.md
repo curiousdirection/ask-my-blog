@@ -36,7 +36,9 @@ The second command must show `"mode": "none"`. This is for your whole account in
 
 GitHub deploys the code and the articles after each merge to `main`, and once a day. The job runs on an AWS CodeBuild runner in your account, and can only replace the code of the Lambda function.
 
-Deploy by hand the first time. Also do it before you merge a change to `infra/`, the default model, the allowed origins or the model timeout. Log in again as above, then run this from the root of the repository:
+Deploy by hand the first time. GitHub can't change AWS permissions or settings. So also deploy by hand before you merge a change to `infra/`, the default model, the allowed origins or the model timeout. Otherwise, the new code can fail until you do.
+
+Log in again as above, then run this from the root of the repository:
 
 ```bash
 infra/build.sh ../learnitmyway-website/content/post
