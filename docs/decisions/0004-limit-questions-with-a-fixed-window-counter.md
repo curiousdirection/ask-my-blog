@@ -33,9 +33,8 @@ The first four are [common algorithms for rate limits](https://redis.io/tutorial
 - We accept the burst when the hour changes, because the daily limit still controls the cost.
 - The same can happen with the daily limit around midnight UTC.
 - People who share an IP address share one visitor limit.
-- A bot with many IP addresses can use all questions of the day. Then the question box is closed for everyone until midnight UTC.
+- A bot with many IP addresses can use all questions of the day. Then the question box is closed for everyone until midnight UTC. Every algorithm with a daily limit has this problem. Only something that blocks bots, such as a CAPTCHA, prevents it.
 
 ## Revisit when
 
 - Bursts around the change of the hour cause "too many requests" errors from the model. Then consider a token bucket.
-- Bots often use up the 100 questions of the day, so readers cannot ask any. Then block the bots, for example with a CAPTCHA. Another algorithm does not help, because the bots would use up the same 100 questions.
