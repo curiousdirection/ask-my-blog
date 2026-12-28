@@ -34,12 +34,22 @@ The second command must show `"mode": "none"`. This is for your whole account in
 
 ## Deploy
 
-Log in again as above, then run this from the root of the repository. Do it again after you change the code or an article:
+GitHub deploys the code and the articles after each merge to `main`, and once a day. The job runs on an AWS CodeBuild runner in your account, and can only replace the code of the Lambda function.
+
+Deploy by hand the first time. Also do it before you merge a change to `infra/`, the default model, the allowed origins or the model timeout. Log in again as above, then run this from the root of the repository:
 
 ```bash
 infra/build.sh ../learnitmyway-website/content/post
 pulumi up --cwd infra
 ```
+
+### Connect GitHub, the first time only
+
+Do this after `infra/build.sh` and before `pulumi up`, because the runner needs an approved connection:
+
+1. Make the connection: `pulumi up --cwd infra --target '**::github'`
+2. Open [AWS connections](https://eu-north-1.console.aws.amazon.com/codesuite/settings/connections?region=eu-north-1), choose `ask-my-blog-github`, then "Update pending connection".
+3. Give the AWS app on GitHub access to this repository, and choose "Connect". The status must be "Available".
 
 Try it:
 
