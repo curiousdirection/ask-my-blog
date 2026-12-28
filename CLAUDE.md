@@ -21,6 +21,8 @@ An ADR in `docs/decisions` records what we knew on its date. After its pull requ
 
 Put a measured number in one ADR only, with its date. Other documents link to it.
 
+For ADRs and other documents: show a short draft in the chat and agree on it before you open or change a pull request. Start each table cell with the main point.
+
 ## Test data
 
 Write an article in a test the way it looks in a Markdown file, with one line for each line:
