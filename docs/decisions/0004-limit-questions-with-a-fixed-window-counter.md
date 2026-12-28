@@ -18,17 +18,19 @@ Accepted, 2026-12-27.
 
 ## Options considered
 
+The first four are [common algorithms for rate limits](https://redis.io/tutorials/howtos/ratelimiting/).
+
 | Option | Good | Bad |
 |---|---|---|
-| Fixed window counter | One number for each window, one write for each check | A visitor can use two limits in a short time, around the change of the hour |
-| Sliding window log: save the time of each question | Exact: never more than 10 questions in any 60 minutes | Stores more about each visitor. Must read, remove and count the times |
-| Sliding window counter: combine the counts of this hour and the last hour | Almost no burst at the change of the hour | An estimate. Needs two counters for each check |
-| Token bucket: each question takes a token, and tokens come back over time | Controls bursts, no fixed reset time | [In DynamoDB](https://builder.aws.com/content/3Lj9Y1Q4hOgJEtGKG60RyEpNpM6/dynamo-db-rate-limiting-a-token-bucket-for-lambda), a read, then a write that must try again if another question came first |
-| AWS WAF (Web Application Firewall) rate rule | No code for the count | [Windows of 10 minutes or less](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-high-level-settings.html), so no limit per hour or day. [Does not list function URLs](https://aws.amazon.com/waf/faqs/), so it needs another service in front |
+| Fixed window counter: count the questions in each clock hour | One number for each visitor and hour. One write adds 1 and returns the count | The count starts again at 0 when the hour changes. A visitor who asks 10 questions at 14:59 can ask 10 more at 15:00, so 20 questions in about a minute |
+| Sliding window log: save the time of each question, and count the times in the last 60 minutes | Exact: never more than 10 questions in any 60 minutes | We would store the time of each question, not only a count, so we would keep more data about each visitor. Each check must delete old times, count the others and add a new one. Two questions at the same time can both see 9 and both pass, unless we add code that prevents this |
+| Sliding window counter: add the count of this hour and a part of the count of the last hour | Almost no burst when the hour changes, and only two numbers for each visitor | The result is an estimate, because it assumes that the questions of the last hour were evenly spread. It can block a visitor too early or too late. Each check must read two counters before it adds 1, so it has the same problem with two questions at the same time |
+| Token bucket: a visitor has 10 tokens, a question uses one, and a new token comes every 6 minutes | A visitor who used all tokens waits 6 minutes for the next question, not until the next hour | It does not keep the limit of 10 per hour: a visitor can use 10 tokens at once and then about 10 new ones in the next hour. Each check must read the tokens and the time of the last change, calculate the new number and write it. If another question changed the number in between, the write fails and [the check must start again](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_OptimisticLocking.html) |
+| AWS WAF (Web Application Firewall) rate rule: AWS counts the requests for each IP address | No code and no table for the count | It counts over [10 minutes at most](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-high-level-settings.html), so it cannot limit questions per hour or per day. It [does not list Lambda function URLs](https://aws.amazon.com/waf/faqs/) as something it can protect, so we would also need a service such as Amazon CloudFront in front of the function |
 
 ## Consequences
 
-- A visitor can ask 10 questions at 14:59 and 10 more at 15:00. We accept this, because the daily limit still controls the cost.
+- We accept the burst when the hour changes, because the daily limit still controls the cost.
 - The same can happen with the daily limit around midnight UTC.
 - People who share an IP address share one visitor limit.
 - A bot with many IP addresses can use all questions of the day. Then the question box is closed for everyone until midnight UTC.
@@ -36,4 +38,4 @@ Accepted, 2026-12-27.
 ## Revisit when
 
 - Bursts around the change of the hour cause "too many requests" errors from the model. Then consider a token bucket.
-- Bots often use all questions of the day. A different algorithm does not solve this, so consider a check that blocks bots.
+- Bots often use up the 100 questions of the day, so readers cannot ask any. Then block the bots, for example with a CAPTCHA. Another algorithm does not help, because the bots would use up the same 100 questions.
