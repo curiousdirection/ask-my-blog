@@ -76,6 +76,27 @@ def test_answers_a_question_about_an_article(monkeypatch):
     assert post(base64.b64encode(json.dumps(request).encode()).decode(), isBase64Encoded=True) == expected
 
 
+def test_saves_the_question_and_the_answer_without_the_ip_address(monkeypatch, capsys):
+    model_answers(monkeypatch, "Because of\n**their** thesis.")
+    post({"article": CAREERS.url, "question": "Warum?"})
+    log = capsys.readouterr().out
+    saved = json.loads(log)
+    assert saved["article"] == CAREERS.url
+    assert saved["question"] == "Warum?"
+    assert saved["answer"] == "Because of\n**their** thesis."
+    assert "203.0.113.7" not in log
+
+
+def test_saves_a_question_that_got_no_answer(monkeypatch, capsys):
+    model_answers(monkeypatch, "Because of", finish_reason="length")
+    post({"article": CAREERS.url, "question": "Why?"})
+    assert json.loads(capsys.readouterr().out) == {
+        "article": CAREERS.url,
+        "question": "Why?",
+        "error": "model_error",
+    }
+
+
 @pytest.mark.parametrize("origin", [None, "https://example.com"])
 def test_rejects_other_sites(origin):
     request = {"article": CAREERS.url, "question": "Why?"}
@@ -152,7 +173,7 @@ def test_the_log_does_not_contain_what_the_model_wrote(monkeypatch, caplog):
         (403, "AccessDeniedException", (502, {"error": "model_error"})),
     ],
 )
-def test_passes_on_an_aws_error_after_one_call(monkeypatch, aws_status, aws_code, expected):
+def test_passes_on_an_aws_error_after_one_call(monkeypatch, capsys, aws_status, aws_code, expected):
     calls = []
 
     class FakeBedrock(BaseHTTPRequestHandler):
@@ -183,3 +204,4 @@ def test_passes_on_an_aws_error_after_one_call(monkeypatch, aws_status, aws_code
         server.shutdown()
         server.server_close()
     assert len(calls) == 1
+    assert json.loads(capsys.readouterr().out)["error"] == expected[1]["error"]

@@ -96,16 +96,32 @@ def handler(event: dict, context: object) -> dict:
         answer = ask_article(article_agent(), article, request.question)
     except (ModelRateLimitError, ModelQuotaExceededError):
         logger.exception("AWS limit reached")
+        save_question(article, request.question, error="too_many_requests")
         return error(429, "too_many_requests")
     except AnswerError as failure:
         # No text or traceback: they can contain what the model wrote about the question.
         logger.error("The model gave no usable answer: %s", type(failure.__cause__ or failure).__name__)
+        save_question(article, request.question, error="model_error")
         return error(502, "model_error")
     except CLI_ERRORS:
         logger.exception("The model call failed")
+        save_question(article, request.question, error="model_error")
         return error(502, "model_error")
-    print(json.dumps({"article": article.url, "seconds": answer.seconds, "cost_usd": answer.cost_usd}))
+    save_question(
+        article,
+        request.question,
+        answer=answer.text,
+        model=answer.model,
+        seconds=answer.seconds,
+        cost_usd=answer.cost_usd,
+    )
     return response(200, {"answer": answer.text, "model": answer.model})
+
+
+def save_question(article: Article, question: str, **result: str | float | None) -> None:
+    # The Lambda log adds the time and deletes the line after 30 days.
+    # The privacy policy promises 30 days and no IP address.
+    print(json.dumps({"article": article.url, "question": question, **result}, ensure_ascii=False))
 
 
 def body(event: dict) -> str | bytes:
