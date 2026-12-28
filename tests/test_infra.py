@@ -1,5 +1,7 @@
 import json
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pulumi
@@ -25,10 +27,12 @@ def test_the_program_makes_the_resources():
 
     @pulumi.runtime.test
     def run():
-        runpy.run_path(str(PROGRAM))
+        runpy.run_path(str(PROGRAM.parent))
 
     run()
     by_name = {r.name: r for r in fake.resources}
+    mark = subprocess.check_output([sys.executable, PROGRAM.parent / "settings_mark.py"], text=True).strip()
+    assert by_name["backend"].inputs["description"] == mark
     statements = json.loads(by_name["bedrock"].inputs["policy"])["Statement"]
     assert statements[0]["Resource"] == (
         "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.amazon.ergo-1.0"

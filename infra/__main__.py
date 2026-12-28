@@ -5,6 +5,7 @@ import json
 import pulumi
 import pulumi_aws as aws
 import pulumi_random as random
+from settings_mark import settings_mark
 
 from ask_my_blog.answer import DEFAULT_MODEL
 from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
@@ -38,7 +39,7 @@ aws.iam.RolePolicyAttachment(
 )
 # A global inference profile needs the profile, the model in this region, and the model without a region:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html
-aws.iam.RolePolicy(
+bedrock_policy = aws.iam.RolePolicy(
     "bedrock",
     role=role.name,
     policy=json.dumps(
@@ -68,7 +69,7 @@ counters = aws.dynamodb.Table(
     ttl={"attribute_name": "expires", "enabled": True},
 )
 alerts = aws.sns.Topic("alerts")
-aws.iam.RolePolicy(
+limits_policy = aws.iam.RolePolicy(
     "limits",
     role=role.name,
     policy=pulumi.Output.json_dumps(
@@ -88,6 +89,7 @@ log_group = aws.cloudwatch.LogGroup("logs", name=f"/aws/lambda/{NAME}", retentio
 function = aws.lambda_.Function(
     "backend",
     name=NAME,
+    description=settings_mark(),
     runtime="python3.13",
     handler="ask_my_blog.backend.handler",
     code=pulumi.FileArchive("build"),
@@ -101,7 +103,8 @@ function = aws.lambda_.Function(
             "VISITOR_KEY": visitor_key.result,
         }
     },
-    opts=pulumi.ResourceOptions(depends_on=[log_group]),
+    # AWS gets the mark only after the permissions that it stands for.
+    opts=pulumi.ResourceOptions(depends_on=[log_group, bedrock_policy, limits_policy]),
 )
 url = aws.lambda_.FunctionUrl(
     "url",
