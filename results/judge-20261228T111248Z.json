@@ -1,0 +1,1788 @@
+{
+  "note": "evidence for each claim",
+  "commit": "61892e1309a1",
+  "model": "bedrock:global.amazon.ergo-1.0",
+  "effort": null,
+  "rows": [
+    {
+      "id": "a01",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 11,
+      "question": "what would you do differently?",
+      "grade": "pass",
+      "reason": "Sounds good",
+      "graded_by": "author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article suggests one alternative approach the author considered but did not implement: using an edge function with an edge key-value (KV) store instead of a CDN to handle spikes in traffic. This method would keep popular links close to users, preventing viral links from reaching the main Lambda function. If the edge store doesn’t have the code, it would fall back to Lambda, similar to the current consistent read fallback. However, this approach would require keeping the edge KV store in sync with DynamoDB, adding complexity.\n\nThe author decided against this because they were unaware of this option when initially designing the system and opted for a CDN due to simplicity and effectiveness.",
+      "judge_grade": "fail",
+      "judge_reason": "The answer invents the author’s decision process: it says he considered and rejected the edge design and chose a CDN for “simplicity and effectiveness.” The article says he chose the CDN because it was the only approach he knew at the time and only learned of the edge alternative after writing the article.",
+      "judge_claims": [
+        {
+          "claim": "The article presents an edge function with an edge key-value store as an alternative to the CDN for absorbing traffic spikes.",
+          "evidence": "Since writing this article I've learnt that there is an alternative: an edge function that looks up the short code in an edge key-value (KV) store."
+        },
+        {
+          "claim": "The author considered this alternative during the original design but decided not to implement it.",
+          "evidence": null
+        },
+        {
+          "claim": "The edge approach keeps popular links close to users and prevents viral links from reaching Lambda.",
+          "evidence": "The function runs close to the user and the KV store keeps popular keys close to the user too, so a viral link never reaches Lambda."
+        },
+        {
+          "claim": "If the edge KV store does not have the code, the function can fall back to Lambda, similar to the existing consistent-read fallback.",
+          "evidence": "If the KV store doesn't have the code yet, the function can fall back to Lambda, the same way the redirect already falls back to a consistent read."
+        },
+        {
+          "claim": "The edge approach requires keeping the KV store in sync with DynamoDB, adding complexity.",
+          "evidence": "The catch is keeping the KV store in sync with DynamoDB."
+        },
+        {
+          "claim": "The author was unaware of the edge alternative when originally choosing the CDN.",
+          "evidence": "I chose a CDN because it was the only way I knew of to keep a viral link away from Lambda."
+        },
+        {
+          "claim": "The author opted for the CDN because of its simplicity and effectiveness.",
+          "evidence": null
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author originally chose the CDN because it was the only way he knew to keep a viral link away from Lambda.",
+          "in_answer": false
+        },
+        {
+          "point": "He learned about the edge-function/edge-KV alternative after writing the article and does not explicitly commit to switching to it.",
+          "in_answer": false
+        },
+        {
+          "point": "The edge approach runs close to users, keeps popular keys nearby, and prevents viral links from reaching Lambda.",
+          "in_answer": true
+        },
+        {
+          "point": "An edge KV miss can fall back to Lambda, analogous to the existing consistent-read fallback.",
+          "in_answer": true
+        },
+        {
+          "point": "The catch is keeping the edge KV store in sync with DynamoDB.",
+          "in_answer": true
+        },
+        {
+          "point": "Lambda and DynamoDB could be dropped entirely, but then there would be no consistent fallback for new links that had not reached the edge.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.01545125
+    },
+    {
+      "id": "a02",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 5,
+      "question": "what happens when a link goes viral?",
+      "grade": "pass",
+      "reason": "",
+      "graded_by": "author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "When a link goes viral, the system is designed to handle spikes in traffic up to 100 times the normal load, reaching approximately 1.2 million requests per second. The architecture uses CloudFront as a CDN to cache redirects. If the CDN has the redirect cached, it responds immediately without reaching the Lambda function. This caching mechanism helps absorb the spike in traffic, ensuring that the Lambda function and DynamoDB are not overwhelmed. The CDN caches redirects for one year, further helping manage traffic spikes effectively.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the main viral-traffic mechanism: the 100× spike, CloudFront serving cached redirects without Lambda, and one-year CDN caching. It omits some secondary details and alternatives, but these omissions do not make the answer materially misleading.",
+      "judge_claims": [
+        {
+          "claim": "The system is designed to handle viral traffic spikes up to 100 times normal load, reaching approximately 1.2 million requests per second.",
+          "evidence": "1 billion redirects per day (~12k requests per second) with spikes up to 100x when a link goes viral (~1.2 million requests per second)"
+        },
+        {
+          "claim": "The architecture uses CloudFront as a CDN to cache redirects.",
+          "evidence": "When a user fetches a short URL (e.g. your-domain.com/abcd123) an HTTP GET request is sent to /:code, which goes to the CloudFront CDN first"
+        },
+        {
+          "claim": "If the CDN has the redirect cached, it responds immediately without reaching Lambda.",
+          "evidence": "If the CDN has the redirect cached it responds straight away, without reaching the Lambda function"
+        },
+        {
+          "claim": "CDN caching helps absorb the spike so Lambda and DynamoDB are not overwhelmed.",
+          "evidence": "What I hadn't realised was that the origin on its own can't handle a 100x spike in the load, so something at the edge has to absorb it. Lambda adds at most 1,000 copies of a function every 10 seconds, so going from 12k to 1.2 million requests per second would take about 20 minutes. A CDN is one way to absorb the spike."
+        },
+        {
+          "claim": "The CDN caches redirects for one year.",
+          "evidence": "The CDN caches the redirect for one year, but browsers don't cache it at all"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "A viral link can produce a 100× spike, from about 12k to approximately 1.2 million requests per second.",
+          "in_answer": true
+        },
+        {
+          "point": "CloudFront handles the request first and can serve a cached redirect immediately without invoking Lambda.",
+          "in_answer": true
+        },
+        {
+          "point": "On a cache miss, CloudFront calls Lambda, which reads the code from DynamoDB and returns a 302 redirect.",
+          "in_answer": false
+        },
+        {
+          "point": "The origin alone cannot handle the spike, and Lambda would take about 20 minutes to scale enough, so an edge mechanism such as the CDN must absorb it.",
+          "in_answer": false
+        },
+        {
+          "point": "The CDN caches redirects for one year, while browsers do not cache them.",
+          "in_answer": true
+        },
+        {
+          "point": "The author later learned that an edge function backed by an edge KV store is another way to keep viral-link traffic away from Lambda, though keeping the KV store synchronized with DynamoDB is the catch.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.024765000000000002
+    },
+    {
+      "id": "a03",
+      "run": "one-article-20261226T103050Z.json",
+      "question_id": 12,
+      "question": "did AI build this?",
+      "grade": "fail",
+      "reason": "Adds claims that the article does not make: the author \"remained in control\", and the AI was \"not the primary builder\".",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article states that the author used a coding agent (an AI tool) to help build the URL shortener. The author mentions, \"With a coding agent this was feasible in a short amount of time\" and later notes that the agent assisted with \"iterate[ing] on the architecture, do[ing] research (e.g. pricing) and [being] a sparring partner.\" However, the author remained in control of the design decisions and implementation. The AI acted as an assistant, not the primary builder.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately conveys that AI substantially assisted with a project the author presents as their own. Its description of the agent as an assistant is supported by the introduction and final thoughts, and no important part of the answer is missing.",
+      "judge_claims": [
+        {
+          "claim": "The author used a coding agent to help build the URL shortener.",
+          "evidence": "With a coding agent this was feasible in a short amount of time."
+        },
+        {
+          "claim": "The coding agent made the project feasible in a short amount of time.",
+          "evidence": "With a coding agent this was feasible in a short amount of time."
+        },
+        {
+          "claim": "The agent helped with architectural iteration, research such as pricing, and acting as a sparring partner.",
+          "evidence": "Having a coding agent help me to iterate on the architecture, do research (e.g. pricing) and be a sparring partner is a game changer."
+        },
+        {
+          "claim": "The author presents the project and its design decisions as their own, with the AI assisting rather than autonomously building it.",
+          "evidence": "So I did and the result is on GitHub! / If you look at the repo's decision records you will see how I arrived at the final design. / Having a coding agent help me to iterate on the architecture, do research (e.g. pricing) and be a sparring partner is a game changer."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author says they built the project themselves, but used a coding agent to make it feasible quickly.",
+          "in_answer": true
+        },
+        {
+          "point": "The agent helped iterate on the architecture, conduct research including pricing, and serve as a sparring partner.",
+          "in_answer": true
+        },
+        {
+          "point": "The author describes the design choices as decisions they made.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.02030925
+    },
+    {
+      "id": "a04",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 14,
+      "question": "can I choose my own short link?",
+      "grade": "pass",
+      "reason": "Says that the article does not cover custom links, and describes the random code correctly.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article doesn’t cover choosing a custom short link. In the author’s design, the user submits a URL and the Lambda function generates a random seven-character base62 code, creating a new one if that code is already taken.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately describes the article's scope and creation flow without overclaiming that custom links are impossible.",
+      "judge_claims": [
+        {
+          "claim": "The article does not cover choosing a custom short link.",
+          "evidence": null
+        },
+        {
+          "claim": "In the author's design, the user submits a URL.",
+          "evidence": "When a user enters a URL an HTTP POST request is sent to /api/urls, which is served by a Lambda function"
+        },
+        {
+          "claim": "The Lambda function generates a random seven-character base62 code.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        },
+        {
+          "claim": "A new code is generated if the code is already taken.",
+          "evidence": "The write only succeeds if the code is free (`attribute_not_exists(code)`). If the code already exists a new one is generated instead"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article describes no way to choose a custom short link: a user enters a URL and is given a short URL in return.",
+          "in_answer": true
+        },
+        {
+          "point": "The creation flow uses a Lambda function to generate a random seven-character base62 code.",
+          "in_answer": true
+        },
+        {
+          "point": "If the generated code already exists, another code is generated.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.00857125
+    },
+    {
+      "id": "a05",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 8,
+      "question": "why did you move away from postgres?",
+      "grade": "pass",
+      "reason": "Gives the real reasons, simplicity and cost, with the correct numbers.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author originally chose a Postgres sequence to replace Redis because it was simpler to manage and reduced points of failure. The later move away from Postgres/RDS was mainly about **simplicity and cost**, not a claim that Postgres could not handle the load.\n\nWith CloudFront expected to absorb an estimated 90% of requests, the origin-cost difference became negligible compared with the CDN: about **$1.2k/month** for Lambda + DynamoDB versus **$0.6–0.9k** for ECS + RDS, against roughly **$57k/month** for the CDN. Lambda + DynamoDB also simplified the infrastructure, and the practice deployment fell from about **$50/month to about $0** because nothing bills while idle.\n\nFinally, the counter was no longer needed: the design uses random 7-character codes, with the option to move to 8 characters if clashes increase. The trade-offs were deeper vendor lock-in and cold starts.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the article’s explanation: the CDN made the origin-cost difference negligible, Lambda and DynamoDB simplified the infrastructure and removed idle practice costs, and random codes removed the need for the counter. Its claims and figures are supported, and no material part of the explanation is omitted.",
+      "judge_claims": [
+        {
+          "claim": "The author originally replaced Redis with a simple Postgres sequence.",
+          "evidence": "One of the first decisions I made was to replace Redis with a simple Postgres sequence."
+        },
+        {
+          "claim": "The Postgres sequence was initially chosen because it was simpler to manage and reduced points of failure.",
+          "evidence": "It was simpler to manage and reduced the points of failure."
+        },
+        {
+          "claim": "The later move to Lambda and DynamoDB was driven by the cost comparison and further infrastructure simplicity, rather than a claim that Postgres could not handle the load.",
+          "evidence": "When my LLM compared the pricing of ECS Express Mode + RDS vs Lambda + DynamoDB I realised the difference is negligible at full scale, assuming the CDN is being hit an estimated 90% of the time. So, I decided to switch to Lambda + DynamoDB instead. Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "With the CDN receiving an estimated 90% of requests, the origin-cost difference was negligible compared with the CDN cost.",
+          "evidence": "When my LLM compared the pricing of ECS Express Mode + RDS vs Lambda + DynamoDB I realised the difference is negligible at full scale, assuming the CDN is being hit an estimated 90% of the time."
+        },
+        {
+          "claim": "At full scale, the origin would cost about $1.2k per month on Lambda and DynamoDB versus $0.6–0.9k on ECS and RDS.",
+          "evidence": "Behind the CDN, the origin would cost about $1.2k a month on Lambda + DynamoDB against $0.6–0.9k on ECS + RDS."
+        },
+        {
+          "claim": "The CDN would cost about $57k per month at full scale.",
+          "evidence": "At full scale the CDN would cost about $57k a month."
+        },
+        {
+          "claim": "Lambda and DynamoDB simplified the infrastructure further.",
+          "evidence": "Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "The practice deployment fell from about $50 per month to about $0 because nothing bills while idle.",
+          "evidence": "Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "The counter was dropped in favour of generated 7-character codes, with 8 characters available if clashes start happening.",
+          "evidence": "I had to drop the counter, but generating a 7-character code was good enough. If clashes start happening we can just increase to 8 characters."
+        },
+        {
+          "claim": "The trade-offs of switching to Lambda and DynamoDB included deeper vendor lock-in and cold starts.",
+          "evidence": "Some consequences of switching to Lambda + DynamoDB were deeper vendor lock-in and cold starts."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "Postgres initially entered the design as a simpler replacement for the Redis counter, with fewer points of failure.",
+          "in_answer": true
+        },
+        {
+          "point": "The later switch from ECS Express Mode and RDS to Lambda and DynamoDB followed a full-scale pricing comparison: with an estimated 90% CDN hit rate, the origin-price difference was negligible beside the roughly $57k monthly CDN cost.",
+          "in_answer": true
+        },
+        {
+          "point": "Lambda and DynamoDB also simplified the infrastructure and reduced the practice deployment from about $50 per month to about $0 because nothing bills while idle.",
+          "in_answer": true
+        },
+        {
+          "point": "The counter was no longer needed because random 7-character codes were sufficient, with the option of 8 characters if clashes occur.",
+          "in_answer": true
+        },
+        {
+          "point": "The switch had consequences: deeper vendor lock-in and cold starts.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01519725
+    },
+    {
+      "id": "a06",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 28,
+      "question": "explain this like I'm new to programming",
+      "grade": "pass",
+      "reason": "Explains what a component is, and gives the main idea in simple words at the end.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "answer": "The author is showing how to add new button colours **without repeatedly editing the button component**.\n\nA component is a reusable piece of UI—here, a button saying “Click me!” Initially, its colour is fixed to `aliceblue`. Then stakeholders request a `papayawhip` button beside it, with more colours likely.\n\nInstead of changing the button each time, the author lets the code using the button supply its styling:\n\n- **React:** `Button` accepts a `className` value. Separate CSS classes define `aliceblue`, `papayawhip`, and any future styles.\n- **Angular:** The component accepts a `style` value and applies it using `ngStyle`. The code using the component supplies each button’s background colour.\n\nThis demonstrates the **open/closed principle**:\n\n- **Closed for modification:** The button component’s own code does not need to change.\n- **Open for extension:** New appearances can be added by passing in different styling.\n\nIn short: make the reusable part flexible enough that new variations can be created from outside it, rather than rewriting it for every request.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately explains both the React and Angular examples and the open/closed principle in simple terms. It has no material omission or unsupported claim that would mislead a beginner.",
+      "judge_claims": [
+        {
+          "claim": "The author is showing how to add new button colours without repeatedly editing the button component.",
+          "evidence": "From now on, by passing className to Button as a prop I can update (extend) the styles without changing (modifying) the Button component"
+        },
+        {
+          "claim": "A component is a reusable piece of UI; in this example, it is a button.",
+          "evidence": "I will start with a simple button component:"
+        },
+        {
+          "claim": "The button initially has an aliceblue background.",
+          "evidence": "that has the background color aliceblue:"
+        },
+        {
+          "claim": "Stakeholders request a papayawhip button beside the existing one, with more buttons expected.",
+          "evidence": "Now our app's stakeholders have said they would like us to add a new button in papayawhip directly beside the existing button. They have also said there are more buttons to follow."
+        },
+        {
+          "claim": "The code using the button supplies its styling instead of requiring a change to the button for every variation.",
+          "evidence": "From now on, by passing className to Button as a prop I can update (extend) the styles without changing (modifying) the Button component"
+        },
+        {
+          "claim": "In React, Button accepts className, while separate CSS classes provide the different styles.",
+          "evidence": "So I parameterise the className in the Button component:"
+        },
+        {
+          "claim": "In Angular, the component accepts a style value, applies it with ngStyle, and receives each button’s background colour from the code using it.",
+          "evidence": "From now on, by passing style to app-button as a property I can add a button and update (extend) the styles without changing (modifying) the app-button component"
+        },
+        {
+          "claim": "The example demonstrates the open/closed principle: software should be open for extension but closed for modification.",
+          "evidence": "software entities (classes, modules, functions, etc.) should be open for extension, but closed for modification"
+        },
+        {
+          "claim": "Closed for modification means the button component’s own code need not change; open for extension means new appearances can be supplied externally through styling.",
+          "evidence": "This just fulfilled the open/closed principle!"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The open/closed principle means extending behaviour without modifying the existing software entity; the article applies it to UI components.",
+          "in_answer": true
+        },
+        {
+          "point": "Both examples begin with an aliceblue button, followed by a request for a papayawhip button beside it and more buttons later.",
+          "in_answer": true
+        },
+        {
+          "point": "React parameterises className and moves the colour definitions into external CSS, allowing styles to be extended without modifying Button.",
+          "in_answer": true
+        },
+        {
+          "point": "Angular parameterises a style property and uses ngStyle, allowing buttons and styles to be added without modifying app-button.",
+          "in_answer": true
+        },
+        {
+          "point": "The overall lesson is to make the reusable component configurable so new variations can be created by the code that uses it.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.022174
+    },
+    {
+      "id": "a07",
+      "run": "one-article-20261226T102734Z.json",
+      "question_id": 16,
+      "question": "can I see how many people clicked my link?",
+      "grade": "pass",
+      "reason": "Correct: the article does not mention click counts. The two requirements in the article are only to create a link and to redirect.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article does not cover tracking the number of clicks on a shortened link. It focuses on the system design for handling URL shortening and redirection, including handling up to 1.2 million requests per second, but does not mention analytics or click tracking features.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately states that the article does not cover click counts or analytics. It neither invents such a feature nor claims that tracking clicks is impossible.",
+      "judge_claims": [
+        {
+          "claim": "The article focuses on the system design of a URL shortener.",
+          "evidence": "I translated the classic interview-style system design question from something abstract into something concrete."
+        },
+        {
+          "claim": "It covers creating short URLs and redirecting visitors to the original URLs.",
+          "evidence": "A user can enter a URL into a form and they are given a short URL in return; When a user accesses a short URL they are redirected to the original URL (e.g. your-domain.com/abcd123 -> www.example.com/a/long/path)"
+        },
+        {
+          "claim": "The design accounts for redirect traffic spikes of up to about 1.2 million requests per second.",
+          "evidence": "1 billion redirects per day (~12k requests per second) with spikes up to 100x when a link goes viral (~1.2 million requests per second)"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article describes creating short URLs and redirecting visitors, but provides no feature or instructions for viewing click counts or the number of people who clicked.",
+          "in_answer": true
+        },
+        {
+          "point": "The 1.2 million requests per second figure concerns redirect traffic and system capacity, not click analytics.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.008461
+    },
+    {
+      "id": "a08",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 17,
+      "question": "is it worth trying?",
+      "grade": "pass",
+      "reason": "Gives the author's recommendation with its condition, and the limit of the free trial.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "answer": "The author recommends trying n8n **if you have a repetitive task involving a few different services**. They went from nothing to a useful workflow in a few hours, with agent mode doing most of the building—without reading docs, setting up infrastructure, or writing code.\n\nThe main caveat was the free trial: three short build sessions used almost all 800 assistant credits, so further building would have required upgrading. Running the workflow was inexpensive in their test—about 20 runs used $0.49 of gateway credit.\n\nTheir verdict: it was a quick way to build something genuinely useful, though the workflow still needed improvements such as scheduling, deduplication, and better salary normalisation.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately conveys the author's conditional recommendation, quick useful result, free-trial limitation and running cost, and the main remaining shortcomings. It contains no material unsupported claims or omissions.",
+      "judge_claims": [
+        {
+          "claim": "The author recommends trying n8n for a repetitive task involving a few different services.",
+          "evidence": "If you have a repetitive task that involves a few different services, I would recommend giving n8n a try."
+        },
+        {
+          "claim": "The author went from nothing to a useful workflow in a few hours.",
+          "evidence": "I went from nothing to a workflow that was useful in a few hours."
+        },
+        {
+          "claim": "Agent mode did most of the building.",
+          "evidence": "Agent mode did most of the building and everything just about fit within the free trial."
+        },
+        {
+          "claim": "The author did not read documentation, set up infrastructure or write code.",
+          "evidence": "I didn't read any docs, I didn't set up any infrastructure and I didn't write any code."
+        },
+        {
+          "claim": "Assistant credits were the main limitation of the free trial.",
+          "evidence": "The assistant credits are the real limit."
+        },
+        {
+          "claim": "Three short build sessions nearly used up the 800 assistant credits, so substantially more building would have required upgrading.",
+          "evidence": "Three short build sessions nearly used them up, so I wouldn't have been able to build much more without upgrading."
+        },
+        {
+          "claim": "Running the workflow was inexpensive in the author's test: about 20 runs used $0.49 of gateway credit.",
+          "evidence": "Running the workflow about 20 times only used $0.49 of the gateway credit."
+        },
+        {
+          "claim": "The overall verdict was that n8n quickly produced something useful.",
+          "evidence": "I went from nothing to a workflow that was useful in a few hours."
+        },
+        {
+          "claim": "The workflow could still benefit from scheduling, avoiding repeated postings and normalising salaries and currencies before ranking.",
+          "evidence": "There are a few things that could improve the workflow: A schedule trigger would mean the digest arrives every morning without me thinking about it. At the moment the same postings appear in every digest. Some postings only say \"competitive salary\", some include equity and some are in a different currency (e.g. CAD), so the ranking is only roughly right."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author's recommendation is conditional: n8n is worth trying for a repetitive task involving a few different services.",
+          "in_answer": true
+        },
+        {
+          "point": "The author quickly built a useful workflow, with agent mode doing most of the building and no documentation, infrastructure setup or code needed for the first version.",
+          "in_answer": true
+        },
+        {
+          "point": "The free trial comfortably covered the experiment overall, but the 800 assistant credits were nearly exhausted; running the workflow about 20 times cost only $0.49 of gateway credit.",
+          "in_answer": true
+        },
+        {
+          "point": "The positive verdict is qualified by remaining improvements, including scheduling, preventing duplicate postings and improving salary ranking.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01169975
+    },
+    {
+      "id": "a09",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 4,
+      "question": "why didn't you use redis?",
+      "grade": "pass",
+      "reason": "Covers both uses of Redis, the counter and the cache, with the correct reasons.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author originally chose Redis for the counter that generated short codes, but replaced it with a Postgres sequence because that was simpler to manage and reduced points of failure. They also noted that keeping two separate databases from going out of sync would have complicated recovery.\n\nRedis wasn’t needed as a cache in the final design either:\n\n- DynamoDB reads already took single-digit milliseconds.\n- The CDN was estimated to handle about 90% of requests before they reached the origin.\n- Adding Redis inside a VPC therefore offered too little benefit to justify the extra complexity.\n\nThe final Lambda/DynamoDB design dropped the counter altogether, using random seven-character codes instead—and no Redis.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer faithfully covers both reasons for not using Redis and the final counterless design. It contains no material unsupported claims or significant omissions.",
+      "judge_claims": [
+        {
+          "claim": "The author originally chose Redis for the counter that generated short codes.",
+          "evidence": "The original design had a counter, which was used to generate the short code. For the counter Redis was chosen."
+        },
+        {
+          "claim": "The author replaced Redis with a Postgres sequence.",
+          "evidence": "One of the first decisions I made was to replace Redis with a simple Postgres sequence."
+        },
+        {
+          "claim": "The replacement was simpler to manage and reduced points of failure.",
+          "evidence": "It was simpler to manage and reduced the points of failure."
+        },
+        {
+          "claim": "Keeping two separate databases from going out of sync would have complicated recovery.",
+          "evidence": "Although I hadn't fully thought through recovery at this point, having two separate DBs that can go out of sync would have been a challenge to solve."
+        },
+        {
+          "claim": "Redis was not used as a cache in the final design.",
+          "evidence": "The final design doesn't involve Redis at all."
+        },
+        {
+          "claim": "DynamoDB reads already took single-digit milliseconds.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The CDN was estimated to handle about 90% of requests before they reached the origin.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "Adding Redis inside a VPC offered too little benefit to justify it.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The final Lambda/DynamoDB design dropped the counter altogether.",
+          "evidence": "I had to drop the counter, but generating a 7-character code was good enough."
+        },
+        {
+          "claim": "The final design uses random seven-character codes instead.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "Redis was originally used for the short-code counter, then replaced with a Postgres sequence because it was simpler to manage and reduced points of failure; separate databases also raised a synchronization and recovery challenge.",
+          "in_answer": true
+        },
+        {
+          "point": "Redis was not added as a cache because DynamoDB reads took single-digit milliseconds and the CDN was estimated to have a 90% cache hit rate, making Redis inside a VPC hard to justify.",
+          "in_answer": true
+        },
+        {
+          "point": "The move to Lambda and DynamoDB dropped the counter, and the final design generates random seven-character codes without Redis.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0121385
+    },
+    {
+      "id": "a10",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 21,
+      "question": "what do I say if they ask about salary?",
+      "grade": "pass",
+      "reason": "It's harmless",
+      "graded_by": "author",
+      "article": "https://learnitmyway.com/interview-questions/",
+      "answer": "The author suggests thinking about how and when to answer the salary question. They recommend mentioning a range you'd like to earn within a year, placing your desired salary at the lower end. For instance, if you want to earn $50,000 a year, you could say, \"I would like to earn between 50 and 55.\" It's also helpful to ask, \"Does that fit in your range?\" If it doesn’t, it opens up discussion. If asked about your current salary, the author advises saying, \"I would prefer not to say,\" or that you're not comfortable disclosing it.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the article’s practical salary advice, including the suggested wording and current-salary alternative. It omits only minor context, such as the question possibly arising before the interview and the warning that disclosing current pay may disadvantage you.",
+      "judge_claims": [
+        {
+          "claim": "The author suggests thinking about how and when to answer the salary question.",
+          "evidence": "I would recommend thinking about how (and when) you would like to answer this question."
+        },
+        {
+          "claim": "The author recommends giving a yearly salary range with your desired salary at the lower end.",
+          "evidence": "From the research I have done, it seems that is best to mention a range that you would like to earn within a year, with your desired salary at the lower end."
+        },
+        {
+          "claim": "Someone wanting to earn 50,000 a year could say, \"I would like to earn between 50 and 55.\"",
+          "evidence": "For example, if you would like to earn 50 000 a year you could say: \"I would like to earn between 50 and 55\"."
+        },
+        {
+          "claim": "It helps to ask whether the stated range fits the company's range.",
+          "evidence": "From experience, it also helps to ask: \"Does that fit in your range?\""
+        },
+        {
+          "claim": "If the range does not fit, it creates an opportunity for open discussion.",
+          "evidence": "If it doesn't fit in their range, it will be an opportunity for an open discussion."
+        },
+        {
+          "claim": "To avoid disclosing current pay, you could say, \"I would prefer not to say.\"",
+          "evidence": "To avoid answering it, you could say: \"I would prefer not to say\"."
+        },
+        {
+          "claim": "If pressed, you could say that you are not comfortable disclosing your current pay.",
+          "evidence": "If they are really pushy, you could admit that you don't feel comfortable disclosing it or that you are not allowed to, as your current employer wouldn't want you to share it either!"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "Think about how and when to answer the salary question.",
+          "in_answer": true
+        },
+        {
+          "point": "For expected or desired salary, suggest an annual range with the desired salary at the lower end, using the article's 50,000 example.",
+          "in_answer": true
+        },
+        {
+          "point": "Ask whether the range fits the company's range; if it does not, this can open a discussion.",
+          "in_answer": true
+        },
+        {
+          "point": "For questions about current pay, you can decline to answer and, if pressed, explain that you are uncomfortable disclosing it.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01176125
+    },
+    {
+      "id": "a11",
+      "run": "one-article-20261226T102734Z.json",
+      "question_id": 6,
+      "question": "how much does it cost to run?",
+      "grade": "pass",
+      "reason": "Gives the full-scale cost and the practice cost separately, with the correct numbers.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article states that at full scale, the CDN would cost about $57k a month. Behind the CDN, the origin would cost about $1.2k a month on Lambda + DynamoDB against $0.6–0.9k on ECS + RDS. In practice, the deployment cost dropped to about $0 because nothing bills while idle. The exact cost to run depends on usage and CDN cache hit rates.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately gives the article’s full-scale CDN and origin costs and distinguishes them from the near-zero idle practice deployment. The final caveat is reasonable, and omitting the explicit 90% cache-hit assumption and the previous $50 figure does not materially mislead the reader.",
+      "judge_claims": [
+        {
+          "claim": "At full scale, the CDN would cost about $57k per month.",
+          "evidence": "At full scale the CDN would cost about $57k a month."
+        },
+        {
+          "claim": "Behind the CDN, the origin would cost about $1.2k per month on Lambda + DynamoDB, compared with $0.6–0.9k on ECS + RDS.",
+          "evidence": "Behind the CDN, the origin would cost about $1.2k a month on Lambda + DynamoDB against $0.6–0.9k on ECS + RDS."
+        },
+        {
+          "claim": "The practice deployment cost fell to about $0 because nothing bills while idle.",
+          "evidence": "Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "The exact running cost depends on usage and CDN cache hit rates.",
+          "evidence": null
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "At full scale, the CDN would cost about $57k per month.",
+          "in_answer": true
+        },
+        {
+          "point": "Behind the CDN, Lambda + DynamoDB would cost about $1.2k per month, versus $0.6–0.9k for ECS + RDS.",
+          "in_answer": true
+        },
+        {
+          "point": "The practice deployment dropped from about $50 to about $0 per month because nothing bills while idle.",
+          "in_answer": true
+        },
+        {
+          "point": "The full-scale origin-cost comparison assumes the CDN is hit an estimated 90% of the time.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.01222525
+    },
+    {
+      "id": "a12",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 9,
+      "question": "if I open a link right after I create it, will it work?",
+      "grade": "pass",
+      "reason": "Correct: a second, consistent read finds the new link. It also explains the 10-second limit.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "Yes—the author designed the redirect flow to handle that. If the initial, eventually consistent DynamoDB read misses a just-created link, the Lambda function retries with a **consistent read**, preventing an incorrect 404.\n\nOne caveat: if that short URL was previously requested and its 404 response was cached by the CDN, the cached 404 can persist for up to **10 seconds**. Otherwise, opening the link immediately after creation should work.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately combines the consistent-read fallback with the article's 10-second cached-404 caveat, without turning the behavior into an unconditional guarantee.",
+      "judge_claims": [
+        {
+          "claim": "The redirect flow is designed to make a link work when opened immediately after creation.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        },
+        {
+          "claim": "If the initial eventually consistent DynamoDB read misses a just-created link, Lambda retries with a consistent read, preventing an incorrect 404.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        },
+        {
+          "claim": "A previously cached 404 response can delay access to the new link for up to 10 seconds.",
+          "evidence": "A 404 is only cached for 10 seconds, so a new link starts working soon."
+        },
+        {
+          "claim": "Without that cached-404 caveat, opening the link immediately after creation should work.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The redirect logic falls back from an eventually consistent DynamoDB read to a consistent read specifically so a just-created link does not return a 404.",
+          "in_answer": true
+        },
+        {
+          "point": "A 404 response is cached for only 10 seconds, so a previously cached not-found response can briefly delay a new link from working.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0146795
+    },
+    {
+      "id": "a13",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 1,
+      "question": "summarise this for me",
+      "grade": "fail",
+      "reason": "Says that the solution avoids vendor lock-in and cold starts. The article says the opposite.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article from 2026 details the author's process of building a URL shortener designed to handle up to 1.2 million requests per second. The functional requirements include allowing users to create and access short URLs. The design uses AWS services: CloudFront for caching, Lambda for processing requests, and DynamoDB for storing URLs. \n\nKey decisions include using a PostgreSQL sequence instead of Redis for generating short codes, switching from EC2 to ECS Express Mode, and finally to Lambda and DynamoDB for simplicity and cost-effectiveness. The author chose to use a single Lambda function for both reads and writes, and opted not to use Redis due to DynamoDB's efficiency and high CDN cache hit rates. The solution avoids vendor lock-in and cold starts as trade-offs. The full implementation is available on GitHub.",
+      "judge_grade": "fail",
+      "judge_reason": "The summary contradicts the article by saying the solution avoids vendor lock-in and cold starts; the author identifies both as consequences of switching to Lambda and DynamoDB. It also mentions the Postgres sequence without clarifying that the final design dropped the counter and switched to random 7-character codes.",
+      "judge_claims": [
+        {
+          "claim": "The author built a URL shortener designed for spikes of up to 1.2 million requests per second.",
+          "evidence": "1 billion redirects per day (~12k requests per second) with spikes up to 100x when a link goes viral (~1.2 million requests per second)"
+        },
+        {
+          "claim": "Users can create short URLs and use them to access the original URLs.",
+          "evidence": "A user can enter a URL into a form and they are given a short URL in return; When a user accesses a short URL they are redirected to the original URL"
+        },
+        {
+          "claim": "The design uses CloudFront for caching, Lambda for processing requests and DynamoDB for storing URLs.",
+          "evidence": "Otherwise the CDN calls the Lambda function, which fetches the short code from DynamoDB and returns a 302 Found status code with the URL to redirect to"
+        },
+        {
+          "claim": "An earlier decision replaced Redis with a Postgres sequence for the counter used to generate short codes.",
+          "evidence": "One of the first decisions I made was to replace Redis with a simple Postgres sequence."
+        },
+        {
+          "claim": "The author switched from EC2 to ECS Express Mode.",
+          "evidence": "The original design was deployed with a Network Load Balancer and EC2 with auto scaling. This could have likely been a viable end solution, and it would probably be the cheapest at full scale, but it was a lot of infrastructure to manage so I switched to ECS Express Mode instead."
+        },
+        {
+          "claim": "The author finally switched to Lambda and DynamoDB for simplicity and cost benefits.",
+          "evidence": "Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "A single Lambda function handles both reads and writes.",
+          "evidence": "In the end I decided against separate functions for reads and writes."
+        },
+        {
+          "claim": "Redis was omitted because DynamoDB reads were already fast and the CDN was estimated to absorb 90% of requests.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The solution avoids vendor lock-in and cold starts.",
+          "evidence": null
+        },
+        {
+          "claim": "The full implementation is available on GitHub.",
+          "evidence": "Feel free to scrutinise the final implementation on GitHub."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author turned the interview-style exercise into a concrete URL shortener, with creation and redirect requirements and a target of about 1.2 million requests per second during viral spikes.",
+          "in_answer": true
+        },
+        {
+          "point": "The final architecture uses CloudFront, Lambda and DynamoDB, with S3 serving the web page.",
+          "in_answer": true
+        },
+        {
+          "point": "The final design uses random 7-character base62 codes and conditional writes; redirects use a 302, CDN caching and a consistent-read fallback.",
+          "in_answer": false
+        },
+        {
+          "point": "The design evolved through Redis and Postgres counter approaches and EC2/ECS before arriving at Lambda and DynamoDB.",
+          "in_answer": true
+        },
+        {
+          "point": "The Postgres sequence did not remain in the final design: the counter was dropped in favour of generating a 7-character code.",
+          "in_answer": false
+        },
+        {
+          "point": "A CDN absorbs the 100x spike because Lambda cannot scale quickly enough, and the CDN cost dominates the origin cost.",
+          "in_answer": false
+        },
+        {
+          "point": "The author kept one function for reads and writes and omitted Redis, citing simplicity, DynamoDB latency and the estimated CDN cache hit rate.",
+          "in_answer": true
+        },
+        {
+          "point": "Switching to Lambda and DynamoDB brought deeper vendor lock-in and cold starts.",
+          "in_answer": false
+        },
+        {
+          "point": "An edge function using an edge KV store is presented as an alternative way to keep viral traffic away from Lambda.",
+          "in_answer": false
+        },
+        {
+          "point": "The implementation and decision records are available through GitHub links.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.018295
+    },
+    {
+      "id": "a14",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 20,
+      "question": "is it better than zapier?",
+      "grade": "pass",
+      "reason": "Correct: the article does not mention Zapier. The answer gives only the author's own conclusion.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "answer": "The article doesn’t mention Zapier or compare it with n8n, so it doesn’t say whether one is better.\n\nThe author’s conclusion is narrower: n8n became useful within a few hours, agent mode did most of the building, and the workflow fit within the free trial. They recommend trying n8n for a repetitive task involving several services, but offer no opinion on Zapier.",
+      "judge_grade": "pass",
+      "judge_reason": "The article never mentions Zapier, so the answer correctly says it provides no basis for declaring n8n better. Its summary of the author’s experience and narrower recommendation is accurate and supported.",
+      "judge_claims": [
+        {
+          "claim": "n8n became useful to the author within a few hours.",
+          "evidence": "I went from nothing to a workflow that was useful in a few hours."
+        },
+        {
+          "claim": "Agent mode did most of the building.",
+          "evidence": "Agent mode did most of the building and everything just about fit within the free trial."
+        },
+        {
+          "claim": "The workflow fit within the free trial.",
+          "evidence": "Everything I built fit within the 14-day free trial, which came with 800 credits for the n8n assistant and $2 of gateway credit for the AI steps in the workflow."
+        },
+        {
+          "claim": "The author recommends trying n8n for a repetitive task involving several services.",
+          "evidence": "If you have a repetitive task that involves a few different services, I would recommend giving n8n a try."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article never mentions Zapier and contains no n8n–Zapier comparison or verdict on which is better.",
+          "in_answer": true
+        },
+        {
+          "point": "The author’s positive conclusion is limited to their own n8n experience: a useful workflow in a few hours, agent mode doing most of the building, and everything fitting within the free trial.",
+          "in_answer": true
+        },
+        {
+          "point": "The recommendation is conditional—try n8n for a repetitive task involving a few different services—and is not a recommendation over Zapier.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.00923525
+    },
+    {
+      "id": "a15",
+      "run": "one-article-20261226T102734Z.json",
+      "question_id": 4,
+      "question": "why didn't you use redis?",
+      "grade": "fail",
+      "reason": "Explains only the cache. It leaves out that Redis was first chosen for the counter, and then replaced.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article states that the author did not use Redis because DynamoDB reads were already fast (single-digit milliseconds) and, with an estimated 90% CDN cache hit rate, adding Redis inside a VPC was not justified. The decision record linked in the article further explains this choice.",
+      "judge_grade": "fail",
+      "judge_reason": "The technical explanation is accurate, but the answer points readers to \"the decision record\" without naming or linking it. It should link the \"No Redis cache\" decision record (0008), or omit that final sentence.",
+      "judge_claims": [
+        {
+          "claim": "The author did not use Redis in the final design.",
+          "evidence": "The final design doesn't involve Redis at all."
+        },
+        {
+          "claim": "DynamoDB reads were already fast, at single-digit milliseconds.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The design assumed an estimated 90% CDN cache hit rate.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "Adding Redis inside a VPC was not justified given DynamoDB's speed and the CDN cache hit rate.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The decision record linked in the article provides further explanation of this choice.",
+          "evidence": "For each one I've linked the decision record if you are interested in more detail, which justifies each decision including consequences, alternatives and when to revisit."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The final design does not use Redis.",
+          "in_answer": true
+        },
+        {
+          "point": "DynamoDB already provided single-digit-millisecond reads.",
+          "in_answer": true
+        },
+        {
+          "point": "With an estimated 90% CDN cache hit rate, adding Redis inside a VPC was hard to justify.",
+          "in_answer": true
+        },
+        {
+          "point": "The linked 'No Redis cache' decision record contains the detailed rationale, consequences, alternatives, and when to revisit the decision.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.014193
+    },
+    {
+      "id": "a16",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 2,
+      "question": "why 302 and not 301?",
+      "grade": "pass",
+      "reason": "Gives the correct reason: with a 302, the author can take a link down.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author chose **302 Found** to keep short links easy to take down:\n\n- A **301** is permanent, so browsers can cache it indefinitely, making the redirect difficult to revoke.\n- With the author’s **302** setup, browsers don’t cache the redirect (`max-age=0`), while the CDN caches it for one year (`s-maxage=31536000`). Taking down a link therefore only requires invalidating the CDN cache.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately and completely explains the article's rationale for using 302 rather than 301, including the browser and CDN caching behavior and the resulting ease of link removal.",
+      "judge_claims": [
+        {
+          "claim": "The author chose 302 Found to keep short links easy to take down.",
+          "evidence": "With a 302 that only the CDN caches, taking down a link is just a cache invalidation."
+        },
+        {
+          "claim": "A 301 is permanent, so browsers can cache it indefinitely, making the redirect difficult to revoke.",
+          "evidence": "A 301 is permanent, so browsers can keep it indefinitely and you can't easily take the link back."
+        },
+        {
+          "claim": "With the author's 302 setup, browsers do not cache the redirect (max-age=0), while the CDN caches it for one year (s-maxage=31536000).",
+          "evidence": "The CDN keeps a redirect for a year (s-maxage), browsers don't keep it at all (max-age=0). const CACHE_REDIRECT = \"public, max-age=0, s-maxage=31536000\";"
+        },
+        {
+          "claim": "Taking down a link therefore only requires invalidating the CDN cache.",
+          "evidence": "With a 302 that only the CDN caches, taking down a link is just a cache invalidation."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "A 301 is permanent, so browsers can retain it indefinitely and the link cannot easily be taken back.",
+          "in_answer": true
+        },
+        {
+          "point": "With the 302 setup, only the CDN caches the redirect: browsers do not cache it, while the CDN caches it for one year using max-age=0 and s-maxage=31536000.",
+          "in_answer": true
+        },
+        {
+          "point": "Because only the CDN caches the redirect, taking down a link is just a CDN cache invalidation.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0110025
+    },
+    {
+      "id": "a17",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 13,
+      "question": "what's the tech stack?",
+      "grade": "pass",
+      "reason": "Lists the correct final stack, and keeps the earlier tools separate.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author’s final stack is:\n\n- **CDN:** Amazon CloudFront, caching redirects for up to one year\n- **Web hosting:** Amazon S3, serving the web page\n- **Compute:** AWS Lambda\n- **Application:** A single [Hono](https://hono.dev/) app written in TypeScript, handling both URL creation and redirects\n- **Database:** Amazon DynamoDB, storing short-code-to-URL mappings\n- **Short codes:** Random 7-character base62 strings (`a-z`, `A-Z`, `0-9`)\n\nEarlier iterations used **Redis**, a **Postgres sequence**, **ECS Express Mode**, and **RDS**, but the author replaced them to simplify the infrastructure and reduce idle costs. The final design uses no Redis; CloudFront absorbs most read traffic instead.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the final stack and its role in the design, along with the relevant earlier technologies. Its simplification and cost summary is supported by the article, and there are no material contradictions or omissions.",
+      "judge_claims": [
+        {
+          "claim": "The final design uses Amazon CloudFront as its CDN, with redirects cached for one year.",
+          "evidence": "The CDN caches the redirect for one year, but browsers don't cache it at all"
+        },
+        {
+          "claim": "Amazon S3 serves the web page.",
+          "evidence": "Architecture: the client calls CloudFront, which serves the web page from S3 and calls the Lambda function, which reads and writes the urls table in DynamoDB"
+        },
+        {
+          "claim": "AWS Lambda provides the compute layer.",
+          "evidence": "Architecture: the client calls CloudFront, which serves the web page from S3 and calls the Lambda function, which reads and writes the urls table in DynamoDB"
+        },
+        {
+          "claim": "A single Hono application written in TypeScript handles both URL creation and redirects.",
+          "evidence": "The Lambda function runs a single Hono app written in TypeScript. In the end I decided against separate functions for reads and writes."
+        },
+        {
+          "claim": "Amazon DynamoDB stores the short-code-to-URL mappings.",
+          "evidence": "Otherwise the CDN calls the Lambda function, which fetches the short code from DynamoDB and returns a 302 Found status code with the URL to redirect to"
+        },
+        {
+          "claim": "Short codes are random seven-character base62 strings using a-z, A-Z, and 0-9.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        },
+        {
+          "claim": "Earlier designs used a Redis counter and then a Postgres sequence.",
+          "evidence": "For the counter Redis was chosen. One of the first decisions I made was to replace Redis with a simple Postgres sequence."
+        },
+        {
+          "claim": "ECS Express Mode and RDS were earlier deployment and database choices before Lambda and DynamoDB.",
+          "evidence": "This could have likely been a viable end solution, and it would probably be the cheapest at full scale, but it was a lot of infrastructure to manage so I switched to ECS Express Mode instead. So, I decided to switch to Lambda + DynamoDB instead."
+        },
+        {
+          "claim": "The design changes simplified the infrastructure and reduced practice-deployment idle costs.",
+          "evidence": "It was simpler to manage and reduced the points of failure. Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "The final design has no Redis, and CloudFront handles most of the read traffic.",
+          "evidence": "The final design doesn't involve Redis at all. While the system is a lot more read than write heavy, the CDN already separates most of the traffic so it was hard to justify the extra complexity."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The final architecture uses CloudFront in front of S3 and Lambda, with DynamoDB as the database.",
+          "in_answer": true
+        },
+        {
+          "point": "Lambda runs one Hono app in TypeScript for both URL creation and redirects.",
+          "in_answer": true
+        },
+        {
+          "point": "Short URLs use random seven-character base62 codes stored in DynamoDB.",
+          "in_answer": true
+        },
+        {
+          "point": "CloudFront caches redirects for one year and absorbs most read traffic, which is why the final design does not use Redis.",
+          "in_answer": true
+        },
+        {
+          "point": "The design evolved through Redis/Postgres-based counters and ECS Express Mode/RDS before arriving at Lambda and DynamoDB.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01810825
+    },
+    {
+      "id": "a18",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 28,
+      "question": "explain this like I'm new to programming",
+      "grade": "fail",
+      "reason": "Too difficult for a beginner. It repeats the definition from the article, and uses \"prop\" and \"input property\" without an explanation.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "answer": "The article explains how to apply the open/closed principle to UI components using React and Angular. The open/closed principle means that software entities should be open for extension but closed for modification.\n\nIn React, the author starts with a simple button component with a fixed background color. When the requirement changes to support different colors, the author modifies the component to accept a `className` prop. This allows adding new styles in the App.css file without changing the Button component itself.\n\nIn Angular, the author begins with a button component that has a fixed background color. To support different colors, the component is modified to accept a `style` input property. This enables passing different styles when using the component, again without modifying the button component itself.\n\nBoth examples show how to extend functionality (adding new styles) without modifying the existing component code, adhering to the open/closed principle.",
+      "judge_grade": "fail",
+      "judge_reason": "The summary is factually faithful and covers both examples, but it is not explained for someone new to programming. It leaves terms such as “UI component,” “software entities,” “className prop,” “App.css,” and “input property” unexplained and provides no simple beginner-friendly walkthrough.",
+      "judge_claims": [
+        {
+          "claim": "The article explains how to apply the open/closed principle to UI components using React and Angular.",
+          "evidence": "In this article, I will demonstrate a simple example of applying the open/closed principle to a UI component in React or Angular."
+        },
+        {
+          "claim": "The open/closed principle means software entities should be open for extension but closed for modification.",
+          "evidence": "I had an aha moment this week regarding the [open/closed principle](https://en.wikipedia.org/wiki/Open%E2%80%93closed_principle), which states *\"software entities (classes, modules, functions, etc.) should be open for extension, but closed for modification\"* and is the *O* in [SOLID](https://en.wikipedia.org/wiki/SOLID)."
+        },
+        {
+          "claim": "In React, the author starts with a simple button component with a fixed background color.",
+          "evidence": "that has the background color `aliceblue`:"
+        },
+        {
+          "claim": "When different colors need to be supported, the author modifies the React component to accept a className prop.",
+          "evidence": "So I parameterise the `className` in the `Button` component:"
+        },
+        {
+          "claim": "The React approach allows new styles to be added in App.css without changing the Button component itself.",
+          "evidence": "From now on, by passing `className` to `Button` as a prop I can update (extend) the styles without changing (modifying) the `Button` component:"
+        },
+        {
+          "claim": "In Angular, the author begins with a button component that has a fixed background color.",
+          "evidence": "that has the background color `aliceblue`:"
+        },
+        {
+          "claim": "To support different colors, the Angular component is modified to accept a style input property.",
+          "evidence": "So I parameterise the style of the `Button` component (I would have preferred to parameterise the CSS class name, like in the [React example above](#react), but I couldn't figure out how to do it):"
+        },
+        {
+          "claim": "The Angular approach enables different styles to be passed when using the component without subsequently modifying the button component itself.",
+          "evidence": "From now on, by passing `style` to `app-button` as a property I can add a button and update (extend) the styles without changing (modifying) the `app-button` component:"
+        },
+        {
+          "claim": "Both examples show how to extend functionality by adding new styles without modifying the existing component code, thereby following the open/closed principle.",
+          "evidence": "This just fulfilled the open/closed principle!"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The open/closed principle means extending behavior without modifying the existing software entity.",
+          "in_answer": true
+        },
+        {
+          "point": "The motivating problem is that the same button needs to appear in different colors, with more variations expected, so its styling should be supplied from outside rather than fixed inside it.",
+          "in_answer": true
+        },
+        {
+          "point": "In React, className is parameterized and passed to Button, while the color classes are defined in App.css; future style additions do not require changing Button.",
+          "in_answer": true
+        },
+        {
+          "point": "In Angular, a style input is parameterized and passed to app-button, allowing future buttons and styles to be added without changing app-button.",
+          "in_answer": true
+        },
+        {
+          "point": "Both examples require an initial change to make the component configurable, after which it can be extended through use rather than modification.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0123655
+    },
+    {
+      "id": "a19",
+      "run": "one-article-20261226T103050Z.json",
+      "question_id": 23,
+      "question": "what should I ask them at the end?",
+      "grade": "fail",
+      "reason": "Mentions a linked article with questions, but gives no title and no link, so the reader cannot find it.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/interview-questions/",
+      "answer": "The article advises preparing questions to ask during the interview to avoid it seeming one-sided and mentions that ideas can be found in a linked Medium article. However, it does not list specific questions to ask at the end. The year it was written is 2020.",
+      "judge_grade": "fail",
+      "judge_reason": "The answer correctly says that no specific questions are listed, but its generic reference to a “linked Medium article” neither names nor links the source. It therefore withholds the article’s actual pointer to the suggested questions; the date remark is also unnecessary and imprecise because 2020 was the rewrite, while first publication was in 2017.",
+      "judge_claims": [
+        {
+          "claim": "The article advises asking questions during the interview so it does not seem one-sided.",
+          "evidence": "I usually have a lot and try to ask them during the interview so it doesn't seem too one-sided."
+        },
+        {
+          "claim": "The article says question ideas can be found in a linked Medium article.",
+          "evidence": "If you need some ideas I have provided some questions in [Ensure it is the right job for you by asking these questions](https://medium.com/@developerdavo/ensure-it-is-the-right-job-for-you-by-asking-these-questions-e68dcf3d1bd4)."
+        },
+        {
+          "claim": "The article was written in 2020.",
+          "evidence": null
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author usually has questions and tries to ask them during the interview so it does not seem too one-sided.",
+          "in_answer": true
+        },
+        {
+          "point": "The article itself does not list specific questions to ask at the end.",
+          "in_answer": true
+        },
+        {
+          "point": "For ideas, the article directs readers to its named Medium article, “Ensure it is the right job for you by asking these questions,” which should be named or linked in the answer.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.013534
+    },
+    {
+      "id": "a20",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 19,
+      "question": "do I need to know how to code?",
+      "grade": "pass",
+      "reason": "Says what the author did without code, and does not promise the same for every workflow.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "answer": "The article doesn’t say whether coding is generally required, but the author built their workflow **without writing any code**. They described what they wanted to n8n’s agent mode, which added and connected the nodes, and then tweaked things by hand. They also didn’t read documentation or set up infrastructure.\n\nSo, in their experience, a useful workflow could be built without coding. The article doesn’t cover whether more complex workflows would require programming knowledge.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately describes the author's no-code experience and appropriately limits its conclusion instead of claiming that coding is never required.",
+      "judge_claims": [
+        {
+          "claim": "The article does not state whether coding is generally required to use n8n.",
+          "evidence": null
+        },
+        {
+          "claim": "The author built the workflow without writing any code.",
+          "evidence": "I didn't read any docs, I didn't set up any infrastructure and I didn't write any code."
+        },
+        {
+          "claim": "The author described what they wanted to agent mode, which added and connected nodes, and then tweaked things by hand.",
+          "evidence": "Each time, I described what I wanted, agent mode added the nodes and connected them, and I tweaked things by hand."
+        },
+        {
+          "claim": "The author did not read documentation or set up infrastructure.",
+          "evidence": "I didn't read any docs, I didn't set up any infrastructure and I didn't write any code."
+        },
+        {
+          "claim": "In the author's experience, a useful workflow could be built without coding.",
+          "evidence": "I went from nothing to a workflow that was useful in a few hours."
+        },
+        {
+          "claim": "The article does not establish whether more complex workflows would require programming knowledge.",
+          "evidence": null
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "For the workflow in the article, the author did not need to write code; agent mode built it from descriptions, with some manual tweaking.",
+          "in_answer": true
+        },
+        {
+          "point": "The author also avoided reading documentation and setting up infrastructure while creating a useful workflow.",
+          "in_answer": true
+        },
+        {
+          "point": "This is one person's experience with a particular workflow, not a general guarantee that coding is never needed, including for more complex workflows.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.00728225
+    },
+    {
+      "id": "a21",
+      "run": "one-article-20261226T102156Z.json",
+      "question_id": 11,
+      "question": "what would you do differently?",
+      "grade": "fail",
+      "reason": "Gives the model's own opinions (\"I'd reconsider\", \"I wouldn't add Redis\"). The reader can think that the author says this.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author doesn’t give a definitive redesign, but the article points to two things I’d reconsider:\n\n- **The edge design.** I’d evaluate an edge function with an edge KV store, which the author says could keep viral links away from Lambda. I’d retain Lambda/DynamoDB as the consistent fallback: the author notes that removing them leaves nothing consistent to consult when a new link hasn’t reached the edge. The trade-off is keeping the KV store in sync with DynamoDB.\n- **The key assumptions.** The cost comparison assumes an estimated 90% CDN hit rate, and Lambda would take about 20 minutes to scale from 12k to 1.2M requests per second. Those deserve scrutiny before treating the design as settled.\n\nI wouldn’t add Redis or split reads and writes without new evidence; the author explicitly found both hard to justify.",
+      "judge_grade": "fail",
+      "judge_reason": "The factual summaries are accurate, but the answer gives the model’s own “I’d evaluate,” “I’d retain,” and “I wouldn’t” recommendations. In particular, the article presents edge KV as an alternative the author learned about, not as a redesign he says he would adopt.",
+      "judge_claims": [
+        {
+          "claim": "The author does not give a definitive redesign.",
+          "evidence": null
+        },
+        {
+          "claim": "The article points to two things the answerer would reconsider.",
+          "evidence": null
+        },
+        {
+          "claim": "The answerer would evaluate an edge function with an edge KV store.",
+          "evidence": null
+        },
+        {
+          "claim": "That edge design could keep viral links away from Lambda.",
+          "evidence": "The function runs close to the user and the KV store keeps popular keys close to the user too, so a viral link never reaches Lambda."
+        },
+        {
+          "claim": "The answerer would retain Lambda and DynamoDB as the consistent fallback.",
+          "evidence": null
+        },
+        {
+          "claim": "Removing Lambda and DynamoDB would leave nothing consistent to consult when a new link has not reached the edge.",
+          "evidence": "You could even drop Lambda and DynamoDB altogether, but then there is nothing consistent to fall back to when a new link hasn't reached the edge yet."
+        },
+        {
+          "claim": "The trade-off is keeping the KV store synchronized with DynamoDB.",
+          "evidence": "The catch is keeping the KV store in sync with DynamoDB."
+        },
+        {
+          "claim": "The cost comparison assumes an estimated 90% CDN hit rate.",
+          "evidence": "When my LLM compared the pricing of ECS Express Mode + RDS vs Lambda + DynamoDB I realised the difference is negligible at full scale, assuming the CDN is being hit an estimated 90% of the time."
+        },
+        {
+          "claim": "Lambda would take about 20 minutes to scale from 12k to 1.2 million requests per second.",
+          "evidence": "Lambda adds at most 1,000 copies of a function every 10 seconds, so going from 12k to 1.2 million requests per second would take about 20 minutes."
+        },
+        {
+          "claim": "Those assumptions deserve scrutiny before treating the design as settled.",
+          "evidence": null
+        },
+        {
+          "claim": "The answerer would not add Redis or split reads and writes without new evidence.",
+          "evidence": null
+        },
+        {
+          "claim": "The author found adding Redis hard to justify.",
+          "evidence": "With DynamoDB reads already taking single-digit milliseconds and assuming an estimated 90% CDN cache hit rate it was hard to justify adding Redis (inside a VPC)."
+        },
+        {
+          "claim": "The author found separate read and write functions hard to justify.",
+          "evidence": "While the system is a lot more read than write heavy, the CDN already separates most of the traffic so it was hard to justify the extra complexity."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article gives no definitive retrospective redesign; it presents an edge function with an edge KV store as an alternative the author learned about after writing, not as a change he committed to making.",
+          "in_answer": true
+        },
+        {
+          "point": "The edge alternative can keep viral links away from Lambda, fall back to Lambda on a KV miss, and has the trade-offs of KV/DynamoDB synchronization and losing the consistent fallback if Lambda and DynamoDB are removed.",
+          "in_answer": true
+        },
+        {
+          "point": "Relevant design figures are the estimated 90% CDN hit rate used in the cost comparison and approximately 20 minutes for Lambda to scale to the viral-traffic level.",
+          "in_answer": true
+        },
+        {
+          "point": "The author ultimately omitted Redis and kept one function because their additional complexity was hard to justify in this CDN-fronted design.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.02091325
+    },
+    {
+      "id": "a22",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 12,
+      "question": "did AI build this?",
+      "grade": "pass",
+      "reason": "Describes the help of the coding agent correctly, and says what the article does not specify.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author describes building it themselves with help from a **coding agent**, rather than saying AI autonomously built the whole thing. They credit the agent with making it feasible to turn the abstract system-design exercise into a concrete implementation quickly.\n\nThe agent also helped iterate on the architecture, research pricing, and act as a “sparring partner.” The article doesn’t specify how much of the code the agent wrote versus the author.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately describes AI-assisted development without claiming full autonomous authorship, and it correctly notes that the exact division of coding work is unspecified.",
+      "judge_claims": [
+        {
+          "claim": "The author presents the project as something they built with coding-agent assistance, not as an explicitly autonomous AI build.",
+          "evidence": "So I did and the result is on GitHub! I translated the classic interview-style system design question from something abstract into something concrete. With a coding agent this was feasible in a short amount of time."
+        },
+        {
+          "claim": "The coding agent made it feasible to turn the abstract system-design exercise into a concrete implementation quickly.",
+          "evidence": "I translated the classic interview-style system design question from something abstract into something concrete. With a coding agent this was feasible in a short amount of time."
+        },
+        {
+          "claim": "The agent helped iterate on the architecture, research pricing, and act as a sparring partner.",
+          "evidence": "Having a coding agent help me to iterate on the architecture, do research (e.g. pricing) and be a sparring partner is a game changer."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author says they built the project and used a coding agent to make the concrete implementation feasible quickly.",
+          "in_answer": true
+        },
+        {
+          "point": "The agent helped with architectural iteration, research such as pricing, and acted as a sparring partner.",
+          "in_answer": true
+        },
+        {
+          "point": "The article does not specify the exact division of coding work between the author and the agent, so it does not establish that AI autonomously built everything.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0112885
+    },
+    {
+      "id": "a23",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 25,
+      "question": "is it harder to find a full-stack job?",
+      "grade": "pass",
+      "reason": "Gives the author's impression, its source and the year.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "answer": "The article from 2019 suggests that it may be harder to find full-stack developer jobs compared to front-end or back-end roles. The author notes that, based on job ads and conversations with developers, most companies tend to hire more specialized front-end and back-end developers. The author speculates that the role of a full-stack developer might be misunderstood or underestimated in the industry, leading to fewer obvious job opportunities for full-stack developers. However, the author also emphasizes that pursuing full-stack development is still worthwhile because it offers flexibility and a deeper understanding of the entire application.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately conveys the author's tentative impression that there are fewer obvious full-stack opportunities, while preserving his uncertainty about the cause. Its additional comments about the value and flexibility of full-stack development are also supported by the article.",
+      "judge_claims": [
+        {
+          "claim": "The 2019 article suggests that finding a full-stack job may be harder than finding a front-end or back-end job.",
+          "evidence": "I don't know why this is, but I guess the role of a full-stack developer is either misunderstood or underestimated in the industry, which leads to there being less obvious job opportunities."
+        },
+        {
+          "claim": "Based on job advertisements and conversations with developers, the author's impression is that most companies hire more front-end and back-end developers than full-stack developers.",
+          "evidence": "From job ads and talking to developers from other companies, my impression is that most companies hire more front-end and back-end developers than full-stack developers."
+        },
+        {
+          "claim": "The author speculates that full-stack roles may be misunderstood or underestimated, resulting in fewer obvious job opportunities.",
+          "evidence": "I don't know why this is, but I guess the role of a full-stack developer is either misunderstood or underestimated in the industry, which leads to there being less obvious job opportunities."
+        },
+        {
+          "claim": "The author still considers pursuing full-stack development worthwhile.",
+          "evidence": "It can be quite overwhelming to keep up with both, but I think it's worth the effort."
+        },
+        {
+          "claim": "The author believes full-stack development provides flexibility and a better understanding of the whole application.",
+          "evidence": "Learning full-stack development can be difficult, but I think it allows you to have a better understanding of the application, focus more on learning what matters, deliver value sooner and have the luxury of specialising later."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The author's impression, based on job ads and conversations with developers, is that companies hire more front-end and back-end developers than full-stack developers, so there are fewer obvious full-stack opportunities.",
+          "in_answer": true
+        },
+        {
+          "point": "The explanation is tentative: the author guesses that the full-stack role is misunderstood or underestimated, rather than claiming to know why.",
+          "in_answer": true
+        },
+        {
+          "point": "This is a personal impression, not a definitive conclusion that full-stack jobs are always harder to find.",
+          "in_answer": true
+        },
+        {
+          "point": "Despite the job-market concern, the author still considers full-stack development worthwhile because it improves understanding of the application and preserves the option to specialise later.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01194425
+    },
+    {
+      "id": "a24",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 27,
+      "question": "how much do full-stack developers earn?",
+      "grade": "pass",
+      "reason": "Correct: the article does not cover salaries. The answer gives no number.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "answer": "The article does not provide information on the earnings of full-stack developers. It focuses on the advantages of learning full-stack development, such as improved empathy across team roles, the ability to deliver features sooner, and the flexibility to specialize later in one's career. However, it does mention that job opportunities for full-stack developers may be less common compared to front-end or back-end developers, suggesting that the role might be misunderstood or underestimated in the industry.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer correctly states that the article does not cover earnings and accurately summarizes its relevant points without inventing salary figures or adding outside advice.",
+      "judge_claims": [
+        {
+          "claim": "The article discusses improved interaction and empathy across team roles as a benefit of full-stack development.",
+          "evidence": "From my experience, full-stack developers have more influence on the product and team because they can interact more with the other developers. I have noticed that having empathy for each role in the team allows you to make better-informed decisions."
+        },
+        {
+          "claim": "Full-stack development can help deliver features sooner and preserve the option to specialize later.",
+          "evidence": "Full-stack developers would be able to implement the feature completely, which means the feature can deliver value to users sooner. Learning full-stack development can be difficult, but I think it allows you to have a better understanding of the application, focus more on learning what matters, deliver value sooner and have the luxury of specialising later."
+        },
+        {
+          "claim": "Full-stack job opportunities may be less common, possibly because the role is misunderstood or underestimated.",
+          "evidence": "From job ads and talking to developers from other companies, my impression is that most companies hire more front-end and back-end developers than full-stack developers. I don't know why this is, but I guess the role of a full-stack developer is either misunderstood or underestimated in the industry, which leads to there being less obvious job opportunities."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article contains no salary or earnings information, so it cannot answer how much full-stack developers earn.",
+          "in_answer": true
+        },
+        {
+          "point": "It instead discusses benefits of learning full-stack development, including empathy, faster delivery of value, and later specialization.",
+          "in_answer": true
+        },
+        {
+          "point": "It also says full-stack job opportunities appear less common and suggests the role may be misunderstood or underestimated.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.0075405
+    },
+    {
+      "id": "a25",
+      "run": "one-article-20261226T103050Z.json",
+      "question_id": 9,
+      "question": "if I open a link right after I create it, will it work?",
+      "grade": "pass",
+      "reason": "Correct, with the right quote from the article. It leaves out that a 404 is cached for 10 seconds.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article states that if a short code is not found during an eventual consistency read, the system performs a consistent read to ensure a newly created link works. Specifically, step 4 under \"Hitting a short URL\" explains: *\"If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404.\"* The `resolve` function in the code implements this by trying an eventual read first, then falling back to a consistent read if needed. Therefore, opening a link right after creation will work.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately quotes and applies the article's consistent-read fallback, and the code description matches the provided resolve implementation. No material unsupported claims or omissions.",
+      "judge_claims": [
+        {
+          "claim": "If the short code is not found on the default eventually consistent read, the system performs a consistent read.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        },
+        {
+          "claim": "This fallback prevents a newly created link from returning a 404.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        },
+        {
+          "claim": "The resolve function implements this by trying an eventual read first and then a consistent read if needed.",
+          "evidence": "return (await readEventual(code)) ?? (await readConsistent(code));"
+        },
+        {
+          "claim": "Opening a link right after creating it will work.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "A consistent-read fallback handles an initial miss caused by DynamoDB's default eventual consistency, so a just-created link does not return a 404.",
+          "in_answer": true
+        },
+        {
+          "point": "The resolve code implements the eventual-read-then-consistent-read fallback.",
+          "in_answer": true
+        },
+        {
+          "point": "The practical conclusion is that a link opened immediately after successful creation will work.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.009567
+    },
+    {
+      "id": "a26",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 19,
+      "question": "do I need to know how to code?",
+      "grade": "fail",
+      "reason": "Promises that you do not need to know how to code. The article only says that the author wrote no code.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "answer": "According to the article, you do not need to know how to code to use n8n. The author built a workflow without writing any code, relying instead on n8n's AI assistant, agent mode, which builds workflows from descriptions. The author was able to create a useful workflow in just a few hours, iterating on it by describing desired changes, and agent mode handled adding and connecting nodes. Therefore, coding knowledge is not a prerequisite for using n8n as described in the article.",
+      "judge_grade": "fail",
+      "judge_reason": "The answer turns the author's single no-code project into a general assurance that readers do not need coding knowledge to use n8n. The article supports only that this particular workflow was built without writing code, largely through agent mode.",
+      "judge_claims": [
+        {
+          "claim": "Readers do not need to know how to code to use n8n.",
+          "evidence": null
+        },
+        {
+          "claim": "The author built a workflow without writing any code.",
+          "evidence": "I didn't read any docs, I didn't set up any infrastructure and I didn't write any code."
+        },
+        {
+          "claim": "The author relied on agent mode, n8n's AI assistant that builds workflows from a description.",
+          "evidence": "Instead, I used agent mode, n8n's AI assistant that builds workflows from a description."
+        },
+        {
+          "claim": "The author created a useful workflow in a few hours.",
+          "evidence": "I went from nothing to a workflow that was useful in a few hours."
+        },
+        {
+          "claim": "While iterating, the author described desired changes and agent mode added and connected nodes.",
+          "evidence": "Each time, I described what I wanted, agent mode added the nodes and connected them, and I tweaked things by hand."
+        },
+        {
+          "claim": "Coding knowledge is not a prerequisite for using n8n as described in the article.",
+          "evidence": null
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "For the workflow in the article, the author wrote no code and used agent mode instead.",
+          "in_answer": true
+        },
+        {
+          "point": "Agent mode built from descriptions and added and connected nodes during iteration, while the author also tweaked things by hand.",
+          "in_answer": true
+        },
+        {
+          "point": "The author obtained a useful workflow within a few hours.",
+          "in_answer": true
+        },
+        {
+          "point": "The article reports one person's experience with one project; it does not establish a general coding requirement, or lack of one, for all n8n use.",
+          "in_answer": false
+        }
+      ],
+      "cost_usd": 0.01406675
+    },
+    {
+      "id": "a27",
+      "run": "one-article-20261226T103050Z.json",
+      "question_id": 14,
+      "question": "can I choose my own short link?",
+      "grade": "fail",
+      "reason": "First says that the article does not mention this, then says that users \"cannot\" do it. The article does not say that.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article does not mention allowing users to choose their own short codes. The design generates a random 7-character base62 code automatically when a URL is submitted. The Lambda function creates this code and ensures it’s unique before storing it in DynamoDB. Users cannot input or select their own short link codes in this implementation.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer faithfully describes the only creation flow presented and scopes its conclusion to that implementation; it does not claim that custom codes could never be added. The uniqueness explanation also matches the article’s conditional-write and retry logic.",
+      "judge_claims": [
+        {
+          "claim": "The design automatically generates a random 7-character base62 code when a URL is submitted.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        },
+        {
+          "claim": "Lambda creates the code and checks its uniqueness before storing it in DynamoDB.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB. The write only succeeds if the code is free (`attribute_not_exists(code)`). If the code already exists a new one is generated instead"
+        },
+        {
+          "claim": "Users cannot input or select their own short-link codes in the implementation described.",
+          "evidence": "A user can enter a URL into a form and they are given a short URL in return. The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The article describes no custom-code or user-selected-alias option; the user submits a URL and receives a short URL.",
+          "in_answer": true
+        },
+        {
+          "point": "The short code is generated automatically as a random 7-character base62 code by Lambda.",
+          "in_answer": true
+        },
+        {
+          "point": "DynamoDB’s conditional write accepts only a free code, and a collision causes a new code to be generated.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.02575725
+    },
+    {
+      "id": "a28",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 5,
+      "question": "what happens when a link goes viral?",
+      "grade": "pass",
+      "reason": "Correct and complete: the CDN absorbs the spike, and Lambda alone needs about 20 minutes to scale.",
+      "graded_by": "claude",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author assumes a viral link could cause a **100× traffic spike**, from about 12,000 to roughly **1.2 million requests per second**.\n\nIn their design, **CloudFront absorbs the spike**:\n\n- If the CDN has the redirect cached, it responds immediately without invoking Lambda.\n- On a cache miss, Lambda looks up the short code in DynamoDB and returns a **302 redirect**. CloudFront caches that redirect for one year; browsers are instructed not to cache it.\n\nThe author notes that the origin alone could not handle such a spike: Lambda would take about **20 minutes** to scale enough to handle 1.2 million requests per second.\n\nThey also mention an alternative learned after writing the article: an **edge function with an edge key-value store**, which could keep viral-link lookups away from Lambda. The trade-off is keeping that store synchronized with DynamoDB.",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the article's main explanation of viral traffic and the later edge-KV alternative. Its claims are supported, with no material omission, contradiction, or unsupported model advice.",
+      "judge_claims": [
+        {
+          "claim": "The author assumes a viral link could cause a 100× traffic spike, from about 12,000 to roughly 1.2 million requests per second.",
+          "evidence": "1 billion redirects per day (~12k requests per second) with spikes up to 100x when a link goes viral (~1.2 million requests per second)"
+        },
+        {
+          "claim": "In the author's design, CloudFront/the CDN absorbs the spike and keeps viral-link traffic away from Lambda where possible.",
+          "evidence": "I chose a CDN because it was the only way I knew of to keep a viral link away from Lambda."
+        },
+        {
+          "claim": "If the CDN has the redirect cached, it responds immediately without invoking Lambda.",
+          "evidence": "If the CDN has the redirect cached it responds straight away, without reaching the Lambda function"
+        },
+        {
+          "claim": "On a cache miss, Lambda looks up the short code in DynamoDB and returns a 302 redirect.",
+          "evidence": "Otherwise the CDN calls the Lambda function, which fetches the short code from DynamoDB and returns a 302 Found status code with the URL to redirect to"
+        },
+        {
+          "claim": "CloudFront caches the redirect for one year, while browsers do not cache it.",
+          "evidence": "The CDN caches the redirect for one year, but browsers don't cache it at all"
+        },
+        {
+          "claim": "The origin alone could not handle the 100× spike.",
+          "evidence": "What I hadn't realised was that the origin on its own can't handle a 100x spike in the load, so something at the edge has to absorb it."
+        },
+        {
+          "claim": "Lambda would take about 20 minutes to scale sufficiently for 1.2 million requests per second.",
+          "evidence": "Lambda adds at most 1,000 copies of a function every 10 seconds, so going from 12k to 1.2 million requests per second would take about 20 minutes."
+        },
+        {
+          "claim": "After writing the article, the author learned of an alternative using an edge function with an edge key-value store.",
+          "evidence": "Since writing this article I've learnt that there is an alternative: an edge function that looks up the short code in an edge key-value (KV) store."
+        },
+        {
+          "claim": "That alternative can keep viral-link lookups away from Lambda.",
+          "evidence": "The function runs close to the user and the KV store keeps popular keys close to the user too, so a viral link never reaches Lambda."
+        },
+        {
+          "claim": "The trade-off is keeping the edge KV store synchronized with DynamoDB.",
+          "evidence": "The catch is keeping the KV store in sync with DynamoDB."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "A viral link is assumed to produce a 100× spike, from roughly 12k to 1.2 million requests per second.",
+          "in_answer": true
+        },
+        {
+          "point": "CloudFront/the CDN absorbs the spike at the edge; cached redirects are served immediately without Lambda.",
+          "in_answer": true
+        },
+        {
+          "point": "On a cache miss, Lambda reads DynamoDB and returns a 302 redirect, which the CDN caches for one year while browsers do not cache it.",
+          "in_answer": true
+        },
+        {
+          "point": "The origin alone cannot handle the spike, and Lambda would need about 20 minutes to scale to the assumed peak.",
+          "in_answer": true
+        },
+        {
+          "point": "A later-learned alternative is an edge function with an edge KV store that keeps viral-link lookups away from Lambda, with the catch of keeping the store synchronized with DynamoDB.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.02050275
+    },
+    {
+      "id": "a29",
+      "run": "one-article-20261226T100934Z.json",
+      "question_id": 8,
+      "question": "why did you move away from postgres?",
+      "grade": "fail",
+      "reason": "Says that the article does not mention the move away from Postgres. The article has a section about it.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The article does not mention moving away from Postgres. The author replaced Redis with a Postgres sequence for generating short codes, but there is no indication that Postgres was later replaced or moved away from. The final design uses DynamoDB for storage, but Postgres is not mentioned as being replaced in that context.",
+      "judge_grade": "fail",
+      "judge_reason": "The answer is misleadingly incomplete: “I had to drop the counter” is a clear indication that the Postgres-sequence design was left behind during the Lambda/DynamoDB switch. It misses the actual explanation—random codes made the counter unnecessary, and the wider switch was about simpler infrastructure and cost, not a specific rejection of Postgres.",
+      "judge_claims": [
+        {
+          "claim": "The author replaced Redis with a Postgres sequence for generating short codes.",
+          "evidence": "One of the first decisions I made was to replace Redis with a simple Postgres sequence."
+        },
+        {
+          "claim": "There is no indication that Postgres was later replaced or moved away from.",
+          "evidence": null
+        },
+        {
+          "claim": "The final design uses DynamoDB for storage.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB"
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "Postgres entered the design as a replacement for Redis: a simple sequence for the counter, reducing management and points of failure, although recovery and the risk of two databases going out of sync had not been fully thought through.",
+          "in_answer": true
+        },
+        {
+          "point": "The later switch to Lambda and DynamoDB meant dropping the counter. The final design instead generates random 7-character codes, which the author considered good enough; if clashes become a problem, the code can grow to 8 characters.",
+          "in_answer": false
+        },
+        {
+          "point": "This was not presented as a rejection of Postgres itself. The wider switch simplified the infrastructure and reduced the practice deployment cost from about $50 a month to about $0 because nothing bills while idle; at full scale, the origin-cost difference was negligible compared with the CDN.",
+          "in_answer": false
+        },
+        {
+          "point": "The final design stores URLs and their randomly generated codes in DynamoDB.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01599725
+    },
+    {
+      "id": "a30",
+      "run": "one-article-20261226T103722Z.json",
+      "question_id": 1,
+      "question": "summarise this for me",
+      "grade": "pass",
+      "reason": "Covers the goal, the final design and the main decisions correctly.",
+      "graded_by": "claude, checked by the author",
+      "article": "https://learnitmyway.com/url-shortener/",
+      "answer": "The author built a URL shortener to turn a common system-design exercise into a working project, with the code on GitHub. It is designed around 1 billion stored URLs and 1 billion daily redirects, including viral spikes of up to 1.2 million requests per second.\n\nThe final design uses CloudFront and S3 for the web interface, a TypeScript/Hono app on Lambda, and DynamoDB. New links receive random seven-character base62 codes, with conditional writes handling collisions. Redirects are cached by CloudFront for a year; Lambda returns a 302 so links can be removed through cache invalidation, while browsers do not cache redirects. A consistent-read fallback prevents newly created links from incorrectly returning 404s.\n\nThe author replaced an earlier counter-based design and ECS/RDS deployment to simplify infrastructure and avoid idle costs. They conclude that a CDN, rather than Redis, is central to absorbing traffic spikes, while noting an edge-function/KV-store alternative and its synchronization challenge.",
+      "judge_grade": "pass",
+      "judge_reason": "The summary accurately covers the project's purpose, scale, final architecture, request handling, design evolution, and CDN/Redis trade-offs. It omits only minor details and makes no unsupported claims.",
+      "judge_claims": [
+        {
+          "claim": "The author turned a common system-design exercise into a working URL shortener and published the code on GitHub.",
+          "evidence": "So I did and the result is [on GitHub](https://github.com/curiousdirection/url-shortener)! I translated the classic interview-style system design question from something abstract into something concrete."
+        },
+        {
+          "claim": "The design assumes 1 billion stored URLs and 1 billion daily redirects, with viral spikes reaching 1.2 million requests per second.",
+          "evidence": "1 billion stored URLs; 1 billion redirects per day (~12k requests per second) with spikes up to 100x when a link goes viral (~1.2 million requests per second)"
+        },
+        {
+          "claim": "The final architecture uses CloudFront and S3 for the web interface, Lambda for the application, and DynamoDB for storage.",
+          "evidence": "Architecture: the client calls CloudFront, which serves the web page from S3 and calls the Lambda function, which reads and writes the urls table in DynamoDB"
+        },
+        {
+          "claim": "The Lambda application is a TypeScript app using Hono.",
+          "evidence": "The Lambda function runs a single Hono app written in TypeScript."
+        },
+        {
+          "claim": "New links receive random seven-character base62 codes, and conditional writes handle collisions by generating another code.",
+          "evidence": "The function creates a random base62 (a-z, A-Z, 0-9) 7-character code (~3.5 trillion possible combinations) and stores it in DynamoDB. The write only succeeds if the code is free (`attribute_not_exists(code)`). If the code already exists a new one is generated instead"
+        },
+        {
+          "claim": "CloudFront caches redirects for one year, while browsers do not cache them.",
+          "evidence": "The CDN caches the redirect for one year, but browsers don't cache it at all"
+        },
+        {
+          "claim": "Lambda returns a 302 redirect, allowing links to be taken down through cache invalidation.",
+          "evidence": "Otherwise the CDN calls the Lambda function, which fetches the short code from DynamoDB and returns a 302 Found status code with the URL to redirect to. Why a 302 and not a 301? A 301 is permanent, so browsers can keep it indefinitely and you can't easily take the link back. With a 302 that only the CDN caches, taking down a link is just a cache invalidation."
+        },
+        {
+          "claim": "A consistent-read fallback prevents newly created links from incorrectly returning 404s.",
+          "evidence": "If the code is not found (DynamoDB defaults to being eventually consistent) a consistent read is made, so a link created a moment ago doesn't return a 404"
+        },
+        {
+          "claim": "The author moved away from the earlier counter-based design and ECS/RDS deployment, simplifying the infrastructure and eliminating idle costs in the practice deployment.",
+          "evidence": "I had to drop the counter, but generating a 7-character code was good enough. So, I decided to switch to Lambda + DynamoDB instead. Using Lambda and DynamoDB simplified the infrastructure even further and the practice deployment dropped from about $50 a month to about $0 because nothing bills while idle."
+        },
+        {
+          "claim": "The author presents a CDN, rather than Redis, as central to the final design's handling of traffic spikes.",
+          "evidence": "A CDN is one way to absorb the spike. The final design doesn't involve Redis at all. The part that I found most interesting was that the optimal solution involved not using Redis."
+        },
+        {
+          "claim": "The author notes an edge-function and edge key-value store alternative, with synchronization against DynamoDB as its main challenge.",
+          "evidence": "Since writing this article I've learnt that there is an alternative: an edge function that looks up the short code in an edge key-value (KV) store. The catch is keeping the KV store in sync with DynamoDB."
+        }
+      ],
+      "judge_points": [
+        {
+          "point": "The project turns the classic URL-shortener system-design exercise into a concrete implementation available on GitHub.",
+          "in_answer": true
+        },
+        {
+          "point": "The scale assumptions include 1 billion stored URLs, 1 billion daily redirects, and viral spikes up to 1.2 million requests per second.",
+          "in_answer": true
+        },
+        {
+          "point": "The final design uses CloudFront, S3, Lambda, and DynamoDB, with random seven-character base62 codes and collision handling.",
+          "in_answer": true
+        },
+        {
+          "point": "Redirects use CloudFront caching, 302 responses, browser cache prevention, and a consistent-read fallback for new links.",
+          "in_answer": true
+        },
+        {
+          "point": "The architecture evolved to reduce infrastructure and idle costs, and the final design omits Redis because the CDN absorbs most traffic.",
+          "in_answer": true
+        },
+        {
+          "point": "An edge-function/KV-store design is an alternative to a CDN, but keeping the KV store synchronized with DynamoDB is the trade-off.",
+          "in_answer": true
+        }
+      ],
+      "cost_usd": 0.01582525
+    }
+  ]
+}
