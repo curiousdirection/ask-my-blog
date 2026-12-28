@@ -39,3 +39,7 @@ def test_the_program_makes_the_resources():
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]
     assert actions == ["dynamodb:UpdateItem", "sns:Publish"]
     assert by_name["counters"].inputs["ttl"] == {"attributeName": "expires", "enabled": True}
+    trust = json.loads(by_name["deploy"].inputs["assumeRolePolicy"])["Statement"][0]
+    assert trust["Condition"]["StringEquals"]["token.actions.githubusercontent.com:sub"] == (
+        "repo:curiousdirection@12038670/ask-my-blog@1502091729:ref:refs/heads/main"
+    )

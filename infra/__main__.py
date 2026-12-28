@@ -10,6 +10,10 @@ from ask_my_blog.answer import DEFAULT_MODEL
 from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 NAME = "ask-my-blog"
+STATE_BUCKET = "arn:aws:s3:::ask-my-blog-pulumi-state"
+GITHUB_TOKENS = "token.actions.githubusercontent.com"
+# GitHub puts the owner ID and repository ID in the subject: https://docs.github.com/en/actions/reference/security/oidc
+GITHUB_MAIN_BRANCH = "repo:curiousdirection@12038670/ask-my-blog@1502091729:ref:refs/heads/main"
 
 region = aws.get_region().region
 account = aws.get_caller_identity().account_id
@@ -129,5 +133,68 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
+github = aws.iam.OpenIdConnectProvider("github", url=f"https://{GITHUB_TOKENS}", client_id_lists=["sts.amazonaws.com"])
+deploy_role = aws.iam.Role(
+    "deploy",
+    name=f"{NAME}-deploy",
+    assume_role_policy=pulumi.Output.json_dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Federated": github.arn},
+                    "Action": "sts:AssumeRoleWithWebIdentity",
+                    "Condition": {
+                        "StringEquals": {
+                            f"{GITHUB_TOKENS}:aud": "sts.amazonaws.com",
+                            f"{GITHUB_TOKENS}:sub": GITHUB_MAIN_BRANCH,
+                        }
+                    },
+                }
+            ],
+        }
+    ),
+)
+# The deploy role cannot change itself, so a change to it or a new resource needs a deployment by hand.
+aws.iam.RolePolicy(
+    "deploy-permissions",
+    role=deploy_role.name,
+    policy=pulumi.Output.json_dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": STATE_BUCKET},
+                {
+                    "Effect": "Allow",
+                    "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+                    "Resource": f"{STATE_BUCKET}/*",
+                },
+                {"Effect": "Allow", "Action": "lambda:*", "Resource": function.arn},
+                {"Effect": "Allow", "Action": "dynamodb:*", "Resource": counters.arn},
+                {"Effect": "Allow", "Action": "sns:*", "Resource": alerts.arn},
+                {
+                    "Effect": "Allow",
+                    "Action": "logs:*",
+                    "Resource": [log_group.arn, pulumi.Output.concat(log_group.arn, ":*")],
+                },
+                {"Effect": "Allow", "Action": "logs:DescribeLogGroups", "Resource": "*"},
+                {
+                    "Effect": "Allow",
+                    "Action": ["iam:Get*", "iam:List*", "iam:PutRolePolicy"],
+                    "Resource": role.arn,
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": "iam:PassRole",
+                    "Resource": role.arn,
+                    "Condition": {"StringEquals": {"iam:PassedToService": "lambda.amazonaws.com"}},
+                },
+            ],
+        }
+    ),
+)
+
 pulumi.export("url", url.function_url)
 pulumi.export("alertsTopic", alerts.arn)
+pulumi.export("deployRole", deploy_role.arn)

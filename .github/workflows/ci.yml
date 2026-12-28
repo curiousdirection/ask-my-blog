@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 4 * * *" # picks up new and changed articles
   workflow_dispatch:
     inputs:
       blog_ref:
@@ -42,3 +44,44 @@ jobs:
         with:
           name: articles
           path: articles.json
+
+  deploy:
+    needs: articles
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy
+    env:
+      PULUMI_CONFIG_PASSPHRASE: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: curiousdirection/learnitmyway
+          ref: main
+          path: blog
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+
+      - run: uv sync --locked
+
+      - run: infra/build.sh blog/content/post
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: eu-north-1
+
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
+        with:
+          pulumi-version: 3.283.0
+          cloud-url: s3://ask-my-blog-pulumi-state
+
+      - run: pulumi up --yes --stack prod --cwd infra
