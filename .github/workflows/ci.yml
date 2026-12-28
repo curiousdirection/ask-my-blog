@@ -50,6 +50,8 @@ jobs:
     needs: articles
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    outputs:
+      settings: ${{ steps.settings.outputs.mark }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -63,6 +65,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.11.32"
+
+      - id: settings
+        run: |
+          mark=$(uv run infra/settings_mark.py)
+          echo "mark=$mark" >> "$GITHUB_OUTPUT"
 
       - run: infra/build.sh blog/content/post
 
@@ -84,6 +91,16 @@ jobs:
     env:
       AWS_REGION: eu-north-1
     steps:
+      - name: Check that AWS has the settings of this commit
+        env:
+          SETTINGS: ${{ needs.build.outputs.settings }}
+        run: |
+          live=$(aws lambda get-function-configuration --function-name ask-my-blog --query Description --output text)
+          if [ "$live" != "$SETTINGS" ]; then
+            echo "::error::AWS does not have the settings of this commit. Run 'pulumi up' from this commit first (infra/README.md). The old code is still live."
+            exit 1
+          fi
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: backend

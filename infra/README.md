@@ -36,7 +36,7 @@ The second command must show `"mode": "none"`. This is for your whole account in
 
 GitHub deploys the code and the articles after each merge to `main`, and once a day. The job runs on an AWS CodeBuild runner in your account, and can only replace the code of the Lambda function.
 
-Deploy by hand the first time. GitHub can't change AWS permissions or settings. So also deploy by hand before you merge a change to `infra/`, the default model, the allowed origins or the model timeout. Otherwise, the new code can fail until you do.
+Deploy by hand the first time. GitHub can't change AWS permissions or settings. So also deploy by hand when you change `infra/`, the default model, the allowed origins or the model timeout. If you merge first, the deploy job stops and the old code stays live until you do.
 
 Log in again as above, then run this from the root of the repository:
 
@@ -53,13 +53,15 @@ Do this after `infra/build.sh` and before `pulumi up`, because the runner needs 
 2. Open [AWS connections](https://eu-north-1.console.aws.amazon.com/codesuite/settings/connections?region=eu-north-1), choose `ask-my-blog-github`, then "Update pending connection".
 3. Give the AWS app on GitHub access to this repository, and choose "Connect". The status must be "Available".
 
-Try it:
+### Send a test question
 
 ```bash
 curl "$(pulumi stack output url --cwd infra)" \
   -H "origin: https://learnitmyway.com" -H "content-type: application/json" \
   -d '{"article": "https://learnitmyway.com/n8n-first-impressions/", "question": "is it worth trying?"}'
 ```
+
+### Get alert emails
 
 The backend sends an email when the site reaches its daily question limit, and when it blocks many questions. To get these emails, run this one time after a deployment, and open the link in the email that AWS sends you:
 
