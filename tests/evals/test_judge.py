@@ -4,9 +4,9 @@ import pytest
 from pydantic_ai import Agent
 from pydantic_ai.models.test import TestModel
 
-from ask_my_blog import judge
-from ask_my_blog.evals import ARTICLE_QUESTIONS
-from ask_my_blog.judge import CHECKED_GRADES, RESULTS, load_checked
+from ask_my_blog.evals import judge
+from ask_my_blog.evals.judge import CHECKED_GRADES, RESULTS, load_checked
+from ask_my_blog.evals.run_questions import ARTICLE_QUESTIONS
 
 
 @pytest.fixture

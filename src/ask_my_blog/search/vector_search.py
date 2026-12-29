@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import Chunk, chunk_article
+from ask_my_blog.search.knowledge_base import Chunk, chunk_article
 
 # Reads up to 8,192 tokens. Many small models read only 512 and ignore the rest of a chunk without a warning.
 MODEL = "jinaai/jina-embeddings-v2-small-en"

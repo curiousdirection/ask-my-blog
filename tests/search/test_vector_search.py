@@ -3,7 +3,7 @@ from textwrap import dedent
 import numpy as np
 
 from ask_my_blog.articles import Article
-from ask_my_blog.vector_search import VectorSearch
+from ask_my_blog.search.vector_search import VectorSearch
 
 ARTICLE = Article(
     title="Pets",

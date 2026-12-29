@@ -1,6 +1,6 @@
 import pytest
 
-from ask_my_blog.checks import check_answer, summary
+from ask_my_blog.evals.checks import check_answer, summary
 
 
 @pytest.mark.parametrize("text", [

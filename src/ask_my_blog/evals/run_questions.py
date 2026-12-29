@@ -20,8 +20,8 @@ from ask_my_blog.answer import (
     load_snapshot,
     prepare,
 )
-from ask_my_blog.checks import summary
-from ask_my_blog.knowledge_base import KnowledgeBase
+from ask_my_blog.evals.checks import summary
+from ask_my_blog.search.knowledge_base import KnowledgeBase
 
 DEFAULT_QUESTIONS = Path("evals/starter_questions.json")
 ARTICLE_QUESTIONS = Path("evals/article_questions.json")

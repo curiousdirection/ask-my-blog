@@ -32,7 +32,7 @@ from pydantic_ai.run import AgentRunResult
 from pydantic_ai.settings import ModelSettings
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
+from ask_my_blog.search.knowledge_base import Chunk, KnowledgeBase
 
 # No start-up banner and no daily update check (a network call) from Pydantic AI.
 # Pydantic AI reads these at the first agent run, so after the imports is early enough.
