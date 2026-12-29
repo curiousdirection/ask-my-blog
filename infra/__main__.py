@@ -133,6 +133,41 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
+charts = {
+    "Questions per day": "filter ispresent(question) | stats count(*) as questions by bin(1d)",
+    "Cost per day (USD)": "filter ispresent(cost_usd) | stats sum(cost_usd) as cost by bin(1d)",
+    "Time per answer (seconds)": "filter ispresent(seconds)"
+    " | stats pct(seconds, 50) as median, max(seconds) as slowest by bin(1d)",
+    "Failed calls per day": "filter ispresent(question) and ispresent(error)"
+    ' | stats sum(strcontains(error, "model_error")) as model_error,'
+    ' sum(strcontains(error, "too_many_requests")) as too_many_requests by bin(1d)',
+}
+aws.cloudwatch.Dashboard(
+    "dashboard",
+    dashboard_name=NAME,
+    dashboard_body=pulumi.Output.json_dumps(
+        {
+            "start": "-P30D",
+            "widgets": [
+                {
+                    "type": "log",
+                    "x": 12 * (i % 2),
+                    "y": 6 * (i // 2),
+                    "width": 12,
+                    "height": 6,
+                    "properties": {
+                        "title": title,
+                        "region": region,
+                        "view": "bar",
+                        "query": pulumi.Output.concat("SOURCE '", log_group.name, "' | ", query),
+                    },
+                }
+                for i, (title, query) in enumerate(charts.items())
+            ],
+        }
+    ),
+)
+
 github = aws.codeconnections.Connection("github", name=f"{NAME}-github", provider_type="GitHub")
 deploy_logs = aws.cloudwatch.LogGroup("deploy-logs", name=f"/aws/codebuild/{DEPLOYER}", retention_in_days=14)
 deploy_role = aws.iam.Role(
