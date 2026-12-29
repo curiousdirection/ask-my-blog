@@ -133,7 +133,6 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
-# Logs Insights counts days in UTC, as the daily question limit does.
 charts = {
     "Questions per day": "filter ispresent(question) | stats count(*) as questions by bin(1d)",
     "Cost per day (USD)": "filter ispresent(cost_usd) | stats sum(cost_usd) as cost by bin(1d)",
