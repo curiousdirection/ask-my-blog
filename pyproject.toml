@@ -16,10 +16,10 @@ dependencies = [
 [project.scripts]
 load-articles = "ask_my_blog.articles:main"
 ask = "ask_my_blog.answer:main"
-run-questions = "ask_my_blog.evals:main"
-check-answers = "ask_my_blog.checks:main"
-test-judge = "ask_my_blog.judge:main"
-run-search = "ask_my_blog.search_eval:main"
+run-questions = "ask_my_blog.evals.run_questions:main"
+check-answers = "ask_my_blog.evals.checks:main"
+test-judge = "ask_my_blog.evals.judge:main"
+run-search = "ask_my_blog.evals.search_eval:main"
 
 [build-system]
 requires = ["uv_build==0.11.32"]
@@ -32,3 +32,6 @@ dev = [
     "pulumi-random==4.21.7",
     "pytest==9.2.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"] # so that the tests in subfolders can import tests/fakes.py

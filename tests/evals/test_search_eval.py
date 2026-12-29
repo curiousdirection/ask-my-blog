@@ -1,8 +1,7 @@
 from textwrap import dedent
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
-from ask_my_blog.search_eval import (
+from ask_my_blog.evals.search_eval import (
     count_found,
     evaluate,
     first_expected_rank,
@@ -11,6 +10,7 @@ from ask_my_blog.search_eval import (
     report_markdown,
     section,
 )
+from ask_my_blog.search.knowledge_base import KnowledgeBase, chunk_article
 
 ARTICLE = Article(
     title="About me",

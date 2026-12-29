@@ -7,9 +7,9 @@ import statistics
 from pathlib import Path
 
 from ask_my_blog.answer import load_snapshot
-from ask_my_blog.evals import DEFAULT_QUESTIONS, git_version
-from ask_my_blog.knowledge_base import Chunk, KnowledgeBase
-from ask_my_blog.vector_search import VectorSearch
+from ask_my_blog.evals.run_questions import DEFAULT_QUESTIONS, git_version
+from ask_my_blog.search.knowledge_base import Chunk, KnowledgeBase
+from ask_my_blog.search.vector_search import VectorSearch
 
 TOPS = [8, 12, 20]
 SEARCHES = {"text": KnowledgeBase, "vector": VectorSearch}

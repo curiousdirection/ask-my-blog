@@ -1,7 +1,7 @@
 from textwrap import dedent
 
 from ask_my_blog.articles import Article
-from ask_my_blog.knowledge_base import KnowledgeBase, chunk_article
+from ask_my_blog.search.knowledge_base import KnowledgeBase, chunk_article
 
 
 def article(body, url="https://learnitmyway.com/post/", title="Post"):

@@ -24,7 +24,7 @@ from ask_my_blog.answer import (
     run_agent,
 )
 from ask_my_blog.articles import Article
-from ask_my_blog.evals import git_version
+from ask_my_blog.evals.run_questions import git_version
 
 CHECKED_GRADES = Path("evals/judge_grades.json")
 RESULTS = Path("results")
