@@ -43,6 +43,14 @@ def test_the_program_makes_the_resources():
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]
     assert actions == ["dynamodb:UpdateItem", "sns:Publish"]
     assert by_name["counters"].inputs["ttl"] == {"attributeName": "expires", "enabled": True}
+    charts = [w["properties"] for w in json.loads(by_name["dashboard"].inputs["dashboardBody"])["widgets"]]
+    assert [c["title"] for c in charts] == [
+        "Questions per day",
+        "Cost per day (USD)",
+        "Time per answer (seconds)",
+        "Failed calls per day",
+    ]
+    assert all(c["query"].startswith("SOURCE '/aws/lambda/ask-my-blog' | filter ") for c in charts)
     deploy_actions = [s["Action"] for s in json.loads(by_name["deploy-policy"].inputs["policy"])["Statement"]]
     assert deploy_actions == [
         ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"],
