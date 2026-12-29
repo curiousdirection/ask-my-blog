@@ -2,6 +2,8 @@
 
 You need [Pulumi](https://www.pulumi.com/docs/iac/download-install/), [uv](https://docs.astral.sh/uv/) and a [learnitmyway](https://github.com/curiousdirection/learnitmyway) checkout.
 
+After the deployment, use the [runbook](runbook.md) to see the dashboard, read the saved questions and handle limit alert emails.
+
 ## Set up once
 
 [Log in to AWS](../README.md#aws). Pulumi also asks for a passphrase, which can be empty, because only your AWS account can read the state:
