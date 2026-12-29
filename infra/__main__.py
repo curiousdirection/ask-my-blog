@@ -141,6 +141,9 @@ charts = {
     "Failed calls per day": "filter ispresent(question) and ispresent(error)"
     ' | stats sum(strcontains(error, "model_error")) as model_error,'
     ' sum(strcontains(error, "too_many_requests")) as too_many_requests by bin(1d)',
+    "Ratings per day": "filter ispresent(rating)"
+    ' | stats sum(strcontains(rating, "up")) as thumbs_up,'
+    ' sum(strcontains(rating, "down")) as thumbs_down by bin(1d)',
 }
 aws.cloudwatch.Dashboard(
     "dashboard",

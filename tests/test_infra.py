@@ -49,6 +49,7 @@ def test_the_program_makes_the_resources():
         "Cost per day (USD)",
         "Time per answer (seconds)",
         "Failed calls per day",
+        "Ratings per day",
     ]
     assert all(c["query"].startswith("SOURCE '/aws/lambda/ask-my-blog' | filter ") for c in charts)
     deploy_actions = [s["Action"] for s in json.loads(by_name["deploy-policy"].inputs["policy"])["Statement"]]

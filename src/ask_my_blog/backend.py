@@ -5,12 +5,13 @@ import json
 import logging
 from functools import cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
 
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
-from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, StringConstraints, TypeAdapter, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
 from pydantic_ai.models import infer_model
@@ -46,6 +47,13 @@ class Request(BaseModel):
     ]
 
 
+class Rating(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    answer_id: UUID
+    rating: Literal["up", "down"]
+
+
 @cache
 def articles() -> list[Article]:
     return load_snapshot(Path("articles.json"))
@@ -78,9 +86,12 @@ def handler(event: dict, context: object) -> dict:
     if event["requestContext"]["http"]["method"] != "POST":
         return error(405, "method_not_allowed")
     try:
-        request = Request.model_validate_json(body(event))
+        request = TypeAdapter(Request | Rating).validate_json(body(event))
     except ValidationError:
         return error(400, "invalid_request")
+    if isinstance(request, Rating):
+        save(answer_id=str(request.answer_id), rating=request.rating)
+        return response(200, {})
     article = find_article(articles(), request.article)
     if article is None:
         return error(404, "article_not_found")
@@ -107,21 +118,27 @@ def handler(event: dict, context: object) -> dict:
         logger.exception("The model call failed")
         save_question(article, request.question, error="model_error")
         return error(502, "model_error")
+    answer_id = str(uuid4())
     save_question(
         article,
         request.question,
+        answer_id=answer_id,
         answer=answer.text,
         model=answer.model,
         seconds=answer.seconds,
         cost_usd=answer.cost_usd,
     )
-    return response(200, {"answer": answer.text, "model": answer.model})
+    return response(200, {"answer_id": answer_id, "answer": answer.text, "model": answer.model})
 
 
 def save_question(article: Article, question: str, **result: str | float | None) -> None:
+    save(article=article.url, question=question, **result)
+
+
+def save(**fields: str | float | None) -> None:
     # The Lambda log adds the time and deletes the line after 30 days.
     # The privacy policy promises 30 days and no IP address.
-    print(json.dumps({"article": article.url, "question": question, **result}, ensure_ascii=False))
+    print(json.dumps(fields, ensure_ascii=False))
 
 
 def body(event: dict) -> str | bytes:
