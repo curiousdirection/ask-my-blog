@@ -71,9 +71,11 @@ def post(body, origin=SITE_URL, method="POST", **event):
 def test_answers_a_question_about_an_article(monkeypatch):
     model_answers(monkeypatch, "Because of **their** thesis.")
     request = {"article": CAREERS.url, "question": "Why?"}
-    expected = (200, {"answer": "Because of **their** thesis.", "model": "ergo"})
-    assert post(request) == expected
-    assert post(base64.b64encode(json.dumps(request).encode()).decode(), isBase64Encoded=True) == expected
+    encoded = base64.b64encode(json.dumps(request).encode()).decode()
+    for status, answer in [post(request), post(encoded, isBase64Encoded=True)]:
+        assert status == 200
+        assert answer.pop("answer_id")
+        assert answer == {"answer": "Because of **their** thesis.", "model": "ergo"}
 
 
 def test_saves_the_question_and_the_answer_without_the_ip_address(monkeypatch, capsys):
@@ -97,6 +99,16 @@ def test_saves_a_question_that_got_no_answer(monkeypatch, capsys):
     }
 
 
+def test_saves_a_rating_with_the_id_of_its_answer(monkeypatch, limits, capsys):
+    model_answers(monkeypatch, "Because of their thesis.")
+    _, answer = post({"article": CAREERS.url, "question": "Why?"})
+    assert post({"answer_id": answer["answer_id"], "rating": "down"}) == (200, {})
+    question, rating = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert question["answer_id"] == answer["answer_id"]
+    assert rating == {"answer_id": answer["answer_id"], "rating": "down"}
+    assert len(limits.ips) == 1
+
+
 @pytest.mark.parametrize("origin", [None, "https://example.com"])
 def test_rejects_other_sites(origin):
     request = {"article": CAREERS.url, "question": "Why?"}
@@ -115,6 +127,8 @@ def test_rejects_other_methods():
         {"article": CAREERS.url},
         {"article": CAREERS.url, "question": "  "},
         {"article": CAREERS.url, "question": "a" * 501},
+        {"answer_id": "9b2d5c1e-7a43-4f0e-8d16-3c5b2a9e7f40", "rating": "five stars"},
+        {"answer_id": "any text", "rating": "up"},
     ],
 )
 def test_rejects_an_invalid_request(body):
