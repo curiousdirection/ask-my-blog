@@ -32,9 +32,15 @@ class FakeLimits:
     def __init__(self, error=None):
         self.error = error
         self.ips = []
+        self.rating_ips = []
 
     def count_question(self, ip):
         self.ips.append(ip)
+        if self.error:
+            raise self.error
+
+    def count_rating(self, ip):
+        self.rating_ips.append(ip)
         if self.error:
             raise self.error
 
@@ -106,7 +112,14 @@ def test_saves_a_rating_with_the_id_of_its_answer(monkeypatch, limits, capsys):
     question, rating = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert question["answer_id"] == answer["answer_id"]
     assert rating == {"answer_id": answer["answer_id"], "rating": "down"}
-    assert len(limits.ips) == 1
+    assert limits.ips == limits.rating_ips == ["203.0.113.7"]
+
+
+def test_does_not_save_a_rating_over_the_limit(limits, capsys):
+    limits.error = LimitReached("visitor_limit")
+    rating = {"answer_id": "9b2d5c1e-7a43-4f0e-8d16-3c5b2a9e7f40", "rating": "up"}
+    assert post(rating) == (429, {"error": "visitor_limit"})
+    assert capsys.readouterr().out == ""
 
 
 @pytest.mark.parametrize("origin", [None, "https://example.com"])
@@ -163,6 +176,20 @@ def test_does_not_count_a_rejected_request(limits):
 def test_an_answer_that_is_cut_off_is_a_model_error(monkeypatch):
     model_answers(monkeypatch, "Because of", finish_reason="length")
     assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
+
+
+def test_an_empty_answer_is_a_model_error_after_one_call(monkeypatch):
+    calls = []
+
+    def respond(messages, info):
+        calls.append(messages)
+        return ModelResponse(parts=[])
+
+    agent = build_article_agent()
+    agent.model = FunctionModel(respond)
+    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
+    assert len(calls) == 1
 
 
 def test_the_log_does_not_contain_what_the_model_wrote(monkeypatch, caplog):
