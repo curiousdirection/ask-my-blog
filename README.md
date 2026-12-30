@@ -2,7 +2,7 @@
 
 A question box for [learnitmyway.com](https://learnitmyway.com/) that answers from the blog articles.
 
-![The question box next to an article about n8n. A reader asked "is it worth trying?" and got an answer.](docs/question-box.png)
+<img src="docs/question-box.png" width="300" alt="The question box on a phone. A reader asked: can I choose my own short link? The answer says that the article does not cover it.">
 
 ## Set up
 
