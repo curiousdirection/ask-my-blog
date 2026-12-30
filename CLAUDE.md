@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+- this repo is public
+
 ## Context
 
 [Ask my blog: AI project plan](https://claude.ai/artifact/Xr4pbFzVK8HgdvsU9yFs3t#abd9f984-4c35)
