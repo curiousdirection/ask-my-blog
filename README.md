@@ -4,6 +4,10 @@ A question box for [learnitmyway.com](https://learnitmyway.com/) that answers fr
 
 <img src="docs/question-box.png" width="300" alt="The question box on a phone. A reader asked: can I choose my own short link? The answer says that the article does not cover it.">
 
+## Architecture
+
+![Architecture: the question box calls a Lambda function, which counts the question in DynamoDB, asks a model on Amazon Bedrock, and saves the question and answer in CloudWatch. GitHub Actions deploys the code and the articles.](docs/architecture.svg)
+
 ## Set up
 
 You need [uv](https://docs.astral.sh/uv/) and a checkout of the blog:
