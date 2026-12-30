@@ -1,4 +1,5 @@
 from textwrap import dedent
+from types import SimpleNamespace
 
 import pytest
 from botocore.exceptions import NoCredentialsError
@@ -264,9 +265,31 @@ def test_ask_article_sends_only_the_open_article_and_the_question():
     messages, _ = seen[0]
     assert CAREERS.body in messages[0].instructions
     assert GATSBY.body not in messages[0].instructions
+    assert "follow-up" not in messages[0].instructions
     assert messages[0].parts[-1].content == "Why?"
     assert answer.text == "Because of my thesis."
     assert "Sources" not in format_answer(answer)
+
+
+def test_ask_article_sends_the_earlier_messages_before_the_question(monkeypatch):
+    seen = []
+    agent = article_agent("They liked it.", seen=seen)
+    monkeypatch.setattr(ModelResponse, "cost", lambda self: SimpleNamespace(total_price=0.01))
+
+    answer = ask_article(agent, CAREERS, "Why?", [("What did they study?", "Algorithms."), ("When?", "In 2016.")])
+
+    messages, info = seen[0]
+    assert [(type(m).__name__, m.parts[0].content) for m in messages] == [
+        ("ModelRequest", "What did they study?"),
+        ("ModelResponse", "Algorithms."),
+        ("ModelRequest", "When?"),
+        ("ModelResponse", "In 2016."),
+        ("ModelRequest", "Why?"),
+    ]
+    assert CAREERS.body in info.instructions
+    assert "follow-up question" in info.instructions
+    assert answer.question == "Why?"
+    assert answer.cost_usd == 0.01
 
 
 def test_ask_article_raises_when_the_answer_is_cut_off():
