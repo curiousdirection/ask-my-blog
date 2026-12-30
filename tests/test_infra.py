@@ -43,6 +43,9 @@ def test_the_program_makes_the_resources():
     actions = [s["Action"] for s in json.loads(by_name["limits"].inputs["policy"])["Statement"]]
     assert actions == ["dynamodb:UpdateItem", "sns:Publish"]
     assert by_name["counters"].inputs["ttl"] == {"attributeName": "expires", "enabled": True}
+    alarm = by_name["many-requests"].inputs
+    assert alarm["dimensions"] == {"FunctionName": "ask-my-blog"}
+    assert alarm["alarmActions"] == ["arn:alerts"]
     charts = [w["properties"] for w in json.loads(by_name["dashboard"].inputs["dashboardBody"])["widgets"]]
     assert [c["title"] for c in charts] == [
         "Questions per day",

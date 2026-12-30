@@ -23,6 +23,7 @@ To see only the questions that got no answer, add `| filter ispresent(error)`.
 
 - **"daily limit reached"**: the site used all its questions for today. The box opens again at midnight UTC. [Read the saved questions](#read-the-saved-questions) of today. Many similar questions can mean a bot. Different, normal questions mean that the box is popular.
 - **"many blocked questions"**: visitors sent many questions after they reached their hourly limit. This can be a bot. The log does not have the blocked questions or IP addresses, so you can only read the questions from before the block.
+- **"ask-my-blog-many-requests"**: the backend got more than 100 requests in 5 minutes. The count includes ratings and refused requests, which the log may not show.
 
 If it looks like a bot, turn the backend off:
 

@@ -1,4 +1,4 @@
-"""Limits the questions per visitor and per day, with counters in DynamoDB."""
+"""Limits the questions and ratings per visitor, and the questions per day, with counters in DynamoDB."""
 
 import hashlib
 import hmac
@@ -12,6 +12,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 QUESTIONS_PER_VISITOR_AND_HOUR = 10
+RATINGS_PER_VISITOR_AND_HOUR = 20
 QUESTIONS_PER_DAY = 100
 BLOCKED_PER_DAY_BEFORE_EMAIL = 50
 
@@ -62,11 +63,19 @@ class Limits:
                 f"The question box got {questions} questions today. It is closed until midnight UTC.",
             )
 
+    def count_rating(self, ip: str, now: datetime | None = None) -> None:
+        """Count a rating, or raise LimitReached if the visitor has no ratings left."""
+        now = now or datetime.now(UTC)
+        hour = now.replace(minute=0, second=0, microsecond=0)
+        ratings = self._add_one(f"ratings {self._visitor(ip, hour)}", hour + timedelta(hours=1))
+        if ratings > RATINGS_PER_VISITOR_AND_HOUR:
+            raise LimitReached("visitor_limit")
+
     def _visitor(self, ip: str, hour: datetime) -> str:
         address = ipaddress.ip_address(ip)
         if address.version == 6:
-            # One visitor usually has a whole /64 network, so they could use a new address for each question.
-            address = ipaddress.ip_network((address, 64), strict=False)
+            # One home can have a whole /56 network, so a visitor could use a new address for each question.
+            address = ipaddress.ip_network((address, 56), strict=False)
         # The hour makes the hash different each hour, so the table does not show that a visitor came back.
         return hmac.new(self.visitor_key.encode(), f"{hour.isoformat()} {address}".encode(), hashlib.sha256).hexdigest()
 

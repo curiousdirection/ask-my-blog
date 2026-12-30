@@ -3,6 +3,7 @@
 import base64
 import json
 import logging
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -89,20 +90,18 @@ def handler(event: dict, context: object) -> dict:
         request = TypeAdapter(Request | Rating).validate_json(body(event))
     except ValidationError:
         return error(400, "invalid_request")
+    # A caller can fake the x-forwarded-for header, but not sourceIp.
+    ip = event["requestContext"]["http"]["sourceIp"]
     if isinstance(request, Rating):
+        if refusal := count(limits().count_rating, ip):
+            return refusal
         save(answer_id=str(request.answer_id), rating=request.rating)
         return response(200, {})
     article = find_article(articles(), request.article)
     if article is None:
         return error(404, "article_not_found")
-    try:
-        # A caller can fake the x-forwarded-for header, but not sourceIp.
-        limits().count_question(event["requestContext"]["http"]["sourceIp"])
-    except LimitReached as limit:
-        return error(429, limit.code)
-    except (BotoCoreError, ClientError):
-        logger.exception("The question was not counted")
-        return error(500, "counter_error")
+    if refusal := count(limits().count_question, ip):
+        return refusal
     try:
         answer = ask_article(article_agent(), article, request.question)
     except (ModelRateLimitError, ModelQuotaExceededError):
@@ -129,6 +128,18 @@ def handler(event: dict, context: object) -> dict:
         cost_usd=answer.cost_usd,
     )
     return response(200, {"answer_id": answer_id, "answer": answer.text, "model": answer.model})
+
+
+def count(count_one: Callable[[str], None], ip: str) -> dict | None:
+    """Count a question or a rating. Returns the error response if the visitor can't send it."""
+    try:
+        count_one(ip)
+    except LimitReached as limit:
+        return error(429, limit.code)
+    except (BotoCoreError, ClientError):
+        logger.exception("The request was not counted")
+        return error(500, "counter_error")
+    return None
 
 
 def save_question(article: Article, question: str, **result: str | float | None) -> None:

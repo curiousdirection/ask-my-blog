@@ -133,6 +133,22 @@ aws.lambda_.Permission(
     invoked_via_function_url=True,
 )
 
+aws.cloudwatch.MetricAlarm(
+    "many-requests",
+    name=f"{NAME}-many-requests",
+    alarm_description="The question box backend got more than 100 requests in 5 minutes. This can be a bot.",
+    namespace="AWS/Lambda",
+    metric_name="Invocations",
+    dimensions={"FunctionName": function.name},
+    statistic="Sum",
+    period=300,
+    evaluation_periods=1,
+    threshold=100,
+    comparison_operator="GreaterThanThreshold",
+    treat_missing_data="notBreaching",
+    alarm_actions=[alerts.arn],
+)
+
 charts = {
     "Questions per day": "filter ispresent(question) | stats count(*) as questions by bin(1d)",
     "Cost per day (USD)": "filter ispresent(cost_usd) | stats sum(cost_usd) as cost by bin(1d)",

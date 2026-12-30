@@ -74,10 +74,19 @@ def test_many_blocked_questions_send_one_email(limits):
     assert limits.sns.subjects == ["Ask my blog: many blocked questions"]
 
 
+def test_a_visitor_has_20_ratings_per_hour_and_they_do_not_use_up_questions(limits):
+    for _ in range(20):
+        limits.count_rating(IP, NOW)
+    with pytest.raises(LimitReached, match="visitor_limit"):
+        limits.count_rating(IP, NOW)
+    limits.count_rating(IP, NOW + timedelta(minutes=10))
+    assert ask(limits, 10) == []
+
+
 def test_an_ipv6_visitor_cannot_use_the_other_addresses_of_their_network(limits):
     assert ask(limits, 10, ip="2001:db8::1") == []
-    assert ask(limits, 1, ip="2001:db8::2") == ["visitor_limit"]
-    assert ask(limits, 1, ip="2001:db8:0:1::1") == []
+    assert ask(limits, 1, ip="2001:db8:0:ff::1") == ["visitor_limit"]
+    assert ask(limits, 1, ip="2001:db8:0:100::1") == []
 
 
 def test_stores_no_ip_address_and_a_different_hash_each_hour(limits):

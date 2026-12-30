@@ -206,7 +206,8 @@ def build_article_agent(
     """The one-article agent. `ask_article` gives it the instructions with the open article."""
     # Readers ask different questions about the same article: cache the article, not the question.
     settings: ModelSettings = {**model_settings(model, effort, max_tokens), "cache": {"messages": False}}
-    return Agent(model, model_settings=settings, defer_model_check=True)
+    # By default, Pydantic AI calls the model again after an empty answer, and one question then costs two calls.
+    return Agent(model, model_settings=settings, retries=0, defer_model_check=True)
 
 
 def cost_usd(messages: list[ModelMessage]) -> float | None:
