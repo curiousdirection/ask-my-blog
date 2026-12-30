@@ -44,7 +44,7 @@
   <line class="edge" x1="525" y1="215" x2="525" y2="167" marker-end="url(#head)"/>
   <text x="535" y="195" style="text-anchor: start">1. count</text>
   <rect class="box" x="420" y="215" width="210" height="50" rx="6"/>
-  <text class="t mono" x="525" y="236">backend.py</text>
+  <text class="t mono" x="525" y="236">api.py</text>
   <text x="525" y="254">checks input, finds the article</text>
   <line class="edge" x1="525" y1="265" x2="525" y2="313" marker-end="url(#head)"/>
   <text x="535" y="293" style="text-anchor: start">2. ask</text>

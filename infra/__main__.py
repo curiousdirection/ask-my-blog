@@ -8,7 +8,7 @@ import pulumi_random as random
 from settings_mark import settings_mark
 
 from ask_my_blog.answer import DEFAULT_MODEL
-from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
+from ask_my_blog.api import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 NAME = "ask-my-blog"
 DEPLOYER = f"{NAME}-deploy"
@@ -91,7 +91,7 @@ function = aws.lambda_.Function(
     name=NAME,
     description=settings_mark(),
     runtime="python3.13",
-    handler="ask_my_blog.backend.handler",
+    handler="ask_my_blog.api.handler",
     code=pulumi.FileArchive("build"),
     role=role.arn,
     memory_size=1769,  # one full CPU, for a faster first request

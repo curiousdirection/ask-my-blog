@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from ask_my_blog.answer import DEFAULT_MODEL
-from ask_my_blog.backend import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
+from ask_my_blog.api import ALLOWED_ORIGINS, MODEL_TIMEOUT_SECONDS
 
 INFRA = Path(__file__).parent
 

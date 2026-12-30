@@ -8,7 +8,7 @@ from botocore.exceptions import ConnectTimeoutError
 from pydantic_ai import ModelResponse, TextPart, ThinkingPart
 from pydantic_ai.models.function import FunctionModel
 
-from ask_my_blog import backend
+from ask_my_blog import api
 from ask_my_blog.answer import build_article_agent
 from ask_my_blog.articles import SITE_URL, Article
 from ask_my_blog.limits import LimitReached
@@ -25,7 +25,7 @@ CAREERS = Article(
 
 @pytest.fixture(autouse=True)
 def one_article(monkeypatch):
-    monkeypatch.setattr(backend, "articles", lambda: [CAREERS])
+    monkeypatch.setattr(api, "articles", lambda: [CAREERS])
 
 
 class FakeLimits:
@@ -48,7 +48,7 @@ class FakeLimits:
 @pytest.fixture(autouse=True)
 def limits(monkeypatch):
     fake = FakeLimits()
-    monkeypatch.setattr(backend, "limits", lambda: fake)
+    monkeypatch.setattr(api, "limits", lambda: fake)
     return fake
 
 
@@ -58,11 +58,11 @@ def model_answers(monkeypatch, text, finish_reason="stop"):
         lambda messages, info: ModelResponse(parts=[TextPart(text)], finish_reason=finish_reason),
         model_name="ergo",
     )
-    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    monkeypatch.setattr(api, "article_agent", lambda: agent)
 
 
 def post(body, origin=SITE_URL, method="POST", **event):
-    result = backend.handler(
+    result = api.handler(
         {
             "headers": {"origin": origin} if origin else {},
             "requestContext": {"http": {"method": method, "sourceIp": "203.0.113.7"}},
@@ -162,7 +162,7 @@ def test_rejects_an_unknown_article():
     ],
 )
 def test_does_not_call_the_model_without_a_counted_question(monkeypatch, limits, limit_error, expected):
-    monkeypatch.setattr(backend, "article_agent", lambda: pytest.fail("called the model"))
+    monkeypatch.setattr(api, "article_agent", lambda: pytest.fail("called the model"))
     limits.error = limit_error
     assert post({"article": CAREERS.url, "question": "Why?"}) == expected
     assert limits.ips == ["203.0.113.7"]
@@ -187,7 +187,7 @@ def test_an_empty_answer_is_a_model_error_after_one_call(monkeypatch):
 
     agent = build_article_agent()
     agent.model = FunctionModel(respond)
-    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    monkeypatch.setattr(api, "article_agent", lambda: agent)
     assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
     assert len(calls) == 1
 
@@ -199,7 +199,7 @@ def test_the_log_does_not_contain_what_the_model_wrote(monkeypatch, caplog):
             parts=[ThinkingPart("The reader asks about their secret.")], finish_reason="content_filter"
         )
     )
-    monkeypatch.setattr(backend, "article_agent", lambda: agent)
+    monkeypatch.setattr(api, "article_agent", lambda: agent)
     assert post({"article": CAREERS.url, "question": "Why?"}) == (502, {"error": "model_error"})
     assert "ContentFilterError" in caplog.text
     assert "secret" not in caplog.text
@@ -237,11 +237,11 @@ def test_passes_on_an_aws_error_after_one_call(monkeypatch, capsys, aws_status, 
     monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
-    backend.article_agent.cache_clear()
+    api.article_agent.cache_clear()
     try:
         assert post({"article": CAREERS.url, "question": "Why?"}) == expected
     finally:
-        backend.article_agent.cache_clear()
+        api.article_agent.cache_clear()
         server.shutdown()
         server.server_close()
     assert len(calls) == 1
