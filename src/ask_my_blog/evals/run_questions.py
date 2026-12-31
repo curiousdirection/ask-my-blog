@@ -4,12 +4,12 @@ import argparse
 import datetime
 import json
 import statistics
-import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
 from ask_my_blog.answer import (
     CLI_ERRORS,
+    DEFAULT_MODEL,
     add_model_arguments,
     ask_article,
     build_article_agent,
@@ -18,26 +18,11 @@ from ask_my_blog.answer import (
     load_snapshot,
 )
 from ask_my_blog.evals.checks import summary
+from ask_my_blog.evals.judge import build_judge, grade_answer
+from ask_my_blog.evals.version import git_version
 
 ARTICLE_QUESTIONS = Path("evals/article_questions.json")
-
-
-def git_version() -> str | None:
-    """The current commit, with "+changes" when files other than results are not committed.
-
-    None when this is not a git checkout.
-    """
-    try:
-        commit = _git("rev-parse", "--short=12", "HEAD")
-        # A new result file does not change what the next run measures.
-        changes = _git("status", "--porcelain", "--", ":/", ":(top,exclude)results")
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return f"{commit}+changes" if changes else commit
-
-
-def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+ARTICLE_CHATS = Path("evals/article_chats.json")
 
 
 def report_markdown(
@@ -54,20 +39,22 @@ def report_markdown(
         "",
         f"Commit: {commit or 'unknown'}",
         "",
-        "| # | Question | Held out | Time (s) | Cost (USD) |",
-        "| --: | --- | --- | --: | --: |",
+        "| # | Question | Held out | Judge | Time (s) | Cost (USD) |",
+        "| --: | --- | --- | --- | --: | --: |",
     ]
     for r in rows:
         cost = f"{r['cost_usd']:.4f}" if r["cost_usd"] is not None else "?"
         held_out = "yes" if r["held_out"] else "no"
-        lines.append(f"| {r['id']} | {r['question']} | {held_out} | {r['seconds']:.1f} | {cost} |")
+        lines.append(f"| {r['id']} | {r['question']} | {held_out} | {r.get('judge_grade', '-')} | {r['seconds']:.1f} | {cost} |")
 
     costs = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
+    judge_costs = [r["judge_cost_usd"] for r in rows if r.get("judge_cost_usd") is not None]
     seconds = [r["seconds"] for r in rows]
     lines += [
         "",
         f"Total cost: ${sum(costs):.4f}. "
-        f"Median time: {statistics.median(seconds):.1f} s.",
+        + (f"Judge cost: ${sum(judge_costs):.4f}. " if judge_costs else "")
+        + f"Median time: {statistics.median(seconds):.1f} s.",
         "",
     ]
     for r in rows:
@@ -76,12 +63,33 @@ def report_markdown(
             "",
             f"Article: {r['article']}",
             "",
+            *chat_lines(r.get("earlier", [])),
             f"A good answer: {r['good_answer']}",
             "",
             r["formatted"],
             "",
+            *judge_lines(r),
         ]
     return "\n".join(lines)
+
+
+def chat_lines(earlier: list[dict]) -> list[str]:
+    lines = []
+    for e in earlier:
+        lines += [f"Earlier question: {e['question']}", "", *(f"> {line}".rstrip() for line in e["answer"].splitlines()), ""]
+    return lines
+
+
+def judge_lines(row: dict) -> list[str]:
+    if "judge_grade" not in row:
+        return []
+    return [
+        f"Judge: **{row['judge_grade']}**. {row['judge_reason']}",
+        "",
+        *(f"- Not supported: {claim}" for claim in row["judge_unsupported"]),
+        *(f"- Missing: {point}" for point in row["judge_missing"]),
+        "",
+    ]
 
 
 def run(agent, articles, questions, progress=print) -> list[dict]:
@@ -89,11 +97,12 @@ def run(agent, articles, questions, progress=print) -> list[dict]:
     by_url = {a.url: a for a in articles}
     rows = []
     for q in questions:
-        answer = ask_article(agent, by_url[q["article"]], q["question"])
+        answer = ask_article(agent, by_url[q["article"]], q["question"], earlier_pairs(q))
         progress(f"{q['id']:>2}. {answer.seconds:5.1f} s")
         rows.append({
             "id": q["id"],
             "article": q["article"],
+            "earlier": q.get("earlier", []),
             "question": q["question"],
             "good_answer": q["good_answer"],
             "held_out": q["held_out"],
@@ -105,6 +114,25 @@ def run(agent, articles, questions, progress=print) -> list[dict]:
             "formatted": format_answer(answer),
         })
     return rows
+
+
+def earlier_pairs(row: dict) -> list[tuple[str, str]]:
+    return [(e["question"], e["answer"]) for e in row.get("earlier", [])]
+
+
+def add_grades(judge, articles, rows, progress=print) -> None:
+    """Let the judge grade each answer, and add its grade to the row."""
+    by_url = {a.url: a for a in articles}
+    for row in rows:
+        result, cost = grade_answer(judge, by_url[row["article"]], row["question"], row["answer"], earlier_pairs(row))
+        progress(f"{row['id']:>2}. judge: {result.grade}")
+        row.update({
+            "judge_grade": result.grade,
+            "judge_reason": result.reason,
+            "judge_unsupported": result.unsupported,
+            "judge_missing": result.missing,
+            "judge_cost_usd": cost,
+        })
 
 
 def question_ids(text: str) -> list[int]:
@@ -130,8 +158,9 @@ def select_questions(questions: list[dict], ids: list[int] | None, held_out: str
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a set of questions and write a report.")
-    parser.add_argument("--questions", type=Path, default=ARTICLE_QUESTIONS)
+    parser.add_argument("--questions", type=Path, default=ARTICLE_QUESTIONS, help=f"for chats: {ARTICLE_CHATS}")
     parser.add_argument("--ids", type=question_ids, help="run only these questions, for example 11,23")
+    parser.add_argument("--judge", action="store_true", help=f"also let the judge ({DEFAULT_MODEL}) grade each answer")
     parser.add_argument("--held-out", choices=["yes", "no"], help="run only the held-out questions, or only the others")
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
     parser.add_argument("--note", help='what you changed since the last run, for example "shorter prompt"')
@@ -154,9 +183,22 @@ def main() -> None:
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     base = args.out_dir / f"one-article-{stamp}"
-    run_info = {"note": args.note, "commit": commit, "version": "one-article", "model": args.model, "effort": args.effort, "articles": len(articles), "rows": rows}
-    base.with_suffix(".json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    report = report_markdown(rows, args.model, args.effort, commit, args.note)
-    base.with_suffix(".md").write_text(report, encoding="utf-8")
+
+    def write_results() -> None:
+        run_info = {"note": args.note, "commit": commit, "version": "one-article", "model": args.model, "effort": args.effort, "articles": len(articles), "rows": rows}
+        base.with_suffix(".json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        report = report_markdown(rows, args.model, args.effort, commit, args.note)
+        base.with_suffix(".md").write_text(report, encoding="utf-8")
+
+    write_results()
     print(f"Wrote {base}.json and {base}.md")
     print(summary(rows))
+    if args.judge:
+        try:
+            add_grades(build_judge(), articles, rows)
+        except CLI_ERRORS as error:
+            raise SystemExit(f"Error: {explain(error, DEFAULT_MODEL)}") from None
+        finally:
+            # The answers and grades so far cost money, so keep them when the judge stops.
+            write_results()
+        print(f"Judge passed: {sum(r['judge_grade'] == 'pass' for r in rows)}/{len(rows)}.")

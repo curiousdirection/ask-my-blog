@@ -4,6 +4,7 @@ import argparse
 import datetime
 import json
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -24,7 +25,7 @@ from ask_my_blog.answer import (
     run_agent,
 )
 from ask_my_blog.articles import Article
-from ask_my_blog.evals.run_questions import git_version
+from ask_my_blog.evals.version import git_version
 
 CHECKED_GRADES = Path("evals/judge_grades.json")
 RESULTS = Path("results")
@@ -63,6 +64,12 @@ Give "pass" if the answer has none of these problems. These are not a reason to 
 The article follows, in an <article> element."""
 
 
+CHAT_INSTRUCTIONS = """\
+The reader asked a follow-up question. The earlier questions and answers are in <earlier> elements. \
+Use them only to understand the question. An earlier answer can be wrong. \
+Grade only the last answer, in the <answer> element."""
+
+
 class Grade(BaseModel):
     # The grade is last, so that the model compares the answer with the article before it decides.
     unsupported: list[str] = Field(description="The claims in the answer that no sentence in the article supports")
@@ -78,11 +85,19 @@ def build_judge(model: str = DEFAULT_MODEL, effort: str | None = None, max_token
     return Agent(model, output_type=Grade, model_settings=settings, defer_model_check=True)
 
 
-def grade_answer(judge: Agent, article: Article, question: str, answer: str) -> tuple[Grade, float | None]:
-    """The grade, and its cost in USD if the price of the model is known."""
-    instructions = f"{JUDGE_INSTRUCTIONS}\n\n{article_element(article)}"
-    prompt = f"<question>\n{question}\n</question>\n\n<answer>\n{answer}\n</answer>"
-    result = run_agent(judge, prompt, instructions=instructions)
+def grade_answer(
+    judge: Agent, article: Article, question: str, answer: str, earlier: Sequence[tuple[str, str]] = ()
+) -> tuple[Grade, float | None]:
+    """The grade, and its cost in USD if the price of the model is known.
+
+    `earlier` has the earlier (question, answer) pairs of the chat, the oldest first.
+    """
+    instructions = [JUDGE_INSTRUCTIONS, article_element(article)]
+    if earlier:
+        instructions.append(CHAT_INSTRUCTIONS)
+    prompt = [f"<earlier>\nReader: {q}\n\nAnswer: {a}\n</earlier>" for q, a in earlier]
+    prompt += [f"<question>\n{question}\n</question>", f"<answer>\n{answer}\n</answer>"]
+    result = run_agent(judge, "\n\n".join(prompt), instructions="\n\n".join(instructions))
     return result.output, cost_usd(result.all_messages())
 
 
