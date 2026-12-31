@@ -162,11 +162,11 @@ The numbers below show how often the judge gave the correct grade. For example, 
 "Disagreements" shows each answer where the judge gave a different grade. Each one has:
 
 - The question of the reader.
+- The text with a line on the left: the answer that was graded.
 - **Expected:** the correct grade, who gave it, and why.
 - **Judge:** the grade from the judge, and why. The judge can be wrong.
 - **Judge, not supported:** something in the answer that is not in the article, in the opinion of the judge.
-- **Judge, missing:** something important in the article that is not in the answer, in the opinion of the judge.
-- The text with a line on the left: the answer that was graded."""
+- **Judge, missing:** something important in the article that is not in the answer, in the opinion of the judge."""
 
 
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
@@ -200,12 +200,12 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         lines += [
             f"### {r['id']}. {r['question']}",
             "",
+            *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
+            "",
             f"- Expected {r['grade']} ({r['graded_by']}): {r['reason'] or 'no reason'}",
             f"- Judge {r['judge_grade']}: {r['judge_reason']}",
             *(f"- Judge, not supported: {claim}" for claim in r["judge_unsupported"]),
             *(f"- Judge, missing: {point}" for point in r["judge_missing"]),
-            "",
-            *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
             "",
         ]
     if not different:
