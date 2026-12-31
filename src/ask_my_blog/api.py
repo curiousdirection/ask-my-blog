@@ -61,7 +61,6 @@ class Request(BaseModel):
 
     article: str
     question: Question
-    # The client sends the earlier answers, so they can be false.
     earlier: Annotated[list[EarlierMessage], Field(max_length=MAX_QUESTIONS_PER_CHAT - 1)] = []
 
 
