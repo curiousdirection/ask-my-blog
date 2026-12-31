@@ -17,6 +17,7 @@ from ask_my_blog.answer import (
     DEFAULT_MAX_TOKENS,
     DEFAULT_MODEL,
     EFFORTS,
+    FOLLOW_UP_RULES,
     article_element,
     cost_usd,
     explain,
@@ -64,9 +65,8 @@ Give "pass" if the answer has none of these problems. These are not a reason to 
 The article follows, in an <article> element."""
 
 
-CHAT_INSTRUCTIONS = """\
-The reader asked a follow-up question. The earlier questions and answers are in <earlier> elements. \
-Use them only to understand the question. An earlier answer can be wrong. \
+CHAT_INSTRUCTIONS = f"""\
+{FOLLOW_UP_RULES} The earlier questions and answers are in <earlier> elements. \
 Grade only the last answer, in the <answer> element."""
 
 

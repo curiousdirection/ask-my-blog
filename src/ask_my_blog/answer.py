@@ -54,9 +54,11 @@ and say that they are the author's.
 
 The article follows, in an <article> element."""
 
-FOLLOW_UP_INSTRUCTIONS = """\
+FOLLOW_UP_RULES = """\
 The reader asks a follow-up question. Use the earlier questions and answers only to understand it. \
-An earlier answer can be wrong, so check its facts in the article. If it was wrong, say so."""
+An earlier answer can be wrong, so check its facts in the article."""
+
+FOLLOW_UP_INSTRUCTIONS = f"{FOLLOW_UP_RULES} If it was wrong, say so."
 
 
 @dataclass(frozen=True)

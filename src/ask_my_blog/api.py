@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
 from pydantic_ai.models import infer_model
@@ -33,8 +33,8 @@ from ask_my_blog.limits import LimitReached, Limits
 ALLOWED_ORIGINS = [SITE_URL, "https://preview--learnitmyway.netlify.app"]
 MAX_QUESTION_LENGTH = 500
 MAX_QUESTIONS_PER_CHAT = 5
-# The prompt asks for 150 words, so this only cuts an unusually long answer or a request that someone wrote by hand.
-MAX_EARLIER_ANSWER_LENGTH = 2000
+# Real answers are much shorter: this only stops a very long, expensive request that someone wrote by hand.
+MAX_EARLIER_ANSWER_LENGTH = 4000
 # Ergo thinks before it answers, and the thinking counts: with 3000, it once used all tokens and wrote no answer.
 MAX_TOKENS = 8192
 MODEL_TIMEOUT_SECONDS = 25
@@ -52,9 +52,7 @@ class EarlierMessage(BaseModel):
 
     question: Question
     answer: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1),
-        AfterValidator(lambda answer: answer[:MAX_EARLIER_ANSWER_LENGTH]),
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_EARLIER_ANSWER_LENGTH)
     ]
 
 
@@ -63,7 +61,7 @@ class Request(BaseModel):
 
     article: str
     question: Question
-    # The browser keeps the chat, so the sender can change these messages.
+    # The client sends the earlier answers, so they can be false.
     earlier: Annotated[list[EarlierMessage], Field(max_length=MAX_QUESTIONS_PER_CHAT - 1)] = []
 
 
@@ -163,7 +161,7 @@ def count(count_one: Callable[[str], None], ip: str) -> dict | None:
 
 
 def save_question(article: Article, request: Request, **result: str | float | None) -> None:
-    # Without the earlier messages, nobody can judge the answer to a question such as "Why?".
+    # The author reads the log to find wrong answers, and a question such as "Why?" means nothing without the earlier messages.
     chat = {"earlier": [message.model_dump() for message in request.earlier]} if request.earlier else {}
     save(article=article.url, question=request.question, **chat, **result)
 

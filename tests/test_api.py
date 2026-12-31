@@ -95,7 +95,7 @@ def test_saves_the_question_and_the_answer_without_the_ip_address(monkeypatch, c
     assert "203.0.113.7" not in log
 
 
-def test_answers_a_follow_up_question_and_saves_the_chat(monkeypatch, limits, capsys):
+def test_answers_a_follow_up_question_and_logs_the_earlier_messages(monkeypatch, limits, capsys):
     seen = []
 
     def respond(messages, info):
@@ -105,15 +105,15 @@ def test_answers_a_follow_up_question_and_saves_the_chat(monkeypatch, limits, ca
     agent = build_article_agent()
     agent.model = FunctionModel(respond)
     monkeypatch.setattr(api, "article_agent", lambda: agent)
-    earlier = [{"question": "What did they like?", "answer": "a" * 3000}] * 4
+    earlier = [{"question": "What did they like?", "answer": "a" * 4000}] * 4
 
     status, answer = post({"article": CAREERS.url, "question": "Why?", "earlier": earlier})
 
     assert (status, answer["answer"]) == (200, "It was fun.")
-    assert seen == ["What did they like?", "a" * 2000] * 4 + ["Why?"]
+    assert seen == ["What did they like?", "a" * 4000] * 4 + ["Why?"]
     saved = json.loads(capsys.readouterr().out)
     assert saved["question"] == "Why?"
-    assert saved["earlier"] == [{"question": "What did they like?", "answer": "a" * 2000}] * 4
+    assert saved["earlier"] == earlier
     assert limits.ips == ["203.0.113.7"]
 
 
@@ -165,6 +165,7 @@ def test_rejects_other_methods():
         {"article": CAREERS.url, "question": "Why?", "earlier": [{"question": "What?", "answer": "This."}] * 5},
         {"article": CAREERS.url, "question": "Why?", "earlier": [{"question": "a" * 501, "answer": "This."}]},
         {"article": CAREERS.url, "question": "Why?", "earlier": [{"question": "What?", "answer": " "}]},
+        {"article": CAREERS.url, "question": "Why?", "earlier": [{"question": "What?", "answer": "a" * 4001}]},
         {"answer_id": "9b2d5c1e-7a43-4f0e-8d16-3c5b2a9e7f40", "rating": "five stars"},
         {"answer_id": "any text", "rating": "up"},
     ],

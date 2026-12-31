@@ -43,6 +43,8 @@ This works like the first question in the question box. It sends the whole artic
 uv run ask --article https://learnitmyway.com/n8n-first-impressions/ "is it worth trying?"
 ```
 
+This command cannot ask follow-up questions. To test them, run the test chats in [Evals](#evals).
+
 ## Options
 
 | Option | What it does | Default |
@@ -60,6 +62,7 @@ Each command writes a report to `results/`. Use `--note` to say what you changed
 | Command | What it checks | Calls a model |
 |---|---|---|
 | `uv run run-questions` | Answers about one article (30 questions) | Yes |
+| `uv run run-questions --questions evals/article_chats.json --judge` | Answers to follow-up questions (5 chats). The judge, a model, grades them | Yes |
 | `uv run test-judge` | If the judge, a model that grades answers, agrees with the checked grades | Yes |
 
 10 of the one-article questions are held out: do not use them to improve the prompt. Add `--held-out no` to leave them out.
