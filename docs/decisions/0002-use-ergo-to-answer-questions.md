@@ -1,4 +1,4 @@
-# ADR 0003: Use Ergo to answer questions
+# ADR 0002: Use Ergo to answer questions
 
 ## Status
 
@@ -32,4 +32,4 @@ Amazon Ergo 1.0 on Bedrock answers the questions.
 - 1,000 answers cost about $4.60.
 - Small differences between the models can be chance, because most models had only one run.
 
-[ADR 0002](0002-use-ergo-as-the-judge.md) covers the judge.
+[ADR 0003](0003-use-ergo-as-the-judge.md) covers the judge.

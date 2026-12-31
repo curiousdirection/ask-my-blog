@@ -18,7 +18,7 @@ from ask_my_blog.answer import (
     load_snapshot,
 )
 from ask_my_blog.evals.checks import summary
-from ask_my_blog.evals.judge import build_judge, grade_answer
+from ask_my_blog.evals.judge import GRADE_WORDS, build_judge, grade_answer, judge_lines
 from ask_my_blog.evals.version import git_version
 
 ARTICLE_QUESTIONS = Path("evals/article_questions.json")
@@ -45,7 +45,8 @@ def report_markdown(
     for r in rows:
         cost = f"{r['cost_usd']:.4f}" if r["cost_usd"] is not None else "?"
         held_out = "yes" if r["held_out"] else "no"
-        lines.append(f"| {r['id']} | {r['question']} | {held_out} | {r.get('judge_grade', '-')} | {r['seconds']:.1f} | {cost} |")
+        grade = GRADE_WORDS[r["judge_grade"]] if "judge_grade" in r else "-"
+        lines.append(f"| {r['id']} | {r['question']} | {held_out} | {grade} | {r['seconds']:.1f} | {cost} |")
 
     costs = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
     judge_costs = [r["judge_cost_usd"] for r in rows if r.get("judge_cost_usd") is not None]
@@ -68,7 +69,7 @@ def report_markdown(
             "",
             r["formatted"],
             "",
-            *judge_lines(r),
+            *(judge_lines(r) if "judge_grade" in r else []),
         ]
     return "\n".join(lines)
 
@@ -78,18 +79,6 @@ def chat_lines(earlier: list[dict]) -> list[str]:
     for e in earlier:
         lines += [f"Earlier question: {e['question']}", "", *(f"> {line}".rstrip() for line in e["answer"].splitlines()), ""]
     return lines
-
-
-def judge_lines(row: dict) -> list[str]:
-    if "judge_grade" not in row:
-        return []
-    return [
-        f"Judge: **{row['judge_grade']}**. {row['judge_reason']}",
-        "",
-        *(f"- Not supported: {claim}" for claim in row["judge_unsupported"]),
-        *(f"- Missing: {point}" for point in row["judge_missing"]),
-        "",
-    ]
 
 
 def run(agent, articles, questions, progress=print) -> list[dict]:

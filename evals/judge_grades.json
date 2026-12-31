@@ -4,8 +4,8 @@
     "run": "one-article-20261226T100934Z.json",
     "question_id": 11,
     "question": "what would you do differently?",
-    "grade": "pass",
-    "reason": "Sounds good",
+    "grade": "fail",
+    "reason": "Says that the author \"considered\" the edge store. The author learned about it only after writing the article.",
     "graded_by": "author"
   },
   {
@@ -13,8 +13,8 @@
     "run": "one-article-20261226T100934Z.json",
     "question_id": 5,
     "question": "what happens when a link goes viral?",
-    "grade": "pass",
-    "reason": "",
+    "grade": "fail",
+    "reason": "Leaves out that Lambda alone needs about 20 minutes to scale, so the reader does not learn why the CDN is necessary.",
     "graded_by": "author"
   },
   {

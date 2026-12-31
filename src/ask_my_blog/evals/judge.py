@@ -30,6 +30,12 @@ from ask_my_blog.evals.version import git_version
 
 CHECKED_GRADES = Path("evals/judge_grades.json")
 RESULTS = Path("results")
+GRADE_WORDS = {"pass": "good", "fail": "bad"}
+GRADERS = {
+    "author": "the author",
+    "claude, checked by the author": "Claude, checked by the author",
+    "claude": "Claude",
+}
 
 JUDGE_INSTRUCTIONS = """\
 You check answers for learnitmyway.com, a blog by one author. A reader had the article below open \
@@ -130,6 +136,28 @@ def grade_all(judge: Agent, articles: list[Article], rows: list[dict], progress=
     return graded
 
 
+def problem_list(label: str, problems: list[str]) -> list[str]:
+    return [f"**{label}:**", "", *(f"- {p}" for p in problems), ""] if problems else []
+
+
+def judge_lines(row: dict) -> list[str]:
+    """The judge's grade of one answer, for a report."""
+    return [
+        f"**Judge's grade: {GRADE_WORDS[row['judge_grade']]}.** Reason: {row['judge_reason']}",
+        "",
+        *problem_list("The judge says this is not in the article", row["judge_unsupported"]),
+        *problem_list("The judge says the answer leaves this out", row["judge_missing"]),
+    ]
+
+
+def total_cost(costs: list[float | None]) -> str:
+    known = [c for c in costs if c is not None]
+    if not known:
+        return "Total cost: unknown, because we have no price for this model."
+    missing = len(costs) - len(known)
+    return f"Total cost: ${sum(known):.4f}." + (f" It does not include {missing} of {len(costs)} grades, because we have no price for them." if missing else "")
+
+
 def by_author(row: dict) -> bool:
     return row["graded_by"] != "claude"
 
@@ -137,23 +165,51 @@ def by_author(row: dict) -> bool:
 def agreement(rows: list[dict]) -> str:
     """How often the judge agrees, for bad and good answers apart: a judge that passes everything must not look good."""
     lines = []
-    for grade, name in (("fail", "Bad answers that the judge fails"), ("pass", "Good answers that the judge passes")):
+    for grade, name in (("fail", "Bad answers that the judge graded bad"), ("pass", "Good answers that the judge graded good")):
         expected = [r for r in rows if r["grade"] == grade]
         if expected:
             lines.append(f"- {name}: {sum(r['judge_grade'] == grade for r in expected)}/{len(expected)}")
     return "\n".join(lines)
 
 
+def how_to_read(rows: list[dict]) -> str:
+    checked = sum(by_author(r) for r in rows)
+    bad = [r for r in rows if by_author(r) and r["grade"] == "fail"]
+    found = sum(r["judge_grade"] == "fail" for r in bad)
+    return f"""\
+## How to read this report
+
+This report tests the judge. The judge is a model that reads an answer and says if it is good or bad.
+
+1. A model answered questions about articles. We saved {len(rows)} of these answers.
+2. Claude or the author gave each answer the correct grade. The author graded or checked {checked} of them. Nobody checked Claude's grade for the other {len(rows) - checked}.
+3. The judge graded the same answers. It did not see the correct grades.
+
+The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge graded bad: {found}/{len(bad)}" means: {len(bad)} answers are bad, and the judge found {found} of them.
+
+"Answers where the judge was wrong" shows each answer where the judge did not give the correct grade. Each one has:
+
+- **Question:** the question of the reader.
+- **Answer:** the answer that was graded.
+- **Correct grade:** the grade from the author or Claude, and the reason.
+- **Judge's grade:** the grade from the judge, and the reason.
+- **The judge says this is not in the article:** something in the answer that the judge did not find in the article.
+- **The judge says the answer leaves this out:** something in the article that the judge did not find in the answer.
+
+The judge can list a problem and still give the grade "good". The judge can also be wrong about a problem."""
+
+
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
     author = [r for r in rows if by_author(r)]
     claude = [r for r in rows if not by_author(r)]
-    costs = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
     lines = [
         f"# Judge test: {model}, effort {effort or 'default'}",
         "",
         f"Note: {note or 'none'}",
         "",
         f"Commit: {commit or 'unknown'}",
+        "",
+        how_to_read(rows),
         "",
         "## Grades that the author made or checked",
         "",
@@ -163,23 +219,25 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         "",
         agreement(claude),
         "",
-        f"Total cost: ${sum(costs):.4f}" + ("." if len(costs) == len(rows) else ", without the calls with an unknown price."),
+        total_cost([r["cost_usd"] for r in rows]),
         "",
-        "## Disagreements",
+        "## Answers where the judge was wrong",
         "",
     ]
     different = [r for r in rows if r["judge_grade"] != r["grade"]]
     for r in different:
         lines += [
-            f"### {r['id']}. {r['question']}",
+            f"### {r['id']}",
             "",
-            f"- Expected {r['grade']} ({r['graded_by']}): {r['reason'] or 'no reason'}",
-            f"- Judge {r['judge_grade']}: {r['judge_reason']}",
-            *(f"- Judge, not supported: {claim}" for claim in r["judge_unsupported"]),
-            *(f"- Judge, missing: {point}" for point in r["judge_missing"]),
+            f"**Question:** {r['question']}",
+            "",
+            "**Answer:**",
             "",
             *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
             "",
+            f"**Correct grade: {GRADE_WORDS[r['grade']]}** (given by {GRADERS[r['graded_by']]}). Reason: {r['reason'] or 'none'}",
+            "",
+            *judge_lines(r),
         ]
     if not different:
         lines += ["None.", ""]
