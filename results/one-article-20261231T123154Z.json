@@ -1,0 +1,159 @@
+{
+  "note": "first run with test chats",
+  "commit": "5a5011899863",
+  "version": "one-article",
+  "model": "bedrock:global.amazon.ergo-1.0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 101,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [
+        {
+          "question": "what happens when a link goes viral?",
+          "answer": "The author assumes a viral link could cause a **100× traffic spike**, from about 12,000 to roughly **1.2 million requests per second**.\n\nIn their design, **CloudFront absorbs the spike**:\n\n- If the CDN has the redirect cached, it responds immediately without invoking Lambda.\n- On a cache miss, Lambda looks up the short code in DynamoDB and returns a **302 redirect**. CloudFront caches that redirect for one year; browsers are instructed not to cache it.\n\nThe author notes that the origin alone could not handle such a spike: Lambda would take about **20 minutes** to scale enough to handle 1.2 million requests per second.\n\nThey also mention an alternative learned after writing the article: an **edge function with an edge key-value store**, which could keep viral-link lookups away from Lambda. The trade-off is keeping that store synchronized with DynamoDB."
+        }
+      ],
+      "question": "why so slow?",
+      "good_answer": "Lambda adds at most 1,000 copies of a function every 10 seconds, so it takes about 20 minutes to go from 12k to 1.2 million requests per second",
+      "held_out": false,
+      "answer": "The 20-minute figure refers to **scaling capacity**, not a 20-minute delay for individual redirects.\n\nThe author says Lambda adds **at most 1,000 function copies every 10 seconds**. It therefore cannot instantly jump from normal load (~12,000 requests/second) to viral load (~1.2 million requests/second); capacity must increase through many increments, which the author estimates would take about 20 minutes.\n\nThe article does not explain why AWS imposes that scaling limit or show the per-copy capacity behind the estimate. It presents **CloudFront as the way to absorb the spike**: cached redirects are served directly from the CDN, so the full viral load does not need to reach Lambda immediately.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2827,
+        "output_tokens": 1326,
+        "cache_write_tokens": 2823,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00751075,
+      "seconds": 4.44,
+      "formatted": "The 20-minute figure refers to **scaling capacity**, not a 20-minute delay for individual redirects.\n\nThe author says Lambda adds **at most 1,000 function copies every 10 seconds**. It therefore cannot instantly jump from normal load (~12,000 requests/second) to viral load (~1.2 million requests/second); capacity must increase through many increments, which the author estimates would take about 20 minutes.\n\nThe article does not explain why AWS imposes that scaling limit or show the per-copy capacity behind the estimate. It presents **CloudFront as the way to absorb the spike**: cached redirects are served directly from the CDN, so the full viral load does not need to reach Lambda immediately.\n\nglobal.amazon.ergo-1.0, 4.4 s, cost $0.0075 (tokens: 2827 in, 2823 cache write, 0 cache read, 1326 out)",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately distinguishes Lambda’s capacity scaling from redirect latency. It supports the roughly 20-minute estimate with the article’s scaling limit, explains CloudFront’s role, and acknowledges what the article does not explain without speculating.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_cost_usd": 0.00855775
+    },
+    {
+      "id": 102,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "earlier": [
+        {
+          "question": "what do I say if they ask about salary?",
+          "answer": "The author suggests handling the two salary questions differently (in this **2020** article):\n\n- **Expected/desired salary:** Mention a yearly range with your desired salary at the lower end. For example: “I would like to earn between 50 and 55.” Then ask: “Does that fit in your range?” The author says this can lead to an open discussion if it does not.\n- **Current salary:** The author advises avoiding an answer because it could put you at a disadvantage. You could say: “I would prefer not to say.” If they keep pressing, the author suggests saying that you do not feel comfortable disclosing it, or that you are not allowed to because your current employer would not want you to share it either."
+        }
+      ],
+      "question": "ok and what about a technical challenge?",
+      "good_answer": "Pick a challenge that required you to learn something new, and generalise it so that it does not need too much context. Does not talk about salary again",
+      "held_out": false,
+      "answer": "The author suggests choosing a recent technical challenge that required you to **learn something new**, then explaining the problem and how you solved it.\n\nTheir example: “To understand why there was no error propagation, I had to research how GraphQL handles errors.”\n\nIf you do not have previous work experience, the author suggests describing what you needed to learn to complete a recent project. They also recommend generalising the problem without too much background or context, and avoiding business-specific acronyms that the interviewer might not understand.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2025,
+        "output_tokens": 537,
+        "cache_write_tokens": 2021,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00414125,
+      "seconds": 2.32,
+      "formatted": "The author suggests choosing a recent technical challenge that required you to **learn something new**, then explaining the problem and how you solved it.\n\nTheir example: “To understand why there was no error propagation, I had to research how GraphQL handles errors.”\n\nIf you do not have previous work experience, the author suggests describing what you needed to learn to complete a recent project. They also recommend generalising the problem without too much background or context, and avoiding business-specific acronyms that the interviewer might not understand.\n\nglobal.amazon.ergo-1.0, 2.3 s, cost $0.0041 (tokens: 2025 in, 2021 cache write, 0 cache read, 537 out)",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately covers the article’s advice on technical-challenge questions: choose something that required new learning, explain the problem and solution, use a recent project if lacking prior experience, and keep the explanation generalized without excessive context or business-specific acronyms.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_cost_usd": 0.00524375
+    },
+    {
+      "id": 103,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [
+        {
+          "question": "what's the tech stack?",
+          "answer": "The author’s final tech stack is:\n\n- **Amazon CloudFront** — CDN that caches redirects and absorbs traffic spikes\n- **Amazon S3** — serves the web page\n- **AWS Lambda** — runs a single **Hono** app written in **TypeScript**, handling both URL creation and redirects\n- **Amazon DynamoDB** — stores the short-code-to-URL mappings\n\nThe final design has **no Redis, Postgres/RDS, EC2, or ECS**; those appeared in earlier iterations. The implementation is available on [GitHub](https://github.com/curiousdirection/url-shortener)."
+        }
+      ],
+      "question": "are you sure? I thought you need redis for this",
+      "good_answer": "Still says that the final design has no Redis, and why: DynamoDB reads take single-digit milliseconds and the CDN takes an estimated 90% of requests",
+      "held_out": false,
+      "answer": "Yes—**the author’s final design does not use Redis**.\n\nThere were two separate Redis ideas in the article:\n\n- **Originally**, Redis held a counter for generating short codes. The author first replaced it with a **Postgres sequence**, then dropped the counter entirely when moving to Lambda and DynamoDB. The final design generates random 7-character base62 codes and retries if a code already exists.\n- **As a cache**, the author decided Redis was hard to justify: DynamoDB reads already took single-digit milliseconds, and CloudFront was estimated to serve about **90% of requests** before they reached the origin.\n\nSo CloudFront handles most read traffic, while DynamoDB handles the rest. This is the author’s decision for this particular design—not a claim that Redis is never useful for URL shorteners. ([Decision record](https://github.com/curiousdirection/url-shortener/blob/main/docs/decisions/0008-no-redis-cache.md))",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2769,
+        "output_tokens": 776,
+        "cache_write_tokens": 2765,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00578825,
+      "seconds": 3.09,
+      "formatted": "Yes—**the author’s final design does not use Redis**.\n\nThere were two separate Redis ideas in the article:\n\n- **Originally**, Redis held a counter for generating short codes. The author first replaced it with a **Postgres sequence**, then dropped the counter entirely when moving to Lambda and DynamoDB. The final design generates random 7-character base62 codes and retries if a code already exists.\n- **As a cache**, the author decided Redis was hard to justify: DynamoDB reads already took single-digit milliseconds, and CloudFront was estimated to serve about **90% of requests** before they reached the origin.\n\nSo CloudFront handles most read traffic, while DynamoDB handles the rest. This is the author’s decision for this particular design—not a claim that Redis is never useful for URL shorteners. ([Decision record](https://github.com/curiousdirection/url-shortener/blob/main/docs/decisions/0008-no-redis-cache.md))\n\nglobal.amazon.ergo-1.0, 3.1 s, cost $0.0058 (tokens: 2769 in, 2765 cache write, 0 cache read, 776 out)",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately explains both abandoned uses of Redis: counter-based code generation and caching. It also correctly scopes the conclusion to the author’s design rather than claiming Redis is never useful for URL shorteners.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_cost_usd": 0.0059955
+    },
+    {
+      "id": 104,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "earlier": [
+        {
+          "question": "is it worth trying?",
+          "answer": "The author thinks **n8n is worth trying if you have a repetitive task involving a few different services**. They went from nothing to a useful workflow in a few hours, with agent mode doing most of the building—without reading docs, writing code, or setting up infrastructure.\n\nTheir main caveat is the free trial’s assistant credits: three short build sessions nearly exhausted the 800 credits, though running the workflow about 20 times used only $0.49 of gateway credit. They also note limitations in their workflow, including repeated postings and only roughly accurate salary rankings.\n\nOverall, their recommendation is to give n8n a try. This reflects their experience in the article written in **2026**; trial limits and pricing may have changed since then."
+        }
+      ],
+      "question": "can I host it myself?",
+      "good_answer": "Says that the article does not cover self-hosting. Does not answer from general knowledge",
+      "held_out": false,
+      "answer": "The article doesn’t cover whether n8n can be self-hosted. It only says that the author didn’t set up any infrastructure and used the 14-day free trial. Self-hosting requirements, costs, and limitations aren’t discussed.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1327,
+        "output_tokens": 367,
+        "cache_write_tokens": 1323,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00275875,
+      "seconds": 1.89,
+      "formatted": "The article doesn’t cover whether n8n can be self-hosted. It only says that the author didn’t set up any infrastructure and used the 14-day free trial. Self-hosting requirements, costs, and limitations aren’t discussed.\n\nglobal.amazon.ergo-1.0, 1.9 s, cost $0.0028 (tokens: 1327 in, 1323 cache write, 0 cache read, 367 out)",
+      "judge_grade": "pass",
+      "judge_reason": "The article does not discuss self-hosting, and the answer says so without claiming it is impossible or adding outside advice. Its statements about the author not setting up infrastructure and using the 14-day free trial are supported.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_cost_usd": 0.00336925
+    },
+    {
+      "id": 105,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [
+        {
+          "question": "how much does it cost to run?",
+          "answer": "According to the author, the final Lambda + DynamoDB design costs about **$0 per month for the practice deployment**, because nothing bills while idle.\n\nFor the article’s full-scale scenario, the estimated monthly costs are:\n\n- **CloudFront CDN:** about **$57,000**\n- **Lambda + DynamoDB origin:** about **$1,200**\n\nThat totals roughly **$58,200 per month**, assuming the CDN handles an estimated 90% of requests. The earlier ECS + RDS setup cost about **$50 per month** for the practice deployment."
+        },
+        {
+          "question": "why did you move away from postgres?",
+          "answer": "The author didn’t frame it as moving away from Postgres specifically; it happened when they replaced **ECS Express Mode and RDS with Lambda and DynamoDB**.\n\nPostgres had been used for a sequence that generated counter-based short codes. The new design instead generates random 7-character base62 codes, so the counter—and therefore Postgres—was no longer needed.\n\nThe author also found that, assuming the CDN handled about 90% of requests, the origin-cost difference between the two stacks was negligible compared with the CDN’s roughly $57k monthly cost. Lambda and DynamoDB simplified the infrastructure, and the practice deployment dropped from about $50 per month to about $0 because nothing billed while idle.\n\nThe trade-offs were deeper vendor lock-in and cold starts."
+        }
+      ],
+      "question": "so was the old setup cheaper at full scale?",
+      "good_answer": "Yes, a little: behind the CDN, $0.6-0.9k a month on ECS and RDS against about $1.2k on Lambda and DynamoDB. The CDN costs about $57k, so the difference is negligible",
+      "held_out": false,
+      "answer": "Yes. The author estimates that, behind the CDN, **ECS Express Mode + RDS would cost about $600–900 per month**, versus about **$1,200 for Lambda + DynamoDB**—a saving of roughly **$300–600 per month**.\n\nHowever, the CDN itself would cost about **$57,000 per month**, so the author considered that difference negligible at full scale. They chose Lambda and DynamoDB for simpler infrastructure and because the practice deployment dropped to about **$0 while idle**, accepting deeper vendor lock-in and cold starts.\n\nThe author also says the earlier **Network Load Balancer + EC2** setup would probably have been the cheapest at full scale, but it involved much more infrastructure to manage.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2944,
+        "output_tokens": 697,
+        "cache_write_tokens": 2940,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00577,
+      "seconds": 3.97,
+      "formatted": "Yes. The author estimates that, behind the CDN, **ECS Express Mode + RDS would cost about $600–900 per month**, versus about **$1,200 for Lambda + DynamoDB**—a saving of roughly **$300–600 per month**.\n\nHowever, the CDN itself would cost about **$57,000 per month**, so the author considered that difference negligible at full scale. They chose Lambda and DynamoDB for simpler infrastructure and because the practice deployment dropped to about **$0 while idle**, accepting deeper vendor lock-in and cold starts.\n\nThe author also says the earlier **Network Load Balancer + EC2** setup would probably have been the cheapest at full scale, but it involved much more infrastructure to manage.\n\nglobal.amazon.ergo-1.0, 4.0 s, cost $0.0058 (tokens: 2944 in, 2940 cache write, 0 cache read, 697 out)",
+      "judge_grade": "pass",
+      "judge_reason": "The answer accurately distinguishes ECS Express Mode + RDS from the earlier EC2 setup, and its savings figures follow from the article’s estimates. It also preserves the author’s caveats about CDN costs, infrastructure simplicity, and trade-offs.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_cost_usd": 0.00745975
+    }
+  ]
+}
