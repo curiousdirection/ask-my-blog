@@ -80,7 +80,7 @@ def build_judge(model: str = DEFAULT_MODEL, effort: str | None = None, max_token
 
 def grade_answer(judge: Agent, article: Article, question: str, answer: str) -> tuple[Grade, float | None]:
     """The grade, and its cost in USD if the price of the model is known."""
-    instructions = f"{JUDGE_INSTRUCTIONS}\n\n{article_element(article)}"
+    instructions = f"{JUDGE_INSTRUCTIONS}\n\n{article_element(article, article.body)}"
     prompt = f"<question>\n{question}\n</question>\n\n<answer>\n{answer}\n</answer>"
     result = run_agent(judge, prompt, instructions=instructions)
     return result.output, cost_usd(result.all_messages())

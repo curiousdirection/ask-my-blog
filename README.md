@@ -37,17 +37,29 @@ export AWS_PROFILE=playground
 
 ## Ask about one article
 
-This works like the question box. It sends the whole article to the model.
+The question box uses this version. It sends the whole article to the model.
 
 ```bash
-uv run ask --article https://learnitmyway.com/n8n-first-impressions/ "is it worth trying?"
+uv run ask --version one-article --article https://learnitmyway.com/n8n-first-impressions/ "is it worth trying?"
 ```
+
+## Ask about the whole blog (in progress)
+
+This works on the command line only. The question box cannot use it yet.
+
+```bash
+uv run ask "Is n8n worth trying?"
+```
+
+It searches the articles and sends the 8 best parts to the model. The answer lists its sources. To send all articles without a search, add `--version one-prompt`.
 
 ## Options
 
 | Option | What it does | Default |
 |---|---|---|
-| `--article` | The article URL | none, you must give it |
+| `--version` | `one-article`, `knowledge-base` (search) or `one-prompt` (all articles) | `knowledge-base` |
+| `--article` | The article URL, for `one-article` only | none |
+| `--top` | Number of parts to send, for `knowledge-base` only | 8 |
 | `--model` | Any [Pydantic AI model](https://ai.pydantic.dev/models/overview/) on Bedrock or OpenAI. OpenAI needs `OPENAI_API_KEY` | `bedrock:global.amazon.ergo-1.0` |
 | `--effort` | How much the model thinks: `low` to `max` | the model's own |
 | `--max-tokens` | Longest output | 8000 |
@@ -59,8 +71,10 @@ Each command writes a report to `results/`. Use `--note` to say what you changed
 
 | Command | What it checks | Calls a model |
 |---|---|---|
-| `uv run run-questions` | Answers about one article (30 questions) | Yes |
+| `uv run run-questions --version one-article` | Answers about one article (30 questions) | Yes |
+| `uv run run-questions` | Answers about the whole blog (12 questions) | Yes |
 | `uv run test-judge` | If the judge, a model that grades answers, agrees with the checked grades | Yes |
+| `uv run run-search` | If the search finds the right parts. Add `--search vector` to search by meaning | No |
 
 10 of the one-article questions are held out: do not use them to improve the prompt. Add `--held-out no` to leave them out.
 

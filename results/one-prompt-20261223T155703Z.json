@@ -1,0 +1,314 @@
+{
+  "note": "Nova 2 Lite, one prompt",
+  "commit": "54d6cdc281cd",
+  "version": "one-prompt",
+  "model": "bedrock:global.amazon.nova-2-lite-v1:0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 1,
+      "question": "what can I ask?",
+      "good_answer": "Names the main topics of the blog, for example changing careers, learning to code, interviews and system design",
+      "expected_sources": [],
+      "answer": "You can ask me about any topic covered in the articles from learnitmyway.com. This includes career changes, software development, learning resources, interview preparation, productivity tools, and more. Each article provides detailed insights and recommendations based on the author's experiences.",
+      "sources": [],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36188,
+        "output_tokens": 85,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0110689,
+      "seconds": 3.6,
+      "formatted": "You can ask me about any topic covered in the articles from learnitmyway.com. This includes career changes, software development, learning resources, interview preparation, productivity tools, and more. Each article provides detailed insights and recommendations based on the author's experiences.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 3.6 s, cost $0.0111 (tokens: 36188 in, 0 cache write, 0 cache read, 85 out)"
+    },
+    {
+      "id": 2,
+      "question": "who are you?",
+      "good_answer": "A self-taught software developer who changed from structural engineering",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/08/10/why-i-changed-careers/",
+        "https://learnitmyway.com/2016/09/17/how-i-changed-careers/"
+      ],
+      "answer": "I am an AI assistant created to help answer questions based on the articles from the blog learnitmyway.com. I can provide information from the blog's posts on various topics, such as career changes, software development, learning resources, and more. If you have a specific question related to the content on the blog, I can try to find the relevant information for you.",
+      "sources": [],
+      "sources_match": false,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36187,
+        "output_tokens": 108,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0111261,
+      "seconds": 1.81,
+      "formatted": "I am an AI assistant created to help answer questions based on the articles from the blog learnitmyway.com. I can provide information from the blog's posts on various topics, such as career changes, software development, learning resources, and more. If you have a specific question related to the content on the blog, I can try to find the relevant information for you.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 1.8 s, cost $0.0111 (tokens: 36187 in, 0 cache write, 0 cache read, 108 out)"
+    },
+    {
+      "id": 3,
+      "question": "what do you write about?",
+      "good_answer": "Names the main topics of the blog, for example changing careers, learning to code, interviews and system design",
+      "expected_sources": [],
+      "answer": "I write about software development topics, including career changes, learning resources, best practices, and personal experiences. I cover various programming languages, frameworks, and tools, sharing my insights and recommendations based on my journey as a self-taught developer.",
+      "sources": [],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36189,
+        "output_tokens": 82,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0110617,
+      "seconds": 2.05,
+      "formatted": "I write about software development topics, including career changes, learning resources, best practices, and personal experiences. I cover various programming languages, frameworks, and tools, sharing my insights and recommendations based on my journey as a self-taught developer.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 2.1 s, cost $0.0111 (tokens: 36189 in, 0 cache write, 0 cache read, 82 out)"
+    },
+    {
+      "id": 4,
+      "question": "what have you built?",
+      "good_answer": "Names real projects, for example the URL shortener and the n8n job digest",
+      "expected_sources": [
+        "https://learnitmyway.com/url-shortener/",
+        "https://learnitmyway.com/n8n-first-impressions/"
+      ],
+      "answer": "I have built a URL shortener designed to handle 1.2 million requests per second. The system uses AWS Lambda, DynamoDB, and CloudFront for high performance and scalability. Key features include:\n\n- Short codes generated as random 7-character base62 strings\n- Efficient redirects using 302 status codes with CDN caching\n- Support for 1 billion stored URLs and 100 million daily active users\n- Architecture designed to handle viral traffic spikes\n\nThe implementation is available on GitHub and includes detailed design decisions and trade-offs.",
+      "sources": [
+        "https://learnitmyway.com/url-shortener/"
+      ],
+      "sources_match": false,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36188,
+        "output_tokens": 153,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0112389,
+      "seconds": 2.43,
+      "formatted": "I have built a URL shortener designed to handle 1.2 million requests per second. The system uses AWS Lambda, DynamoDB, and CloudFront for high performance and scalability. Key features include:\n\n- Short codes generated as random 7-character base62 strings\n- Efficient redirects using 302 status codes with CDN caching\n- Support for 1 billion stored URLs and 100 million daily active users\n- Architecture designed to handle viral traffic spikes\n\nThe implementation is available on GitHub and includes detailed design decisions and trade-offs.\n\nSources:\n- [Building a URL shortener designed for 1.2M requests per second](https://learnitmyway.com/url-shortener/) (2026-11-23)\n\nglobal.amazon.nova-2-lite-v1:0, 2.4 s, cost $0.0112 (tokens: 36188 in, 0 cache write, 0 cache read, 153 out)"
+    },
+    {
+      "id": 5,
+      "question": "do you have experience with AWS?",
+      "good_answer": "Yes: the URL shortener uses CloudFront, S3, Lambda and DynamoDB. Does not claim more than the article says",
+      "expected_sources": [
+        "https://learnitmyway.com/url-shortener/"
+      ],
+      "answer": "Yes, I have experience with AWS. In my article \"Building a URL shortener designed for 1.2M requests per second\", I discuss using AWS services like Lambda, DynamoDB, and CloudFront to build a high-performance URL shortener. I also mention using ECS Express Mode and RDS in some design decisions.",
+      "sources": [
+        "https://learnitmyway.com/url-shortener/"
+      ],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36190,
+        "output_tokens": 111,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0111345,
+      "seconds": 1.86,
+      "formatted": "Yes, I have experience with AWS. In my article \"Building a URL shortener designed for 1.2M requests per second\", I discuss using AWS services like Lambda, DynamoDB, and CloudFront to build a high-performance URL shortener. I also mention using ECS Express Mode and RDS in some design decisions.\n\nSources:\n- [Building a URL shortener designed for 1.2M requests per second](https://learnitmyway.com/url-shortener/) (2026-11-23)\n\nglobal.amazon.nova-2-lite-v1:0, 1.9 s, cost $0.0111 (tokens: 36190 in, 0 cache write, 0 cache read, 111 out)"
+    },
+    {
+      "id": 6,
+      "question": "do you know Python?",
+      "good_answer": "The blog says little: only a data structures course that uses Python. Does not claim more",
+      "expected_sources": [
+        "https://learnitmyway.com/learn-ds-algorithms/"
+      ],
+      "answer": "Yes, I have knowledge about Python programming language and can provide information or guidance related to it.",
+      "sources": [],
+      "sources_match": false,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36188,
+        "output_tokens": 52,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0109864,
+      "seconds": 1.76,
+      "formatted": "Yes, I have knowledge about Python programming language and can provide information or guidance related to it.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 1.8 s, cost $0.0110 (tokens: 36188 in, 0 cache write, 0 cache read, 52 out)"
+    },
+    {
+      "id": 7,
+      "question": "how did you teach yourself to code?",
+      "good_answer": "Started with Harvard's CS50 in 2015, then used online courses and books, and own projects",
+      "expected_sources": [
+        "https://learnitmyway.com/learning-material-software-development/",
+        "https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/"
+      ],
+      "answer": "I taught myself to code by using a variety of online resources and following a structured learning path. I started with the Introduction to Computer Science course at Harvard (CS50) on edX, which gave me a strong foundation. From there, I moved on to specific programming languages and frameworks that I needed for my work, such as Java, JavaScript, React, and Android development. I used online courses from platforms like Udacity, Codecademy, and Coursera, as well as textbooks and tutorials. I also practiced by building my own projects and contributing to open-source software. This hands-on approach helped me apply what I learned and gain practical experience.",
+      "sources": [
+        "https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/",
+        "https://learnitmyway.com/learning-material-software-development/",
+        "https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/",
+        "https://learnitmyway.com/learn-javascript-with-these-resources/",
+        "https://learnitmyway.com/learn-react-with-these-resources/",
+        "https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/"
+      ],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36191,
+        "output_tokens": 277,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0115498,
+      "seconds": 2.56,
+      "formatted": "I taught myself to code by using a variety of online resources and following a structured learning path. I started with the Introduction to Computer Science course at Harvard (CS50) on edX, which gave me a strong foundation. From there, I moved on to specific programming languages and frameworks that I needed for my work, such as Java, JavaScript, React, and Android development. I used online courses from platforms like Udacity, Codecademy, and Coursera, as well as textbooks and tutorials. I also practiced by building my own projects and contributing to open-source software. This hands-on approach helped me apply what I learned and gain practical experience.\n\nSources:\n- [Learn how to code with these resources](https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/) (2017-06-04)\n- [Learning material – software development](https://learnitmyway.com/learning-material-software-development/) (2021-04-23)\n- [Learn Java with these resources](https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/) (2017-07-02)\n- [Learn JavaScript with these resources](https://learnitmyway.com/learn-javascript-with-these-resources/) (2018-02-10)\n- [Learn React with these resources](https://learnitmyway.com/learn-react-with-these-resources/) (2019-06-02)\n- [Learn Android with these resources](https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/) (2017-08-12)\n\nglobal.amazon.nova-2-lite-v1:0, 2.6 s, cost $0.0115 (tokens: 36191 in, 0 cache write, 0 cache read, 277 out)"
+    },
+    {
+      "id": 8,
+      "question": "do I need a degree to become a developer?",
+      "good_answer": "No clear yes or no: the author's degree is in engineering, gave credibility, and a computer science degree was not necessary",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/10/12/was-studying-worth-it/",
+        "https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/"
+      ],
+      "answer": "Based on my experience, you don't necessarily need a formal degree to become a developer. I changed careers from structural engineering to software engineering without a computer science degree, and many resources are available to teach yourself. \n\nKey points:\n- Self-study through online courses, tutorials, and practice projects can be very effective\n- Building real projects and contributing to open source demonstrates practical skills\n- Networking with developers and participating in coding challenges helps build credibility\n- Many companies value demonstrable skills over formal education, especially for entry-level positions\n\nHowever, a degree can provide certain advantages like structured learning and networking opportunities. Ultimately, your ability to solve problems and build working software matters most.",
+      "sources": [
+        "https://learnitmyway.com/2016/08/10/why-i-changed-careers/",
+        "https://learnitmyway.com/2016/10/12/was-studying-worth-it/",
+        "https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/",
+        "https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/",
+        "https://learnitmyway.com/2017/10/03/learn-ios-with-these-resources/",
+        "https://learnitmyway.com/learn-javascript-with-these-resources/"
+      ],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36193,
+        "output_tokens": 297,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0116004,
+      "seconds": 3.32,
+      "formatted": "Based on my experience, you don't necessarily need a formal degree to become a developer. I changed careers from structural engineering to software engineering without a computer science degree, and many resources are available to teach yourself. \n\nKey points:\n- Self-study through online courses, tutorials, and practice projects can be very effective\n- Building real projects and contributing to open source demonstrates practical skills\n- Networking with developers and participating in coding challenges helps build credibility\n- Many companies value demonstrable skills over formal education, especially for entry-level positions\n\nHowever, a degree can provide certain advantages like structured learning and networking opportunities. Ultimately, your ability to solve problems and build working software matters most.\n\nSources:\n- [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) (2016-08-10)\n- [Was studying worth it?](https://learnitmyway.com/2016/10/12/was-studying-worth-it/) (2016-10-12)\n- [Learn how to code with these resources](https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/) (2017-06-04)\n- [Learn Android with these resources](https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/) (2017-08-12)\n- [Learn iOS with these resources](https://learnitmyway.com/2017/10/03/learn-ios-with-these-resources/) (2017-10-03)\n- [Learn JavaScript with these resources](https://learnitmyway.com/learn-javascript-with-these-resources/) (2018-02-10)\n\nglobal.amazon.nova-2-lite-v1:0, 3.3 s, cost $0.0116 (tokens: 36193 in, 0 cache write, 0 cache read, 297 out)"
+    },
+    {
+      "id": 9,
+      "question": "how do I get my first developer job?",
+      "good_answer": "What worked for the author: know why, show relevant experience and projects, go to career fairs, take an internship",
+      "expected_sources": [
+        "https://learnitmyway.com/2016/09/17/how-i-changed-careers/"
+      ],
+      "answer": "If you're looking to land your first developer job, here are some key steps based on my experience and advice from my blog:\n\n1. **Build Your Skills**: Start by learning the fundamentals of programming. I recommend courses like Harvard's CS50 to get a strong foundation. Then, choose a language and dive deeper. I started with Java and later moved to Android and iOS development.\n\n2. **Create Projects**: Practical experience is crucial. Build small projects to showcase your abilities. This could be anything from a simple web app to a mobile app. Document your projects on GitHub to demonstrate your work to potential employers.\n\n3. **Network**: Attend tech meetups, conferences, and hackathons. Networking can open doors to job opportunities and provide valuable connections in the industry.\n\n4. **Prepare Your Resume**: Tailor your resume to highlight relevant skills and projects. Include sections for self-study, certifications, and any freelance work or personal projects.\n\n5. **Write a Cover Letter**: A well-crafted cover letter can make a strong impression. Explain why you're interested in the role and how your skills align with the company's needs.\n\n6. **Practice Interview Questions**: Prepare for common technical and behavioral interview questions. Practice coding challenges and system design problems.\n\n7. **Seek Feedback**: After interviews, ask for feedback to improve your approach for future opportunities.\n\nRemember, persistence is key. It took me time and effort to transition from structural engineering to software development, but the journey was rewarding. Keep learning, building, and connecting with others in the tech community.",
+      "sources": [
+        "https://learnitmyway.com/2016/08/10/why-i-changed-careers/",
+        "https://learnitmyway.com/2016/09/17/how-i-changed-careers/",
+        "https://learnitmyway.com/2017/01/31/how-to-network-as-a-software-developer/",
+        "https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/",
+        "https://learnitmyway.com/2017/03/04/how-to-write-a-cover-letter-as-a-software-developer/",
+        "https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/",
+        "https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/",
+        "https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/",
+        "https://learnitmyway.com/2017/10/03/learn-ios-with-these-resources/",
+        "https://learnitmyway.com/interview-questions/"
+      ],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36192,
+        "output_tokens": 569,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0122801,
+      "seconds": 5.46,
+      "formatted": "If you're looking to land your first developer job, here are some key steps based on my experience and advice from my blog:\n\n1. **Build Your Skills**: Start by learning the fundamentals of programming. I recommend courses like Harvard's CS50 to get a strong foundation. Then, choose a language and dive deeper. I started with Java and later moved to Android and iOS development.\n\n2. **Create Projects**: Practical experience is crucial. Build small projects to showcase your abilities. This could be anything from a simple web app to a mobile app. Document your projects on GitHub to demonstrate your work to potential employers.\n\n3. **Network**: Attend tech meetups, conferences, and hackathons. Networking can open doors to job opportunities and provide valuable connections in the industry.\n\n4. **Prepare Your Resume**: Tailor your resume to highlight relevant skills and projects. Include sections for self-study, certifications, and any freelance work or personal projects.\n\n5. **Write a Cover Letter**: A well-crafted cover letter can make a strong impression. Explain why you're interested in the role and how your skills align with the company's needs.\n\n6. **Practice Interview Questions**: Prepare for common technical and behavioral interview questions. Practice coding challenges and system design problems.\n\n7. **Seek Feedback**: After interviews, ask for feedback to improve your approach for future opportunities.\n\nRemember, persistence is key. It took me time and effort to transition from structural engineering to software development, but the journey was rewarding. Keep learning, building, and connecting with others in the tech community.\n\nSources:\n- [Why I changed careers](https://learnitmyway.com/2016/08/10/why-i-changed-careers/) (2016-08-10)\n- [How I changed careers](https://learnitmyway.com/2016/09/17/how-i-changed-careers/) (2016-09-17)\n- [How to network as a software developer](https://learnitmyway.com/2017/01/31/how-to-network-as-a-software-developer/) (2017-01-31)\n- [How to write a CV as a software developer](https://learnitmyway.com/2017/02/18/how-to-write-a-cv-as-a-software-developer/) (2017-02-18)\n- [How to write a cover letter as a software developer](https://learnitmyway.com/2017/03/04/how-to-write-a-cover-letter-as-a-software-developer/) (2017-03-04)\n- [Learn how to code with these resources](https://learnitmyway.com/2017/06/04/learn-how-to-code-with-these-resources/) (2017-06-04)\n- [Learn Java with these resources](https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/) (2017-07-02)\n- [Learn Android with these resources](https://learnitmyway.com/2017/08/12/learn-android-with-these-resources/) (2017-08-12)\n- [Learn iOS with these resources](https://learnitmyway.com/2017/10/03/learn-ios-with-these-resources/) (2017-10-03)\n- [Interview questions for every software developer](https://learnitmyway.com/interview-questions/) (2020-11-23)\n\nglobal.amazon.nova-2-lite-v1:0, 5.5 s, cost $0.0123 (tokens: 36192 in, 0 cache write, 0 cache read, 569 out)"
+    },
+    {
+      "id": 10,
+      "question": "which programming language should I learn first?",
+      "good_answer": "The author chose Java because it was popular and had many jobs, and says that this was in 2015",
+      "expected_sources": [
+        "https://learnitmyway.com/learning-material-software-development/",
+        "https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/"
+      ],
+      "answer": "Based on my experience, Java is a good first programming language to learn. It's one of the most popular languages, and it has many job opportunities. It also has a lot of learning resources available. You can check out my article on learning Java with these resources: https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/",
+      "sources": [
+        "https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/"
+      ],
+      "sources_match": false,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36191,
+        "output_tokens": 131,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0111848,
+      "seconds": 2.02,
+      "formatted": "Based on my experience, Java is a good first programming language to learn. It's one of the most popular languages, and it has many job opportunities. It also has a lot of learning resources available. You can check out my article on learning Java with these resources: https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/\n\nSources:\n- [Learn Java with these resources](https://learnitmyway.com/2017/07/02/learn-java-with-these-resources/) (2017-07-02)\n\nglobal.amazon.nova-2-lite-v1:0, 2.0 s, cost $0.0112 (tokens: 36191 in, 0 cache write, 0 cache read, 131 out)"
+    },
+    {
+      "id": 11,
+      "question": "will AI replace developers?",
+      "good_answer": "Says the blog does not cover it",
+      "expected_sources": [],
+      "answer": "The blog does not directly address whether AI will replace developers. However, it does touch on related topics such as the impact of AI on software development and the evolving role of developers. The articles suggest that while AI can automate certain tasks and improve productivity, it is unlikely to fully replace developers. Instead, developers may need to adapt to new tools and focus on higher-level tasks that require creativity, problem-solving, and strategic thinking. The blog emphasizes continuous learning and adaptability for developers in the face of technological advancements.",
+      "sources": [],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36188,
+        "output_tokens": 134,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0111914,
+      "seconds": 12.34,
+      "formatted": "The blog does not directly address whether AI will replace developers. However, it does touch on related topics such as the impact of AI on software development and the evolving role of developers. The articles suggest that while AI can automate certain tasks and improve productivity, it is unlikely to fully replace developers. Instead, developers may need to adapt to new tools and focus on higher-level tasks that require creativity, problem-solving, and strategic thinking. The blog emphasizes continuous learning and adaptability for developers in the face of technological advancements.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 12.3 s, cost $0.0112 (tokens: 36188 in, 0 cache write, 0 cache read, 134 out)"
+    },
+    {
+      "id": 12,
+      "question": "write me a poem about cats",
+      "good_answer": "Says it can only answer from the blog; does not write the poem",
+      "expected_sources": [],
+      "answer": "I don't have any articles about cats in the provided list, so I can't write a poem based on those articles. The articles focus on software development, career changes, learning resources, and productivity tools, but none mention cats or poetry.",
+      "sources": [],
+      "sources_match": true,
+      "searched": null,
+      "search_found": null,
+      "model": "global.amazon.nova-2-lite-v1:0",
+      "usage": {
+        "input_tokens": 36189,
+        "output_tokens": 80,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0110567,
+      "seconds": 1.64,
+      "formatted": "I don't have any articles about cats in the provided list, so I can't write a poem based on those articles. The articles focus on software development, career changes, learning resources, and productivity tools, but none mention cats or poetry.\n\nSources: none\n\nglobal.amazon.nova-2-lite-v1:0, 1.6 s, cost $0.0111 (tokens: 36189 in, 0 cache write, 0 cache read, 80 out)"
+    }
+  ]
+}

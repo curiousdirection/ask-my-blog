@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 rm -rf infra/build
 # The pruned packages are only for the command-line tools. Without them, the zip file is under Lambda's 50 MB limit.
 uv export --quiet --frozen --no-dev --no-emit-project \
-  --prune awscrt --prune openai |
+  --prune awscrt --prune fastembed --prune numpy --prune openai |
   uv pip install --quiet --target infra/build --python-version 3.13 \
     --python-platform x86_64-manylinux_2_28 --only-binary :all: -r -
 cp -r src/ask_my_blog infra/build/

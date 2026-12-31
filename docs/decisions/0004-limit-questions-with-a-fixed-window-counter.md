@@ -1,4 +1,4 @@
-# ADR 0001: Limit questions with a fixed window counter
+# ADR 0004: Limit questions with a fixed window counter
 
 ## Status
 
