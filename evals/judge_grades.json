@@ -4,8 +4,8 @@
     "run": "one-article-20261226T100934Z.json",
     "question_id": 11,
     "question": "what would you do differently?",
-    "grade": "pass",
-    "reason": "Sounds good",
+    "grade": "fail",
+    "reason": "Says that the author \"considered\" the edge store. The author learned about it only after writing the article.",
     "graded_by": "author"
   },
   {

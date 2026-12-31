@@ -6,9 +6,11 @@ Accepted, 2026-12-28. MiniMax M2.5 added on 2026-12-31.
 
 ## Context
 
-We compared the options with 17 answers that the author graded or checked (9 bad, 8 good). The cost is for one run of 30 answers.
+We compared the options with 17 answers that the author graded or checked (10 bad, 7 good). The cost is for one run of 30 answers.
 
 On 2026-12-31, we looked for an alternative to Ergo, and tested MiniMax M2.5 with the same answers and the same prompt.
+
+On 2026-12-31, the author also changed one grade from good to bad. The table uses the new grade for all options.
 
 Measured on 2026-12-28, and MiniMax M2.5 on 2026-12-31. Do not update these numbers.
 
@@ -20,11 +22,11 @@ Amazon Ergo 1.0 grades the answers. It lists the problems first, and then says p
 
 | Option | Good | Bad |
 |---|---|---|
-| Ergo, lists problems first (chosen) | **Best value.** Finds 6 of 9 bad answers for $0.14. | **Not fully reliable.** Fails 1 of 8 good answers. |
-| Ergo, grade only | **No false alarms.** Passes all 8 good answers. | **Too lenient.** Finds 5 of 9 bad answers. |
-| Ergo, checks each sentence | **Finds the most.** 7 of 9 bad answers. | **Three times the price.** $0.43 for one more bad answer. |
-| gpt-oss-120b | **Very cheap.** About $0.02. | **Misses too much.** Finds 4 of 9 bad answers. |
-| MiniMax M2.5 | **Lower price per token than Ergo.** Finds two bad answers that Ergo misses. We did not measure the cost of the run. | **Not better than Ergo.** Finds 5 of 9 bad answers, and fails 2 of 8 good answers. |
+| Ergo, lists problems first (chosen) | **Best value.** Finds 7 of 10 bad answers for $0.14, and passes all 7 good answers. | **Not fully reliable.** Misses 3 of 10 bad answers. |
+| Ergo, grade only | **No false alarms.** Passes all 7 good answers. | **Too lenient.** Finds 5 of 10 bad answers. |
+| Ergo, checks each sentence | **Finds the most.** 8 of 10 bad answers. | **Three times the price.** $0.43 for one more bad answer. |
+| gpt-oss-120b | **Very cheap.** About $0.02. | **Misses too much.** Finds 5 of 10 bad answers. |
+| MiniMax M2.5 | **Lower price per token than Ergo.** Finds two bad answers that Ergo misses. We did not measure the cost of the run. | **Not better than Ergo.** Finds 6 of 10 bad answers, and fails 1 of 7 good answers. |
 | Jev | **Made for pass or fail decisions.** | **Not on Bedrock.** Needs a separate account; we did not test it. |
 
 ## Consequences

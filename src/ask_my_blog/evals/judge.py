@@ -146,6 +146,8 @@ def agreement(rows: list[dict]) -> str:
 
 def how_to_read(rows: list[dict]) -> str:
     checked = sum(by_author(r) for r in rows)
+    bad = [r for r in rows if by_author(r) and r["grade"] == "fail"]
+    found = sum(r["judge_grade"] == "fail" for r in bad)
     return f"""\
 ## How to read this report
 
@@ -155,7 +157,7 @@ This report tests the judge. The judge is a model that reads an answer and says 
 2. Claude or the author gave each answer the correct grade. The author graded or checked {checked} of them. Nobody checked Claude's grade for the other {len(rows) - checked}.
 3. The judge graded the same answers. It did not see the correct grades.
 
-The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge fails: 5/9" means: 9 answers are bad, and the judge found 5 of them.
+The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge fails: {found}/{len(bad)}" means: {len(bad)} answers are bad, and the judge found {found} of them.
 
 "Disagreements" shows each answer where the judge gave a different grade. Each one has:
 
