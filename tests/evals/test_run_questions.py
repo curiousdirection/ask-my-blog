@@ -2,19 +2,27 @@ import json
 import os
 import re
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
 from fakes import ARTICLES, CAREERS, GATSBY, article_agent
+from pydantic_ai import Agent, ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
 
+from ask_my_blog.answer import AnswerError
 from ask_my_blog.articles import Article, load_articles
+from ask_my_blog.evals import run_questions
+from ask_my_blog.evals.judge import Grade
 from ask_my_blog.evals.run_questions import (
+    ARTICLE_CHATS,
     ARTICLE_QUESTIONS,
-    git_version,
+    main,
     report_markdown,
     run,
     select_questions,
 )
+from ask_my_blog.evals.version import git_version
 
 
 def test_run_and_report():
@@ -27,10 +35,60 @@ def test_run_and_report():
     assert [CAREERS.body in messages[0].instructions for messages, _ in seen] == [True, False]
     report = report_markdown(rows, "m", None)
     assert report.startswith("# One-article run: m")
-    assert "| 1 | Why? | no |" in report
+    assert "| 1 | Why? | no | - |" in report
     assert "## 2. Speed? (held out)" in report
     assert f"Article: {GATSBY.url}" in report
     assert "A good answer: b" in report
+
+
+@pytest.fixture
+def one_chat(tmp_path, monkeypatch):
+    """The files that the command reads, a fake model, and a fake judge that fails the answer. Returns what the judge reads."""
+    def write(name, data):
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+
+    write("articles.json", {"articles": [asdict(CAREERS)]})
+    write("chats.json", [{
+        "id": 101, "article": CAREERS.url, "earlier": [{"question": "What did you like?", "answer": "The algorithm."}],
+        "question": "Where was it?", "good_answer": "In the thesis", "held_out": False,
+    }])
+
+    judge_reads = []
+
+    def fail(messages, info):
+        judge_reads.append(messages[0].parts[0].content)
+        grade = {"unsupported": ["At work"], "missing": [], "reason": "Wrong place.", "grade": "fail"}
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, grade)])
+
+    monkeypatch.setattr(run_questions, "build_article_agent", lambda *args: article_agent("At work."))
+    monkeypatch.setattr(run_questions, "build_judge", lambda: Agent(FunctionModel(fail), output_type=Grade))
+    monkeypatch.setattr("sys.argv", [
+        "run-questions", "--judge", "--questions", str(tmp_path / "chats.json"),
+        "--articles", str(tmp_path / "articles.json"), "--out-dir", str(tmp_path),
+    ])
+    return judge_reads
+
+
+def test_judge_sees_the_whole_chat_and_the_report_shows_it(one_chat, tmp_path, capsys):
+    main()
+
+    [read] = one_chat
+    assert read.index("What did you like?") < read.index("The algorithm.") < read.index("Where was it?") < read.index("At work.")
+    report = next(tmp_path.glob("one-article-*.md")).read_text(encoding="utf-8")
+    assert "| 101 | Where was it? | no | fail |" in report
+    assert "Earlier question: What did you like?" in report
+    assert "Judge: **fail**. Wrong place." in report
+    assert "Judge passed: 0/1." in capsys.readouterr().out
+
+
+def test_answers_are_saved_when_the_judge_stops(one_chat, tmp_path, monkeypatch):
+    def stop(*args):
+        raise AnswerError("too many requests")
+
+    monkeypatch.setattr(run_questions, "grade_answer", stop)
+    with pytest.raises(SystemExit, match="too many requests"):
+        main()
+    assert "At work." in next(tmp_path.glob("one-article-*.md")).read_text(encoding="utf-8")
 
 
 def test_report_shows_the_note_and_the_commit():
@@ -69,6 +127,12 @@ def test_article_questions_are_well_formed():
     assert sum(q["held_out"] for q in questions) == 10
 
 
+def test_article_chats_are_well_formed():
+    chats = json.loads(ARTICLE_CHATS.read_text(encoding="utf-8"))
+    assert [c["id"] for c in chats] == list(range(101, 106))
+    assert all(c["question"] and c["good_answer"] and c["earlier"] for c in chats)
+
+
 BLOG_CONTENT = os.environ.get("BLOG_CONTENT_DIR")
 
 
@@ -96,7 +160,7 @@ def test_article_questions_point_at_real_sections():
     assert BLOG_CONTENT, "BLOG_CONTENT_DIR must be set in CI"
     articles = load_articles(Path(BLOG_CONTENT))
     sections = {a.url: section_paths(a) for a in articles}
-    for q in json.loads(ARTICLE_QUESTIONS.read_text(encoding="utf-8")):
+    for q in json.loads(ARTICLE_QUESTIONS.read_text(encoding="utf-8")) + json.loads(ARTICLE_CHATS.read_text(encoding="utf-8")):
         assert set(q["sections"]) <= sections[q["article"]], q["id"]
 
 
