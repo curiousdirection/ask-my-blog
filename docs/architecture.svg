@@ -31,7 +31,7 @@
   <text x="95" y="266">learnitmyway.com</text>
 
   <line class="edge" x1="180" y1="230" x2="418" y2="230" marker-end="url(#head)"/>
-  <text x="290" y="205">POST article + question</text>
+  <text x="290" y="205">POST article + chat</text>
   <text x="290" y="221">or a rating</text>
   <line class="edge back" x1="420" y1="250" x2="182" y2="250" marker-end="url(#head)"/>
   <text x="290" y="268">answer, or 429 at a limit</text>
@@ -72,7 +72,7 @@
   <text x="895" y="254">30-day log, dashboard</text>
 
   <line class="edge" x1="630" y1="330" x2="798" y2="330" marker-end="url(#head)"/>
-  <text x="725" y="322">article + question</text>
+  <text x="725" y="322">article + chat</text>
   <line class="edge back" x1="800" y1="350" x2="632" y2="350" marker-end="url(#head)"/>
   <text x="725" y="368">answer</text>
   <rect class="box" x="800" y="315" width="190" height="50" rx="6"/>

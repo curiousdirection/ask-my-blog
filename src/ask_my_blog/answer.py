@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
     UserError,
 )
-from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart
 from pydantic_ai.models.bedrock import BedrockModelSettings
 from pydantic_ai.run import AgentRunResult
 from pydantic_ai.settings import ModelSettings
@@ -53,6 +54,12 @@ and say that they are the author's.
 
 The article follows, in an <article> element."""
 
+FOLLOW_UP_RULES = """\
+The reader asks a follow-up question. Use the earlier questions and answers only to understand it. \
+An earlier answer can be wrong, so check its facts in the article."""
+
+FOLLOW_UP_INSTRUCTIONS = f"{FOLLOW_UP_RULES} If it was wrong, say so."
+
 
 @dataclass(frozen=True)
 class Usage:
@@ -84,8 +91,18 @@ def article_element(article: Article) -> str:
     )
 
 
-def build_article_system(article: Article) -> str:
-    return "\n\n".join([ARTICLE_INSTRUCTIONS, article_element(article)])
+def build_article_system(article: Article, is_follow_up: bool = False) -> str:
+    parts = [ARTICLE_INSTRUCTIONS, article_element(article)]
+    if is_follow_up:
+        parts.append(FOLLOW_UP_INSTRUCTIONS)
+    return "\n\n".join(parts)
+
+
+def build_history(earlier: Sequence[tuple[str, str]]) -> list[ModelMessage]:
+    history: list[ModelMessage] = []
+    for question, answer in earlier:
+        history += [ModelRequest.user_text_prompt(question), ModelResponse(parts=[TextPart(answer)])]
+    return history
 
 
 def model_settings(model: str, effort: str | None, max_tokens: int) -> ModelSettings:
@@ -128,10 +145,20 @@ def cost_usd(messages: list[ModelMessage]) -> float | None:
     return total
 
 
-def ask_article(agent: Agent, article: Article, question: str) -> Answer:
-    """Answer from the whole article that the reader has open. The agent is from `build_article_agent`."""
+def ask_article(
+    agent: Agent, article: Article, question: str, earlier: Sequence[tuple[str, str]] = ()
+) -> Answer:
+    """Answer from the whole article that the reader has open. The agent is from `build_article_agent`.
+
+    `earlier` has the earlier (question, answer) pairs of the chat, the oldest first.
+    """
     start = time.perf_counter()
-    result = run_agent(agent, question, instructions=build_article_system(article))
+    result = run_agent(
+        agent,
+        question,
+        instructions=build_article_system(article, is_follow_up=bool(earlier)),
+        message_history=build_history(earlier),
+    )
     seconds = time.perf_counter() - start
     # The output is plain text, so Pydantic AI does not notice when the end is missing.
     if result.response.finish_reason == "length":
@@ -141,7 +168,7 @@ def ask_article(agent: Agent, article: Article, question: str) -> Answer:
         text=result.output.strip(),
         model=result.response.model_name or "unknown",
         usage=run_usage(result),
-        cost_usd=cost_usd(result.all_messages()),
+        cost_usd=cost_usd(result.new_messages()),
         seconds=seconds,
     )
 

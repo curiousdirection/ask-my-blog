@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
-from pydantic import BaseModel, ConfigDict, StringConstraints, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRateLimitError
 from pydantic_ai.models import infer_model
@@ -32,6 +32,9 @@ from ask_my_blog.limits import LimitReached, Limits
 
 ALLOWED_ORIGINS = [SITE_URL, "https://preview--learnitmyway.netlify.app"]
 MAX_QUESTION_LENGTH = 500
+MAX_QUESTIONS_PER_CHAT = 5
+# Real answers are much shorter: this only stops a very long, expensive request that someone wrote by hand.
+MAX_EARLIER_ANSWER_LENGTH = 4000
 # Ergo thinks before it answers, and the thinking counts: with 3000, it once used all tokens and wrote no answer.
 MAX_TOKENS = 8192
 MODEL_TIMEOUT_SECONDS = 25
@@ -39,13 +42,26 @@ MODEL_TIMEOUT_SECONDS = 25
 logger = logging.getLogger(__name__)
 
 
+Question = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_LENGTH)
+]
+
+
+class EarlierMessage(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    question: Question
+    answer: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_EARLIER_ANSWER_LENGTH)
+    ]
+
+
 class Request(BaseModel):
     model_config = ConfigDict(strict=True)
 
     article: str
-    question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_LENGTH)
-    ]
+    question: Question
+    earlier: Annotated[list[EarlierMessage], Field(max_length=MAX_QUESTIONS_PER_CHAT - 1)] = []
 
 
 class Rating(BaseModel):
@@ -103,24 +119,25 @@ def handler(event: dict, context: object) -> dict:
     if refusal := count(limits().count_question, ip):
         return refusal
     try:
-        answer = ask_article(article_agent(), article, request.question)
+        earlier = [(message.question, message.answer) for message in request.earlier]
+        answer = ask_article(article_agent(), article, request.question, earlier)
     except (ModelRateLimitError, ModelQuotaExceededError):
         logger.exception("AWS limit reached")
-        save_question(article, request.question, error="too_many_requests")
+        save_question(article, request, error="too_many_requests")
         return error(429, "too_many_requests")
     except AnswerError as failure:
         # No text or traceback: they can contain what the model wrote about the question.
         logger.error("The model gave no usable answer: %s", type(failure.__cause__ or failure).__name__)
-        save_question(article, request.question, error="model_error")
+        save_question(article, request, error="model_error")
         return error(502, "model_error")
     except CLI_ERRORS:
         logger.exception("The model call failed")
-        save_question(article, request.question, error="model_error")
+        save_question(article, request, error="model_error")
         return error(502, "model_error")
     answer_id = str(uuid4())
     save_question(
         article,
-        request.question,
+        request,
         answer_id=answer_id,
         answer=answer.text,
         model=answer.model,
@@ -142,11 +159,12 @@ def count(count_one: Callable[[str], None], ip: str) -> dict | None:
     return None
 
 
-def save_question(article: Article, question: str, **result: str | float | None) -> None:
-    save(article=article.url, question=question, **result)
+def save_question(article: Article, request: Request, **result: str | float | None) -> None:
+    chat = {"earlier": [message.model_dump() for message in request.earlier]} if request.earlier else {}
+    save(article=article.url, question=request.question, **chat, **result)
 
 
-def save(**fields: str | float | None) -> None:
+def save(**fields: str | float | list[dict[str, str]] | None) -> None:
     # The Lambda log adds the time and deletes the line after 30 days.
     # The privacy policy promises 30 days and no IP address.
     print(json.dumps(fields, ensure_ascii=False))
