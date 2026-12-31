@@ -144,6 +144,29 @@ def agreement(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def how_to_read(rows: list[dict]) -> str:
+    checked = sum(by_author(r) for r in rows)
+    return f"""\
+## How to read this report
+
+This report tests the judge. The judge is a model that reads an answer and says if it is good (pass) or bad (fail).
+
+1. A model answered questions about articles. We saved {len(rows)} of these answers.
+2. Claude or the author gave each answer the correct grade. The author graded or checked {checked} of them. Nobody checked Claude's grade for the other {len(rows) - checked}.
+3. The judge graded the same answers. It did not see the correct grades.
+
+The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge fails: 5/9" means: 9 answers are bad, and the judge found 5 of them.
+
+"Disagreements" shows each answer where the judge gave a different grade. Each one has:
+
+- The question of the reader.
+- **Expected:** the correct grade, who gave it, and why.
+- **Judge:** the grade from the judge, and why. The judge can be wrong.
+- **Judge, not supported:** something in the answer that is not in the article, in the opinion of the judge.
+- **Judge, missing:** something important in the article that is not in the answer, in the opinion of the judge.
+- The text with a line on the left: the answer that was graded."""
+
+
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
     author = [r for r in rows if by_author(r)]
     claude = [r for r in rows if not by_author(r)]
@@ -154,6 +177,8 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         f"Note: {note or 'none'}",
         "",
         f"Commit: {commit or 'unknown'}",
+        "",
+        how_to_read(rows),
         "",
         "## Grades that the author made or checked",
         "",
