@@ -1,3 +1,5 @@
+import json
+from dataclasses import asdict
 from types import SimpleNamespace
 
 import pytest
@@ -19,6 +21,7 @@ from ask_my_blog.answer import (
     explain,
     find_article,
     format_answer,
+    main,
 )
 
 
@@ -178,6 +181,25 @@ def test_ask_article_sends_the_earlier_messages_before_the_question(monkeypatch)
     assert "follow-up question" in info.instructions
     assert answer.question == "Why?"
     assert answer.cost_usd == 0.01
+
+
+def test_chat_option_sends_the_earlier_answers_with_each_question(tmp_path, monkeypatch, capsys):
+    (tmp_path / "articles.json").write_text(json.dumps({"articles": [asdict(CAREERS)]}), encoding="utf-8")
+    seen = []
+    agent = article_agent("The algorithm.", "It was fun.", seen=seen)
+    typed = iter(["Why?", ""])
+    monkeypatch.setattr("ask_my_blog.answer.build_article_agent", lambda *args: agent)
+    monkeypatch.setattr("builtins.input", lambda prompt: next(typed))
+    monkeypatch.setattr("sys.argv", [
+        "ask", "--chat", "--article", CAREERS.url, "--articles", str(tmp_path / "articles.json"), "What did they like?",
+    ])
+
+    main()
+
+    messages, _ = seen[1]
+    assert [m.parts[0].content for m in messages] == ["What did they like?", "The algorithm.", "Why?"]
+    printed = capsys.readouterr().out
+    assert printed.index("The algorithm.") < printed.index("It was fun.")
 
 
 def test_ask_article_raises_when_the_answer_is_cut_off():

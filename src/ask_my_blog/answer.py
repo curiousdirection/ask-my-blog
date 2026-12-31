@@ -249,10 +249,18 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="most output tokens per answer")
 
 
+def next_question() -> str:
+    try:
+        return input("\nFollow-up question (Enter to stop): ").strip()
+    except EOFError:
+        return ""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Answer a question from the blog articles.")
     parser.add_argument("question")
     parser.add_argument("--article", metavar="URL", required=True, help="the article that the reader has open")
+    parser.add_argument("--chat", action="store_true", help="ask for a follow-up question after each answer")
     add_model_arguments(parser)
     args = parser.parse_args()
 
@@ -262,7 +270,11 @@ def main() -> None:
         parser.error(f"{args.article} is not in {args.articles}")
     try:
         agent = build_article_agent(args.model, args.effort, args.max_tokens)
-        answer = ask_article(agent, article, args.question)
+        question, earlier = args.question, []
+        while question:
+            answer = ask_article(agent, article, question, earlier)
+            print(format_answer(answer))
+            earlier.append((question, answer.text))
+            question = next_question() if args.chat else ""
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
-    print(format_answer(answer))
