@@ -160,7 +160,6 @@ def count(count_one: Callable[[str], None], ip: str) -> dict | None:
 
 
 def save_question(article: Article, request: Request, **result: str | float | None) -> None:
-    # The author reads the log to find wrong answers, and a question such as "Why?" means nothing without the earlier messages.
     chat = {"earlier": [message.model_dump() for message in request.earlier]} if request.earlier else {}
     save(article=article.url, question=request.question, **chat, **result)
 
