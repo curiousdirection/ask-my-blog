@@ -140,6 +140,24 @@ def problem_list(label: str, problems: list[str]) -> list[str]:
     return [f"**{label}:**", "", *(f"- {p}" for p in problems), ""] if problems else []
 
 
+def judge_lines(row: dict) -> list[str]:
+    """The judge's grade of one answer, for a report."""
+    return [
+        f"**Judge's grade: {GRADE_WORDS[row['judge_grade']]}.** Reason: {row['judge_reason']}",
+        "",
+        *problem_list("The judge says this is not in the article", row["judge_unsupported"]),
+        *problem_list("The judge says the answer leaves this out", row["judge_missing"]),
+    ]
+
+
+def total_cost(costs: list[float | None]) -> str:
+    known = [c for c in costs if c is not None]
+    if not known:
+        return "Total cost: unknown, because we have no price for this model."
+    missing = len(costs) - len(known)
+    return f"Total cost: ${sum(known):.4f}." + (f" It does not include {missing} of {len(costs)} grades, because we have no price for them." if missing else "")
+
+
 def by_author(row: dict) -> bool:
     return row["graded_by"] != "claude"
 
@@ -184,7 +202,6 @@ The judge can list a problem and still give the grade "good". The judge can also
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
     author = [r for r in rows if by_author(r)]
     claude = [r for r in rows if not by_author(r)]
-    costs = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
     lines = [
         f"# Judge test: {model}, effort {effort or 'default'}",
         "",
@@ -202,7 +219,7 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         "",
         agreement(claude),
         "",
-        f"Total cost: ${sum(costs):.4f}" + ("." if len(costs) == len(rows) else ", without the calls with an unknown price."),
+        total_cost([r["cost_usd"] for r in rows]),
         "",
         "## Answers where the judge was wrong",
         "",
@@ -220,10 +237,7 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
             "",
             f"**Correct grade: {GRADE_WORDS[r['grade']]}** (given by {GRADERS[r['graded_by']]}). Reason: {r['reason'] or 'none'}",
             "",
-            f"**Judge's grade: {GRADE_WORDS[r['judge_grade']]}.** Reason: {r['judge_reason']}",
-            "",
-            *problem_list("The judge says this is not in the article", r["judge_unsupported"]),
-            *problem_list("The judge says the answer leaves this out", r["judge_missing"]),
+            *judge_lines(r),
         ]
     if not different:
         lines += ["None.", ""]

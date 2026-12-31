@@ -75,9 +75,9 @@ def test_judge_sees_the_whole_chat_and_the_report_shows_it(one_chat, tmp_path, c
     [read] = one_chat
     assert read.index("What did you like?") < read.index("The algorithm.") < read.index("Where was it?") < read.index("At work.")
     report = next(tmp_path.glob("one-article-*.md")).read_text(encoding="utf-8")
-    assert "| 101 | Where was it? | no | fail |" in report
+    assert "| 101 | Where was it? | no | bad |" in report
     assert "Earlier question: What did you like?" in report
-    assert "Judge: **fail**. Wrong place." in report
+    assert "**Judge's grade: bad.** Reason: Wrong place." in report
     assert "Judge passed: 0/1." in capsys.readouterr().out
 
 
