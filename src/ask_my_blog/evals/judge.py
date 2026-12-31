@@ -30,6 +30,12 @@ from ask_my_blog.evals.version import git_version
 
 CHECKED_GRADES = Path("evals/judge_grades.json")
 RESULTS = Path("results")
+GRADE_WORDS = {"pass": "good", "fail": "bad"}
+GRADERS = {
+    "author": "the author",
+    "claude, checked by the author": "Claude, checked by the author",
+    "claude": "Claude",
+}
 
 JUDGE_INSTRUCTIONS = """\
 You check answers for learnitmyway.com, a blog by one author. A reader had the article below open \
@@ -130,6 +136,10 @@ def grade_all(judge: Agent, articles: list[Article], rows: list[dict], progress=
     return graded
 
 
+def problem_list(label: str, problems: list[str]) -> list[str]:
+    return [f"**{label}:**", "", *(f"- {p}" for p in problems), ""] if problems else []
+
+
 def by_author(row: dict) -> bool:
     return row["graded_by"] != "claude"
 
@@ -137,7 +147,7 @@ def by_author(row: dict) -> bool:
 def agreement(rows: list[dict]) -> str:
     """How often the judge agrees, for bad and good answers apart: a judge that passes everything must not look good."""
     lines = []
-    for grade, name in (("fail", "Bad answers that the judge fails"), ("pass", "Good answers that the judge passes")):
+    for grade, name in (("fail", "Bad answers that the judge graded bad"), ("pass", "Good answers that the judge graded good")):
         expected = [r for r in rows if r["grade"] == grade]
         if expected:
             lines.append(f"- {name}: {sum(r['judge_grade'] == grade for r in expected)}/{len(expected)}")
@@ -151,22 +161,24 @@ def how_to_read(rows: list[dict]) -> str:
     return f"""\
 ## How to read this report
 
-This report tests the judge. The judge is a model that reads an answer and says if it is good (pass) or bad (fail).
+This report tests the judge. The judge is a model that reads an answer and says if it is good or bad.
 
 1. A model answered questions about articles. We saved {len(rows)} of these answers.
 2. Claude or the author gave each answer the correct grade. The author graded or checked {checked} of them. Nobody checked Claude's grade for the other {len(rows) - checked}.
 3. The judge graded the same answers. It did not see the correct grades.
 
-The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge fails: {found}/{len(bad)}" means: {len(bad)} answers are bad, and the judge found {found} of them.
+The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge graded bad: {found}/{len(bad)}" means: {len(bad)} answers are bad, and the judge found {found} of them.
 
-"Disagreements" shows each answer where the judge gave a different grade. Each one has:
+"Answers where the judge was wrong" shows each answer where the judge did not give the correct grade. Each one has:
 
-- The question of the reader.
-- The text with a line on the left: the answer that was graded.
-- **Expected:** the correct grade, who gave it, and why.
-- **Judge:** the grade from the judge, and why. The judge can be wrong.
-- **Judge, not supported:** something in the answer that is not in the article, in the opinion of the judge.
-- **Judge, missing:** something important in the article that is not in the answer, in the opinion of the judge."""
+- **Question:** the question of the reader.
+- **Answer:** the answer that was graded.
+- **Correct grade:** the grade from the author or Claude, and the reason.
+- **Judge's grade:** the grade from the judge, and the reason.
+- **The judge says this is not in the article:** something in the answer that the judge did not find in the article.
+- **The judge says the answer leaves this out:** something in the article that the judge did not find in the answer.
+
+The judge can list a problem and still give the grade "good". The judge can also be wrong about a problem."""
 
 
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
@@ -192,21 +204,26 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         "",
         f"Total cost: ${sum(costs):.4f}" + ("." if len(costs) == len(rows) else ", without the calls with an unknown price."),
         "",
-        "## Disagreements",
+        "## Answers where the judge was wrong",
         "",
     ]
     different = [r for r in rows if r["judge_grade"] != r["grade"]]
     for r in different:
         lines += [
-            f"### {r['id']}. {r['question']}",
+            f"### {r['id']}",
+            "",
+            f"**Question:** {r['question']}",
+            "",
+            "**Answer:**",
             "",
             *(f"> {line}".rstrip() for line in r["answer"].splitlines()),
             "",
-            f"- Expected {r['grade']} ({r['graded_by']}): {r['reason'] or 'no reason'}",
-            f"- Judge {r['judge_grade']}: {r['judge_reason']}",
-            *(f"- Judge, not supported: {claim}" for claim in r["judge_unsupported"]),
-            *(f"- Judge, missing: {point}" for point in r["judge_missing"]),
+            f"**Correct grade: {GRADE_WORDS[r['grade']]}** (given by {GRADERS[r['graded_by']]}). Reason: {r['reason'] or 'none'}",
             "",
+            f"**Judge's grade: {GRADE_WORDS[r['judge_grade']]}.** Reason: {r['judge_reason']}",
+            "",
+            *problem_list("The judge says this is not in the article", r["judge_unsupported"]),
+            *problem_list("The judge says the answer leaves this out", r["judge_missing"]),
         ]
     if not different:
         lines += ["None.", ""]

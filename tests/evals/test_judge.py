@@ -40,10 +40,10 @@ def test_report_shows_that_the_judge_missed_a_bad_answer(one_bad_and_one_good_an
     judge.main()
 
     report = next(tmp_path.glob("judge-*.md")).read_text(encoding="utf-8")
-    assert "Bad answers that the judge fails: 0/1" in report
-    assert "Good answers that the judge passes: 1/1" in report
-    assert "### bad. do I need to code?" in report
-    assert "### good." not in report
+    assert "Bad answers that the judge graded bad: 0/1" in report
+    assert "Good answers that the judge graded good: 1/1" in report
+    assert "### bad\n\n**Question:** do I need to code?" in report
+    assert "### good" not in report
 
 
 def test_checked_grades_match_saved_answers_and_leave_out_held_out_questions():
