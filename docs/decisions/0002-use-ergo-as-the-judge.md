@@ -1,4 +1,4 @@
-# ADR 0005: Use Ergo as the judge
+# ADR 0002: Use Ergo as the judge
 
 ## Status
 
