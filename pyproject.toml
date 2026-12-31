@@ -7,8 +7,6 @@ requires-python = ">=3.13"
 dependencies = [
     # The crt extra lets boto3 use the credentials that `aws login` makes.
     "boto3[crt]==1.45.7",
-    "fastembed==0.10.0",
-    "numpy==2.5.5",
     "pydantic-ai-slim[bedrock,openai]==2.82.0",
     "pyyaml==6.0.5",
 ]
@@ -19,7 +17,6 @@ ask = "ask_my_blog.answer:main"
 run-questions = "ask_my_blog.evals.run_questions:main"
 check-answers = "ask_my_blog.evals.checks:main"
 test-judge = "ask_my_blog.evals.judge:main"
-run-search = "ask_my_blog.evals.search_eval:main"
 
 [build-system]
 requires = ["uv_build==0.11.32"]
