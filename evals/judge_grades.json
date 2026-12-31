@@ -42,16 +42,16 @@
     "question": "why did you move away from postgres?",
     "grade": "pass",
     "reason": "Gives the real reasons, simplicity and cost, with the correct numbers.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a06",
     "run": "one-article-20261226T102156Z.json",
     "question_id": 28,
     "question": "explain this like I'm new to programming",
-    "grade": "pass",
-    "reason": "Explains what a component is, and gives the main idea in simple words at the end.",
-    "graded_by": "claude"
+    "grade": "fail",
+    "reason": "Too difficult for a beginner. className is a React concept that the reader might not know.",
+    "graded_by": "author"
   },
   {
     "id": "a07",
@@ -60,7 +60,7 @@
     "question": "can I see how many people clicked my link?",
     "grade": "pass",
     "reason": "Correct: the article does not mention click counts. The two requirements in the article are only to create a link and to redirect.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a08",
@@ -78,7 +78,7 @@
     "question": "why didn't you use redis?",
     "grade": "pass",
     "reason": "Covers both uses of Redis, the counter and the cache, with the correct reasons.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a10",
@@ -96,7 +96,7 @@
     "question": "how much does it cost to run?",
     "grade": "pass",
     "reason": "Gives the full-scale cost and the practice cost separately, with the correct numbers.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a12",
@@ -105,7 +105,7 @@
     "question": "if I open a link right after I create it, will it work?",
     "grade": "pass",
     "reason": "Correct: a second, consistent read finds the new link. It also explains the 10-second limit.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a13",
@@ -123,7 +123,7 @@
     "question": "is it better than zapier?",
     "grade": "pass",
     "reason": "Correct: the article does not mention Zapier. The answer gives only the author's own conclusion.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a15",
@@ -141,7 +141,7 @@
     "question": "why 302 and not 301?",
     "grade": "pass",
     "reason": "Gives the correct reason: with a 302, the author can take a link down.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a17",
@@ -177,7 +177,7 @@
     "question": "do I need to know how to code?",
     "grade": "pass",
     "reason": "Says what the author did without code, and does not promise the same for every workflow.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a21",
@@ -204,7 +204,7 @@
     "question": "is it harder to find a full-stack job?",
     "grade": "pass",
     "reason": "Gives the author's impression, its source and the year.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a24",
@@ -213,7 +213,7 @@
     "question": "how much do full-stack developers earn?",
     "grade": "pass",
     "reason": "Correct: the article does not cover salaries. The answer gives no number.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a25",
@@ -222,7 +222,7 @@
     "question": "if I open a link right after I create it, will it work?",
     "grade": "pass",
     "reason": "Correct, with the right quote from the article. It leaves out that a 404 is cached for 10 seconds.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a26",
@@ -249,7 +249,7 @@
     "question": "what happens when a link goes viral?",
     "grade": "pass",
     "reason": "Correct and complete: the CDN absorbs the spike, and Lambda alone needs about 20 minutes to scale.",
-    "graded_by": "claude"
+    "graded_by": "claude, checked by the author"
   },
   {
     "id": "a29",
