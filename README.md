@@ -43,13 +43,14 @@ This works like the first question in the question box. It sends the whole artic
 uv run ask --article https://learnitmyway.com/n8n-first-impressions/ "is it worth trying?"
 ```
 
-This command cannot ask follow-up questions. To test them, run the test chats in [Evals](#evals).
+To ask follow-up questions, add `--chat`. The command then asks for your next question after each answer.
 
 ## Options
 
 | Option | What it does | Default |
 |---|---|---|
 | `--article` | The article URL | none, you must give it |
+| `--chat` | Asks for a follow-up question after each answer | off |
 | `--model` | Any [Pydantic AI model](https://ai.pydantic.dev/models/overview/) on Bedrock or OpenAI. OpenAI needs `OPENAI_API_KEY` | `bedrock:global.amazon.ergo-1.0` |
 | `--effort` | How much the model thinks: `low` to `max` | the model's own |
 | `--max-tokens` | Longest output | 8000 |
