@@ -1,6 +1,6 @@
 # Ask my blog
 
-A question box for [learnitmyway.com](https://learnitmyway.com/) that answers questions, and follow-up questions, about the open article.
+An AI chat for my blog, [learnitmyway.com](https://learnitmyway.com/). Readers ask about the article they have open, and it answers only from that article.
 
 <img src="docs/question-box.png" width="300" alt="The question box, as a chat about the URL shortener article. A reader asks: why didn't you use redis? The answer says that David left Redis out of the final design for two reasons, and explains them.">
 
