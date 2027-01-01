@@ -34,8 +34,7 @@ RESULTS = Path("results")
 GRADE_WORDS = {"pass": "good", "fail": "bad"}
 GRADERS = {
     "author": "the author",
-    "claude, checked by the author": "Claude, checked by the author",
-    "claude": "Claude",
+    "claude, checked by the author": "an LLM, checked by the author",
 }
 
 JUDGE_INSTRUCTIONS = """\
@@ -158,10 +157,6 @@ def total_cost(costs: list[float | None]) -> str:
     return f"Total cost: ${sum(known):.4f}." + (f" It does not include {missing} of {len(costs)} grades, because we have no price for them." if missing else "")
 
 
-def by_author(row: dict) -> bool:
-    return row["graded_by"] != "claude"
-
-
 def agreement(rows: list[dict]) -> str:
     """How often the judge agrees, for bad and good answers apart: a judge that passes everything must not look good."""
     lines = []
@@ -173,8 +168,7 @@ def agreement(rows: list[dict]) -> str:
 
 
 def how_to_read(rows: list[dict]) -> str:
-    checked = sum(by_author(r) for r in rows)
-    bad = [r for r in rows if by_author(r) and r["grade"] == "fail" and "judge_grade" in r]
+    bad = [r for r in rows if r["grade"] == "fail" and "judge_grade" in r]
     found = sum(r["judge_grade"] == "fail" for r in bad)
     return f"""\
 ## How to read this report
@@ -182,7 +176,7 @@ def how_to_read(rows: list[dict]) -> str:
 This report tests the judge. The judge is a model that reads an answer and says if it is good or bad.
 
 1. A model answered questions about articles. We saved {len(rows)} of these answers.
-2. Claude or the author gave each answer the correct grade. The author graded or checked {checked} of them. Nobody checked Claude's grade for the other {len(rows) - checked}.
+2. The author gave each answer the correct grade, or checked the grade that an LLM gave.
 3. The judge graded the same answers. It did not see the correct grades.
 
 The numbers below show how often the judge gave the correct grade. For example, "Bad answers that the judge graded bad: {found}/{len(bad)}" means: {len(bad)} answers are bad, and the judge found {found} of them.
@@ -191,7 +185,7 @@ The numbers below show how often the judge gave the correct grade. For example, 
 
 - **Question:** the question of the reader.
 - **Answer:** the answer that was graded.
-- **Correct grade:** the grade from the author or Claude, and the reason.
+- **Correct grade:** the grade from the author or an LLM, and the reason.
 - **Judge's grade:** the grade from the judge, and the reason.
 - **The judge says this is not in the article:** something in the answer that the judge did not find in the article.
 - **The judge says the answer leaves this out:** something in the article that the judge did not find in the answer.
@@ -202,8 +196,6 @@ The judge can list a problem and still give the grade "good". The judge can also
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
     graded = [r for r in rows if "judge_grade" in r]
     no_grade = [r for r in rows if "judge_grade" not in r]
-    author = [r for r in graded if by_author(r)]
-    claude = [r for r in graded if not by_author(r)]
     lines = [
         f"# Judge test: {model}, effort {effort or 'default'}",
         "",
@@ -213,13 +205,9 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         "",
         how_to_read(rows),
         "",
-        "## Grades that the author made or checked",
+        "## How often the judge was correct",
         "",
-        agreement(author),
-        "",
-        "## Grades that only Claude made",
-        "",
-        agreement(claude),
+        agreement(graded),
         "",
         total_cost([r["cost_usd"] for r in graded]),
         "",
@@ -279,5 +267,5 @@ def main() -> None:
     run_info = {"note": args.note, "commit": commit, "model": args.model, "effort": args.effort, "rows": rows}
     base.with_suffix(".json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     base.with_suffix(".md").write_text(report_markdown(rows, args.model, args.effort, commit, args.note), encoding="utf-8")
-    print(agreement([r for r in rows if by_author(r) and "judge_grade" in r]))
+    print(agreement([r for r in rows if "judge_grade" in r]))
     print(f"Wrote {base}.json and {base}.md")

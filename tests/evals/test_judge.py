@@ -83,3 +83,4 @@ def test_checked_grades_match_the_questions_and_leave_out_held_out_questions():
         assert r["article"] == questions[r["question_id"]]["article"]
         assert not questions[r["question_id"]]["held_out"]
         assert r["grade"] in ("pass", "fail")
+        assert r["graded_by"] in judge.GRADERS
