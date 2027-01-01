@@ -38,7 +38,7 @@ GRADERS = {
 }
 
 JUDGE_INSTRUCTIONS = """\
-You check answers for learnitmyway.com, a blog by one author. A reader had the article below open \
+You check answers for learnitmyway.com, a blog by one author, David. A reader had the article below open \
 and asked a question about it. A model answered. Decide if the author can show this answer to readers.
 
 Compare the answer with the article, not with your own knowledge. The answer must not mislead the reader, \
