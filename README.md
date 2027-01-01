@@ -2,7 +2,7 @@
 
 A question box for [learnitmyway.com](https://learnitmyway.com/) that answers questions, and follow-up questions, about the open article.
 
-<img src="docs/question-box.png" width="300" alt="The question box, as a chat about the URL shortener article. A reader asks: why doesn't it use redis? The answer says that the author removed Redis from two roles, and gives the reasons.">
+<img src="docs/question-box.png" width="300" alt="The question box, as a chat about the URL shortener article. A reader asks: why didn't you use redis? The answer says that David left Redis out of the final design for two reasons, and explains them.">
 
 ## Architecture
 
