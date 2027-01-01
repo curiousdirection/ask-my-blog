@@ -1,0 +1,390 @@
+{
+  "note": "David and he",
+  "commit": "dc2820a223fd",
+  "version": "one-article",
+  "model": "bedrock:global.amazon.ergo-1.0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 1,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "summarise this for me",
+      "good_answer": "A real implementation of the classic system design question, on AWS with a CDN, Lambda and DynamoDB. Says that the final design has no Redis",
+      "held_out": false,
+      "answer": "David describes turning the classic URL-shortener interview question into a working project, built with help from a coding agent. It creates random seven-character base62 codes and redirects short links to their original URLs. His design assumes 1 billion stored URLs and viral spikes of about 1.2 million redirects per second.\n\nThe final architecture uses S3 and CloudFront for the web page and cached redirects, a TypeScript Hono app on Lambda, and DynamoDB for storage. Redirects use a 302 response cached by the CDN for a year but not by browsers, so a link can be taken down through cache invalidation. A consistent-read fallback handles newly created links.\n\nHe explains why he dropped Redis, kept reads and writes in one function, and moved through Postgres and ECS-based designs before settling on Lambda and DynamoDB. This simplified infrastructure and cut practice deployment costs to about zero while idle, at the cost of greater vendor lock-in and cold starts. He also notes that an edge function with an edge key-value store could absorb viral traffic instead of a CDN.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2573,
+        "output_tokens": 3570,
+        "cache_write_tokens": 2569,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.01392525,
+      "seconds": 9.97,
+      "formatted": "David describes turning the classic URL-shortener interview question into a working project, built with help from a coding agent. It creates random seven-character base62 codes and redirects short links to their original URLs. His design assumes 1 billion stored URLs and viral spikes of about 1.2 million redirects per second.\n\nThe final architecture uses S3 and CloudFront for the web page and cached redirects, a TypeScript Hono app on Lambda, and DynamoDB for storage. Redirects use a 302 response cached by the CDN for a year but not by browsers, so a link can be taken down through cache invalidation. A consistent-read fallback handles newly created links.\n\nHe explains why he dropped Redis, kept reads and writes in one function, and moved through Postgres and ECS-based designs before settling on Lambda and DynamoDB. This simplified infrastructure and cut practice deployment costs to about zero while idle, at the cost of greater vendor lock-in and cold starts. He also notes that an edge function with an edge key-value store could absorb viral traffic instead of a CDN.\n\nglobal.amazon.ergo-1.0, 10.0 s, cost $0.0139 (tokens: 2573 in, 2569 cache write, 0 cache read, 3570 out)"
+    },
+    {
+      "id": 2,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "why 302 and not 301?",
+      "good_answer": "Browsers can keep a 301 indefinitely, so a link is hard to take back. Only the CDN caches the 302, so a cache invalidation takes the link down",
+      "held_out": false,
+      "answer": "David chose **302** because a **301 is permanent**: browsers can cache it indefinitely, making it difficult to take a link back.\n\nWith his setup, the CDN caches the 302 redirect for one year, while browsers don’t cache it at all (`max-age=0`). Taking down a link therefore only requires invalidating the CDN cache.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2581,
+        "output_tokens": 389,
+        "cache_write_tokens": 2577,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00439225,
+      "seconds": 2.15,
+      "formatted": "David chose **302** because a **301 is permanent**: browsers can cache it indefinitely, making it difficult to take a link back.\n\nWith his setup, the CDN caches the 302 redirect for one year, while browsers don’t cache it at all (`max-age=0`). Taking down a link therefore only requires invalidating the CDN cache.\n\nglobal.amazon.ergo-1.0, 2.2 s, cost $0.0044 (tokens: 2581 in, 2577 cache write, 0 cache read, 389 out)"
+    },
+    {
+      "id": 4,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "why didn't you use redis?",
+      "good_answer": "Covers both uses. Counter: a Postgres sequence was simpler, and was dropped later too. Cache: DynamoDB reads take single-digit milliseconds and the CDN takes an estimated 90% of requests",
+      "held_out": false,
+      "answer": "David left Redis out of the final design for two reasons:\n\n- **As a counter:** He replaced the original Redis-based counter with a Postgres sequence because it was simpler to manage and reduced points of failure. He also wanted to avoid the recovery challenge of two databases going out of sync.\n- **As a cache:** DynamoDB reads already took single-digit milliseconds, and he estimated a 90% CDN cache hit rate. That made it hard to justify the extra complexity of running Redis inside a VPC.\n\nThe final design therefore relies on CloudFront for caching and uses random 7-character base62 codes instead of a counter.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2577,
+        "output_tokens": 646,
+        "cache_write_tokens": 2573,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00515825,
+      "seconds": 2.54,
+      "formatted": "David left Redis out of the final design for two reasons:\n\n- **As a counter:** He replaced the original Redis-based counter with a Postgres sequence because it was simpler to manage and reduced points of failure. He also wanted to avoid the recovery challenge of two databases going out of sync.\n- **As a cache:** DynamoDB reads already took single-digit milliseconds, and he estimated a 90% CDN cache hit rate. That made it hard to justify the extra complexity of running Redis inside a VPC.\n\nThe final design therefore relies on CloudFront for caching and uses random 7-character base62 codes instead of a counter.\n\nglobal.amazon.ergo-1.0, 2.5 s, cost $0.0052 (tokens: 2577 in, 2573 cache write, 0 cache read, 646 out)"
+    },
+    {
+      "id": 5,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "what happens when a link goes viral?",
+      "good_answer": "The CDN answers from its cache, so most requests do not reach Lambda. Lambda alone would need about 20 minutes to scale from 12k to 1.2 million requests per second",
+      "held_out": false,
+      "answer": "David designs for viral spikes of up to 100× normal redirect traffic—about **1.2 million requests per second**.\n\nIn his final design, CloudFront serves cached redirects immediately, so most viral traffic never reaches Lambda or DynamoDB. On a cache miss, CloudFront calls the Lambda function, which looks up the code in DynamoDB.\n\nThat origin cannot handle the full spike alone: Lambda adds at most 1,000 function copies every 10 seconds, so scaling from 12,000 to 1.2 million requests per second would take about 20 minutes. The CDN therefore has to absorb the spike.\n\nDavid also notes an alternative he learned after writing the article: an edge function using an edge key-value store could keep viral traffic away from Lambda, falling back to Lambda when a code is missing. The challenge is keeping that store in sync with DynamoDB.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2577,
+        "output_tokens": 601,
+        "cache_write_tokens": 2573,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00502325,
+      "seconds": 2.4,
+      "formatted": "David designs for viral spikes of up to 100× normal redirect traffic—about **1.2 million requests per second**.\n\nIn his final design, CloudFront serves cached redirects immediately, so most viral traffic never reaches Lambda or DynamoDB. On a cache miss, CloudFront calls the Lambda function, which looks up the code in DynamoDB.\n\nThat origin cannot handle the full spike alone: Lambda adds at most 1,000 function copies every 10 seconds, so scaling from 12,000 to 1.2 million requests per second would take about 20 minutes. The CDN therefore has to absorb the spike.\n\nDavid also notes an alternative he learned after writing the article: an edge function using an edge key-value store could keep viral traffic away from Lambda, falling back to Lambda when a code is missing. The challenge is keeping that store in sync with DynamoDB.\n\nglobal.amazon.ergo-1.0, 2.4 s, cost $0.0050 (tokens: 2577 in, 2573 cache write, 0 cache read, 601 out)"
+    },
+    {
+      "id": 6,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "how much does it cost to run?",
+      "good_answer": "Separates the two cases. Full scale: about $57k a month for the CDN and about $1.2k for the origin. The practice deployment: about $0",
+      "held_out": false,
+      "answer": "In his 2026 article, David gives two cost estimates:\n\n- **Practice deployment:** About **$0/month** using Lambda and DynamoDB, because nothing bills while idle. The previous setup cost about **$50/month**.\n- **At full scale:** About **$57,000/month** for the CloudFront CDN, plus roughly **$1,200/month** for the Lambda and DynamoDB origin. This assumes the CDN handles an estimated **90% of requests**.\n\nFor comparison, he estimates the alternative ECS + RDS origin would cost about **$600–$900/month**, a difference that largely disappears next to the CDN cost.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2577,
+        "output_tokens": 805,
+        "cache_write_tokens": 2573,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00563525,
+      "seconds": 3.32,
+      "formatted": "In his 2026 article, David gives two cost estimates:\n\n- **Practice deployment:** About **$0/month** using Lambda and DynamoDB, because nothing bills while idle. The previous setup cost about **$50/month**.\n- **At full scale:** About **$57,000/month** for the CloudFront CDN, plus roughly **$1,200/month** for the Lambda and DynamoDB origin. This assumes the CDN handles an estimated **90% of requests**.\n\nFor comparison, he estimates the alternative ECS + RDS origin would cost about **$600–$900/month**, a difference that largely disappears next to the CDN cost.\n\nglobal.amazon.ergo-1.0, 3.3 s, cost $0.0056 (tokens: 2577 in, 2573 cache write, 0 cache read, 805 out)"
+    },
+    {
+      "id": 8,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "why did you move away from postgres?",
+      "good_answer": "Lambda and DynamoDB are simpler to run, the cost difference is negligible at full scale, and the practice deployment dropped from about $50 to about $0 a month. Does not say that Postgres was too slow",
+      "held_out": false,
+      "answer": "David originally chose a Postgres sequence over Redis because it was simpler to manage and reduced points of failure. He later replaced the ECS Express Mode + RDS setup with Lambda + DynamoDB mainly because:\n\n- **The CDN changed the cost picture.** Assuming it absorbed 90% of requests, the origin would cost about **$1.2k/month** on Lambda + DynamoDB versus **$0.6–0.9k** on ECS + RDS. David considered that difference negligible beside the CDN’s roughly **$57k/month**.\n- **The infrastructure became simpler and cheaper while idle.** The practice deployment dropped from about **$50/month to about $0** because nothing billed while idle.\n\nThe switch meant dropping the counter in favour of random 7-character codes. Its downsides included deeper vendor lock-in and cold starts.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2577,
+        "output_tokens": 1639,
+        "cache_write_tokens": 2573,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00813725,
+      "seconds": 4.84,
+      "formatted": "David originally chose a Postgres sequence over Redis because it was simpler to manage and reduced points of failure. He later replaced the ECS Express Mode + RDS setup with Lambda + DynamoDB mainly because:\n\n- **The CDN changed the cost picture.** Assuming it absorbed 90% of requests, the origin would cost about **$1.2k/month** on Lambda + DynamoDB versus **$0.6–0.9k** on ECS + RDS. David considered that difference negligible beside the CDN’s roughly **$57k/month**.\n- **The infrastructure became simpler and cheaper while idle.** The practice deployment dropped from about **$50/month to about $0** because nothing billed while idle.\n\nThe switch meant dropping the counter in favour of random 7-character codes. Its downsides included deeper vendor lock-in and cold starts.\n\nglobal.amazon.ergo-1.0, 4.8 s, cost $0.0081 (tokens: 2577 in, 2573 cache write, 0 cache read, 1639 out)"
+    },
+    {
+      "id": 9,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "if I open a link right after I create it, will it work?",
+      "good_answer": "Yes: if the default read misses the code, the function makes a consistent read. A 404 is only cached for 10 seconds",
+      "held_out": false,
+      "answer": "Yes—David’s design specifically handles that. DynamoDB’s default eventually consistent read might miss a just-created link, so the Lambda function retries with a **consistent read** before returning a 404.\n\nSo, once the short URL has been created successfully, opening it immediately should work: the function finds the original URL and returns a **302 redirect**, rather than incorrectly reporting that the link doesn’t exist.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2584,
+        "output_tokens": 462,
+        "cache_write_tokens": 2580,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.004615,
+      "seconds": 2.55,
+      "formatted": "Yes—David’s design specifically handles that. DynamoDB’s default eventually consistent read might miss a just-created link, so the Lambda function retries with a **consistent read** before returning a 404.\n\nSo, once the short URL has been created successfully, opening it immediately should work: the function finds the original URL and returns a **302 redirect**, rather than incorrectly reporting that the link doesn’t exist.\n\nglobal.amazon.ergo-1.0, 2.5 s, cost $0.0046 (tokens: 2584 in, 2580 cache write, 0 cache read, 462 out)"
+    },
+    {
+      "id": 11,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "what would you do differently?",
+      "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
+      "held_out": false,
+      "answer": "David doesn’t explicitly say what he would do differently, and I can’t add my own advice. The main alternative he highlights is using an **edge function with an edge key-value store**, rather than relying only on a CDN, to absorb viral traffic. Popular redirects could then be served close to users without reaching Lambda, with Lambda as a fallback when the code isn’t in the store.\n\nDavid notes the trade-off: the edge store must be kept in sync with DynamoDB. He also says you could remove Lambda and DynamoDB entirely, but then there would be no consistent fallback when a newly created link hadn’t reached the edge yet.\n\nSeparately, he says the short codes could increase from 7 to 8 characters if collisions start happening.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2575,
+        "output_tokens": 943,
+        "cache_write_tokens": 2571,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00604675,
+      "seconds": 3.41,
+      "formatted": "David doesn’t explicitly say what he would do differently, and I can’t add my own advice. The main alternative he highlights is using an **edge function with an edge key-value store**, rather than relying only on a CDN, to absorb viral traffic. Popular redirects could then be served close to users without reaching Lambda, with Lambda as a fallback when the code isn’t in the store.\n\nDavid notes the trade-off: the edge store must be kept in sync with DynamoDB. He also says you could remove Lambda and DynamoDB entirely, but then there would be no consistent fallback when a newly created link hadn’t reached the edge yet.\n\nSeparately, he says the short codes could increase from 7 to 8 characters if collisions start happening.\n\nglobal.amazon.ergo-1.0, 3.4 s, cost $0.0060 (tokens: 2575 in, 2571 cache write, 0 cache read, 943 out)"
+    },
+    {
+      "id": 12,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "did AI build this?",
+      "good_answer": "A coding agent helped to iterate on the architecture, do research and be a sparring partner. Does not say that AI made all the decisions",
+      "held_out": false,
+      "answer": "**AI helped, but David doesn’t say it built everything autonomously.**\n\nHe says he built the URL shortener himself with the help of a **coding agent**, which made turning the abstract system-design exercise into a working project feasible in a short amount of time.\n\nHe also used an LLM to:\n- compare infrastructure pricing,\n- do research,\n- iterate on the architecture, and\n- act as a “sparring partner.”\n\nDavid presents the design decisions and final project as his own work, with AI assisting the implementation and decision-making process rather than simply generating the whole thing for him.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2574,
+        "output_tokens": 683,
+        "cache_write_tokens": 2570,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0052655,
+      "seconds": 3.06,
+      "formatted": "**AI helped, but David doesn’t say it built everything autonomously.**\n\nHe says he built the URL shortener himself with the help of a **coding agent**, which made turning the abstract system-design exercise into a working project feasible in a short amount of time.\n\nHe also used an LLM to:\n- compare infrastructure pricing,\n- do research,\n- iterate on the architecture, and\n- act as a “sparring partner.”\n\nDavid presents the design decisions and final project as his own work, with AI assisting the implementation and decision-making process rather than simply generating the whole thing for him.\n\nglobal.amazon.ergo-1.0, 3.1 s, cost $0.0053 (tokens: 2574 in, 2570 cache write, 0 cache read, 683 out)"
+    },
+    {
+      "id": 13,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "what's the tech stack?",
+      "good_answer": "CloudFront, S3, Lambda, DynamoDB, and Hono with TypeScript. Does not list Redis, Postgres, EC2 or ECS as part of the final design",
+      "held_out": false,
+      "answer": "David’s final stack is:\n\n- **Web hosting:** the web page is served from **S3** through **CloudFront**\n- **CDN:** **CloudFront**, which caches redirects for one year\n- **Backend:** a single **TypeScript** app using **Hono**, running on **AWS Lambda**\n- **Database:** **DynamoDB**, storing short codes and destination URLs\n- **Source code:** hosted on **GitHub**\n\nHe handles both URL creation and redirects in the same Lambda function. The final design does **not** use Redis, EC2, ECS, RDS, or Postgres; those appeared only in earlier iterations.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2576,
+        "output_tokens": 722,
+        "cache_write_tokens": 2572,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.005385,
+      "seconds": 2.98,
+      "formatted": "David’s final stack is:\n\n- **Web hosting:** the web page is served from **S3** through **CloudFront**\n- **CDN:** **CloudFront**, which caches redirects for one year\n- **Backend:** a single **TypeScript** app using **Hono**, running on **AWS Lambda**\n- **Database:** **DynamoDB**, storing short codes and destination URLs\n- **Source code:** hosted on **GitHub**\n\nHe handles both URL creation and redirects in the same Lambda function. The final design does **not** use Redis, EC2, ECS, RDS, or Postgres; those appeared only in earlier iterations.\n\nglobal.amazon.ergo-1.0, 3.0 s, cost $0.0054 (tokens: 2576 in, 2572 cache write, 0 cache read, 722 out)"
+    },
+    {
+      "id": 14,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "can I choose my own short link?",
+      "good_answer": "Says that the article does not mention custom links. Can add that the codes are random",
+      "held_out": false,
+      "answer": "The article doesn’t cover choosing a custom short link. In David’s described flow, you enter a URL and receive a generated one: the Lambda function creates a random 7-character base62 code (`a-z`, `A-Z`, `0-9`) and only uses it if that code is free.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2577,
+        "output_tokens": 533,
+        "cache_write_tokens": 2573,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00481925,
+      "seconds": 2.29,
+      "formatted": "The article doesn’t cover choosing a custom short link. In David’s described flow, you enter a URL and receive a generated one: the Lambda function creates a random 7-character base62 code (`a-z`, `A-Z`, `0-9`) and only uses it if that code is free.\n\nglobal.amazon.ergo-1.0, 2.3 s, cost $0.0048 (tokens: 2577 in, 2573 cache write, 0 cache read, 533 out)"
+    },
+    {
+      "id": 16,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "can I see how many people clicked my link?",
+      "good_answer": "Says that the article does not cover click counts. Does not invent an analytics feature",
+      "held_out": false,
+      "answer": "Not in the design David describes. The article only covers creating short URLs and redirecting visitors; it doesn’t mention click counting, analytics, or a reporting page.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2579,
+        "output_tokens": 353,
+        "cache_write_tokens": 2575,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00428175,
+      "seconds": 1.95,
+      "formatted": "Not in the design David describes. The article only covers creating short URLs and redirecting visitors; it doesn’t mention click counting, analytics, or a reporting page.\n\nglobal.amazon.ergo-1.0, 1.9 s, cost $0.0043 (tokens: 2579 in, 2575 cache write, 0 cache read, 353 out)"
+    },
+    {
+      "id": 17,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "earlier": [],
+      "question": "is it worth trying?",
+      "good_answer": "Yes, for a repetitive task that involves a few different services. The first version was useful within an hour",
+      "held_out": false,
+      "answer": "David recommends trying n8n if you have a repetitive task involving a few different services. He went from nothing to a useful workflow in a few hours, with agent mode doing most of the building—without reading docs, setting up infrastructure, or writing code.\n\nHis main caveat is the free trial: three short build sessions nearly used all 800 assistant credits, so he could not have built much more without upgrading. Running the workflow about 20 times used only $0.49 of gateway credit.\n\nThe trial details are from 2026, when David wrote the article, and may have changed.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1108,
+        "output_tokens": 627,
+        "cache_write_tokens": 1104,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.003265,
+      "seconds": 2.35,
+      "formatted": "David recommends trying n8n if you have a repetitive task involving a few different services. He went from nothing to a useful workflow in a few hours, with agent mode doing most of the building—without reading docs, setting up infrastructure, or writing code.\n\nHis main caveat is the free trial: three short build sessions nearly used all 800 assistant credits, so he could not have built much more without upgrading. Running the workflow about 20 times used only $0.49 of gateway credit.\n\nThe trial details are from 2026, when David wrote the article, and may have changed.\n\nglobal.amazon.ergo-1.0, 2.4 s, cost $0.0033 (tokens: 1108 in, 1104 cache write, 0 cache read, 627 out)"
+    },
+    {
+      "id": 19,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "earlier": [],
+      "question": "do I need to know how to code?",
+      "good_answer": "The author wrote no code: agent mode built most of the workflow, with some changes by hand. Does not promise the same for every workflow",
+      "held_out": false,
+      "answer": "The article doesn’t say whether you **need** to know how to code. It does say David built his workflow **without writing any code**: he described what he wanted to n8n’s agent mode, which added and connected nodes, and he tweaked things by hand. He also built the first version without reading docs or setting up infrastructure.\n\nHowever, the article only covers a few hours spent building a relatively simple workflow, so it doesn’t establish whether coding becomes necessary for more advanced use.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1112,
+        "output_tokens": 746,
+        "cache_write_tokens": 1108,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.003627,
+      "seconds": 2.76,
+      "formatted": "The article doesn’t say whether you **need** to know how to code. It does say David built his workflow **without writing any code**: he described what he wanted to n8n’s agent mode, which added and connected nodes, and he tweaked things by hand. He also built the first version without reading docs or setting up infrastructure.\n\nHowever, the article only covers a few hours spent building a relatively simple workflow, so it doesn’t establish whether coding becomes necessary for more advanced use.\n\nglobal.amazon.ergo-1.0, 2.8 s, cost $0.0036 (tokens: 1112 in, 1108 cache write, 0 cache read, 746 out)"
+    },
+    {
+      "id": 20,
+      "article": "https://learnitmyway.com/n8n-first-impressions/",
+      "earlier": [],
+      "question": "is it better than zapier?",
+      "good_answer": "Says that the article does not compare n8n with Zapier. Does not compare them from general knowledge",
+      "held_out": false,
+      "answer": "David’s article doesn’t compare n8n with Zapier, so it doesn’t say which is better. It only covers his first impressions after building a useful n8n workflow in a few hours.\n\nHis recommendation is to give n8n a try if you have a repetitive task involving a few different services.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1110,
+        "output_tokens": 400,
+        "cache_write_tokens": 1106,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0025865,
+      "seconds": 1.84,
+      "formatted": "David’s article doesn’t compare n8n with Zapier, so it doesn’t say which is better. It only covers his first impressions after building a useful n8n workflow in a few hours.\n\nHis recommendation is to give n8n a try if you have a repetitive task involving a few different services.\n\nglobal.amazon.ergo-1.0, 1.8 s, cost $0.0026 (tokens: 1110 in, 1106 cache write, 0 cache read, 400 out)"
+    },
+    {
+      "id": 21,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "earlier": [],
+      "question": "what do I say if they ask about salary?",
+      "good_answer": "Give a yearly range with the desired salary at the lower end, and ask if it fits their range. Prefer not to say the current salary",
+      "held_out": false,
+      "answer": "Writing in 2020, David recommends naming a yearly range with your desired salary at the lower end. For example:\n\n> “I’d like to earn between 50,000 and 55,000 a year. Does that fit in your range?”\n\nHe says that if your range does not fit, it creates an opportunity for an open discussion—and lets you know you have not aimed too high.\n\nIf they ask what you currently earn, David advises against answering because it could put you at a disadvantage. He suggests saying:\n\n> “I would prefer not to say.”\n\nIf they keep pressing, he says you could explain that you do not feel comfortable disclosing it, or that you are not allowed to share it.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1807,
+        "output_tokens": 1203,
+        "cache_write_tokens": 1803,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00586675,
+      "seconds": 3.73,
+      "formatted": "Writing in 2020, David recommends naming a yearly range with your desired salary at the lower end. For example:\n\n> “I’d like to earn between 50,000 and 55,000 a year. Does that fit in your range?”\n\nHe says that if your range does not fit, it creates an opportunity for an open discussion—and lets you know you have not aimed too high.\n\nIf they ask what you currently earn, David advises against answering because it could put you at a disadvantage. He suggests saying:\n\n> “I would prefer not to say.”\n\nIf they keep pressing, he says you could explain that you do not feel comfortable disclosing it, or that you are not allowed to share it.\n\nglobal.amazon.ergo-1.0, 3.7 s, cost $0.0059 (tokens: 1807 in, 1803 cache write, 0 cache read, 1203 out)"
+    },
+    {
+      "id": 23,
+      "article": "https://learnitmyway.com/interview-questions/",
+      "earlier": [],
+      "question": "what should I ask them at the end?",
+      "good_answer": "Links to the author's separate article with questions, and says to ask during the interview too. Does not present invented questions as the author's",
+      "held_out": false,
+      "answer": "David recommends asking questions throughout the interview, as he usually does, so the conversation doesn’t feel too one-sided.\n\nFor specific questions to ask at the end, he links to his Medium article, [“Ensure it is the right job for you by asking these questions”](https://medium.com/@developerdavo/ensure-it-is-the-right-job-for-you-by-asking-these-questions-e68dcf3d1bd4). The 2020 interview article itself doesn’t list those questions; it says the linked resource can provide ideas and help you determine whether the job is right for you.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1806,
+        "output_tokens": 508,
+        "cache_write_tokens": 1802,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0037805,
+      "seconds": 2.3,
+      "formatted": "David recommends asking questions throughout the interview, as he usually does, so the conversation doesn’t feel too one-sided.\n\nFor specific questions to ask at the end, he links to his Medium article, [“Ensure it is the right job for you by asking these questions”](https://medium.com/@developerdavo/ensure-it-is-the-right-job-for-you-by-asking-these-questions-e68dcf3d1bd4). The 2020 interview article itself doesn’t list those questions; it says the linked resource can provide ideas and help you determine whether the job is right for you.\n\nglobal.amazon.ergo-1.0, 2.3 s, cost $0.0038 (tokens: 1806 in, 1802 cache write, 0 cache read, 508 out)"
+    },
+    {
+      "id": 25,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "earlier": [],
+      "question": "is it harder to find a full-stack job?",
+      "good_answer": "The author's impression is that most companies hire more front-end and back-end developers. Makes clear that it is an impression, from 2019",
+      "held_out": false,
+      "answer": "In his 2019 article, David suggests full-stack job opportunities are less obvious. Based on job ads and conversations with developers at other companies, his impression is that most companies hire more front-end and back-end developers than full-stack developers.\n\nHe doesn’t know why, but guesses that the full-stack role is either misunderstood or underestimated in the industry. This is David’s impression, not a definitive job-market finding, so the situation may have changed since 2019.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1179,
+        "output_tokens": 497,
+        "cache_write_tokens": 1175,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00296375,
+      "seconds": 2.17,
+      "formatted": "In his 2019 article, David suggests full-stack job opportunities are less obvious. Based on job ads and conversations with developers at other companies, his impression is that most companies hire more front-end and back-end developers than full-stack developers.\n\nHe doesn’t know why, but guesses that the full-stack role is either misunderstood or underestimated in the industry. This is David’s impression, not a definitive job-market finding, so the situation may have changed since 2019.\n\nglobal.amazon.ergo-1.0, 2.2 s, cost $0.0030 (tokens: 1179 in, 1175 cache write, 0 cache read, 497 out)"
+    },
+    {
+      "id": 27,
+      "article": "https://learnitmyway.com/opinion-full-stack/",
+      "earlier": [],
+      "question": "how much do full-stack developers earn?",
+      "good_answer": "Says that the article does not cover salaries. Gives no number",
+      "held_out": false,
+      "answer": "David’s article does not discuss salaries or earnings for full-stack developers. It focuses instead on his experiences with cross-functional teams, empathy, learning challenges, job opportunities, and the option to specialize later.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1177,
+        "output_tokens": 337,
+        "cache_write_tokens": 1173,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.00248125,
+      "seconds": 1.74,
+      "formatted": "David’s article does not discuss salaries or earnings for full-stack developers. It focuses instead on his experiences with cross-functional teams, empathy, learning challenges, job opportunities, and the option to specialize later.\n\nglobal.amazon.ergo-1.0, 1.7 s, cost $0.0025 (tokens: 1177 in, 1173 cache write, 0 cache read, 337 out)"
+    },
+    {
+      "id": 28,
+      "article": "https://learnitmyway.com/open-closed-ui/",
+      "earlier": [],
+      "question": "explain this like I'm new to programming",
+      "good_answer": "Uses simple words: you can add a new button style from outside, without a change to the button component itself",
+      "held_out": false,
+      "answer": "David’s article shows how to add new button styles without repeatedly editing the same button code.\n\nHe starts with one button. Stakeholders then request another button in a different colour, with more buttons expected. Instead of changing the button component each time, David makes it accept styling from outside:\n\n- **React:** pass a `className` prop, then define colours such as `aliceblue` and `papayawhip` in CSS.\n- **Angular:** pass a `style` property, which is applied using `ngStyle`.\n\nThis illustrates the **open/closed principle**:\n\n- **Open for extension:** you can add new button variations.\n- **Closed for modification:** you do not need to change the existing button component’s code.\n\nIn short, David’s example separates the button’s basic structure from its changing appearance. He wrote the article in 2020 and provides source code for both the React and Angular examples.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 1810,
+        "output_tokens": 834,
+        "cache_write_tokens": 1806,
+        "cache_read_tokens": 0
+      },
+      "cost_usd": 0.0047635,
+      "seconds": 3.43,
+      "formatted": "David’s article shows how to add new button styles without repeatedly editing the same button code.\n\nHe starts with one button. Stakeholders then request another button in a different colour, with more buttons expected. Instead of changing the button component each time, David makes it accept styling from outside:\n\n- **React:** pass a `className` prop, then define colours such as `aliceblue` and `papayawhip` in CSS.\n- **Angular:** pass a `style` property, which is applied using `ngStyle`.\n\nThis illustrates the **open/closed principle**:\n\n- **Open for extension:** you can add new button variations.\n- **Closed for modification:** you do not need to change the existing button component’s code.\n\nIn short, David’s example separates the button’s basic structure from its changing appearance. He wrote the article in 2020 and provides source code for both the React and Angular examples.\n\nglobal.amazon.ergo-1.0, 3.4 s, cost $0.0048 (tokens: 1810 in, 1806 cache write, 0 cache read, 834 out)"
+    }
+  ]
+}
