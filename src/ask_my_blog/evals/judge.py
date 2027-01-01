@@ -18,6 +18,7 @@ from ask_my_blog.answer import (
     DEFAULT_MODEL,
     EFFORTS,
     FOLLOW_UP_RULES,
+    AnswerError,
     article_element,
     cost_usd,
     explain,
@@ -107,23 +108,22 @@ def grade_answer(
     return result.output, cost_usd(result.all_messages())
 
 
-def load_checked(path: Path, results: Path) -> list[dict]:
-    """The checked grades, each with the article and the answer from its saved run."""
-    checked = json.loads(path.read_text(encoding="utf-8"))
-    runs = {name: json.loads((results / name).read_text(encoding="utf-8")) for name in {c["run"] for c in checked}}
-    rows = []
-    for c in checked:
-        saved = next(r for r in runs[c["run"]]["rows"] if r["id"] == c["question_id"])
-        rows.append({**c, "article": saved["article"], "answer": saved["answer"]})
-    return rows
-
-
-def grade_all(judge: Agent, articles: list[Article], rows: list[dict], progress=print) -> list[dict]:
+def grade_all(judge: Agent, articles: list[Article], rows: list[dict], model: str, progress=print) -> list[dict]:
+    """The rows with the judge's grades. A row that the judge could not grade has "error" and no "judge_grade"."""
     by_url = {a.url: a for a in articles}
     graded = []
     for row in rows:
         start = time.perf_counter()
-        result, cost = grade_answer(judge, by_url[row["article"]], row["question"], row["answer"])
+        try:
+            result, cost = grade_answer(judge, by_url[row["article"]], row["question"], row["answer"])
+        except CLI_ERRORS as error:
+            # An error like this on the first answer, such as no AWS login, stops all the other grades too.
+            if not graded and not isinstance(error, AnswerError):
+                raise
+            message = explain(error, model)
+            progress(f"{row['id']}. no grade: {message}")
+            graded.append({**row, "error": message})
+            continue
         progress(f"{row['id']}. {time.perf_counter() - start:5.1f} s  expected {row['grade']}, judge {result.grade}")
         graded.append({
             **row,
@@ -174,7 +174,7 @@ def agreement(rows: list[dict]) -> str:
 
 def how_to_read(rows: list[dict]) -> str:
     checked = sum(by_author(r) for r in rows)
-    bad = [r for r in rows if by_author(r) and r["grade"] == "fail"]
+    bad = [r for r in rows if by_author(r) and r["grade"] == "fail" and "judge_grade" in r]
     found = sum(r["judge_grade"] == "fail" for r in bad)
     return f"""\
 ## How to read this report
@@ -200,8 +200,10 @@ The judge can list a problem and still give the grade "good". The judge can also
 
 
 def report_markdown(rows: list[dict], model: str, effort: str | None, commit: str | None, note: str | None) -> str:
-    author = [r for r in rows if by_author(r)]
-    claude = [r for r in rows if not by_author(r)]
+    graded = [r for r in rows if "judge_grade" in r]
+    no_grade = [r for r in rows if "judge_grade" not in r]
+    author = [r for r in graded if by_author(r)]
+    claude = [r for r in graded if not by_author(r)]
     lines = [
         f"# Judge test: {model}, effort {effort or 'default'}",
         "",
@@ -219,12 +221,23 @@ def report_markdown(rows: list[dict], model: str, effort: str | None, commit: st
         "",
         agreement(claude),
         "",
-        total_cost([r["cost_usd"] for r in rows]),
+        total_cost([r["cost_usd"] for r in graded]),
         "",
+    ]
+    if no_grade:
+        lines += [
+            "## Answers without a grade",
+            "",
+            "The judge gave an error for these answers. The numbers and the cost above do not include them.",
+            "",
+            *(f"- **{r['id']}** ({r['question']}): {r['error']}" for r in no_grade),
+            "",
+        ]
+    lines += [
         "## Answers where the judge was wrong",
         "",
     ]
-    different = [r for r in rows if r["judge_grade"] != r["grade"]]
+    different = [r for r in graded if r["judge_grade"] != r["grade"]]
     for r in different:
         lines += [
             f"### {r['id']}",
@@ -255,9 +268,9 @@ def main() -> None:
     commit = git_version()  # before the run, because the files can change while it runs
 
     articles = load_snapshot(args.articles)
-    rows = load_checked(CHECKED_GRADES, RESULTS)
+    rows = json.loads(CHECKED_GRADES.read_text(encoding="utf-8"))
     try:
-        rows = grade_all(build_judge(args.model, args.effort, args.max_tokens), articles, rows)
+        rows = grade_all(build_judge(args.model, args.effort, args.max_tokens), articles, rows, args.model)
     except CLI_ERRORS as error:
         raise SystemExit(f"Error: {explain(error, args.model)}") from None
 
@@ -266,5 +279,5 @@ def main() -> None:
     run_info = {"note": args.note, "commit": commit, "model": args.model, "effort": args.effort, "rows": rows}
     base.with_suffix(".json").write_text(json.dumps(run_info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     base.with_suffix(".md").write_text(report_markdown(rows, args.model, args.effort, commit, args.note), encoding="utf-8")
-    print(agreement([r for r in rows if by_author(r)]))
+    print(agreement([r for r in rows if by_author(r) and "judge_grade" in r]))
     print(f"Wrote {base}.json and {base}.md")
