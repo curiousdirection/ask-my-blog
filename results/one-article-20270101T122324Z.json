@@ -1,0 +1,48 @@
+{
+  "note": "David and he, second run",
+  "commit": "d6e20b17b4ec",
+  "version": "one-article",
+  "model": "bedrock:global.amazon.ergo-1.0",
+  "effort": null,
+  "articles": 36,
+  "rows": [
+    {
+      "id": 11,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "what would you do differently?",
+      "good_answer": "The article does not state a change. It names an alternative that the author learnt about later: an edge function with a key-value store, which must stay in sync with DynamoDB",
+      "held_out": false,
+      "answer": "David doesn’t explicitly say what he would do differently or that he would change the final design. The closest is his update that, since writing the article, he learned a CDN isn’t the only way to absorb viral traffic. An alternative is an **edge function with an edge key-value store**, falling back to Lambda when the code isn’t found, so a viral link never reaches Lambda. The catch he identifies is keeping that store in sync with DynamoDB. He says Lambda and DynamoDB could even be removed entirely, but then there would be no consistent fallback when a new link hadn’t reached the edge yet.\n\nHe also acknowledges one earlier gap in his thinking: when he replaced Redis with a Postgres sequence, he hadn’t fully considered recovery, and having two databases that could go out of sync would have been challenging.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2575,
+        "output_tokens": 862,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2571
+      },
+      "cost_usd": 0.00266713,
+      "seconds": 3.25,
+      "formatted": "David doesn’t explicitly say what he would do differently or that he would change the final design. The closest is his update that, since writing the article, he learned a CDN isn’t the only way to absorb viral traffic. An alternative is an **edge function with an edge key-value store**, falling back to Lambda when the code isn’t found, so a viral link never reaches Lambda. The catch he identifies is keeping that store in sync with DynamoDB. He says Lambda and DynamoDB could even be removed entirely, but then there would be no consistent fallback when a new link hadn’t reached the edge yet.\n\nHe also acknowledges one earlier gap in his thinking: when he replaced Redis with a Postgres sequence, he hadn’t fully considered recovery, and having two databases that could go out of sync would have been challenging.\n\nglobal.amazon.ergo-1.0, 3.3 s, cost $0.0027 (tokens: 2575 in, 0 cache write, 2571 cache read, 862 out)"
+    },
+    {
+      "id": 12,
+      "article": "https://learnitmyway.com/url-shortener/",
+      "earlier": [],
+      "question": "did AI build this?",
+      "good_answer": "A coding agent helped to iterate on the architecture, do research and be a sparring partner. Does not say that AI made all the decisions",
+      "held_out": false,
+      "answer": "The article presents this as **David’s project, built with AI assistance**, not as something entirely AI-generated.\n\nDavid says a coding agent made the project feasible in a short amount of time. It helped him iterate on the architecture, conduct research—including pricing—and act as a “sparring partner.” An LLM specifically compared the pricing of ECS Express Mode + RDS with Lambda + DynamoDB.\n\nThe article does not specify how much of the code David wrote himself versus how much the coding agent wrote.",
+      "model": "global.amazon.ergo-1.0",
+      "usage": {
+        "input_tokens": 2574,
+        "output_tokens": 571,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 2570
+      },
+      "cost_usd": 0.0017941,
+      "seconds": 3.43,
+      "formatted": "The article presents this as **David’s project, built with AI assistance**, not as something entirely AI-generated.\n\nDavid says a coding agent made the project feasible in a short amount of time. It helped him iterate on the architecture, conduct research—including pricing—and act as a “sparring partner.” An LLM specifically compared the pricing of ECS Express Mode + RDS with Lambda + DynamoDB.\n\nThe article does not specify how much of the code David wrote himself versus how much the coding agent wrote.\n\nglobal.amazon.ergo-1.0, 3.4 s, cost $0.0018 (tokens: 2574 in, 0 cache write, 2570 cache read, 571 out)"
+    }
+  ]
+}
