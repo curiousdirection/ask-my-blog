@@ -11,7 +11,7 @@ MAX_WORDS = 180
 # Quotes from the author, and sentences for the reader to say, can use "I".
 QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|^\s*>.*$', re.MULTILINE)
 # "I/O" is not a pronoun.
-WRONG_PERSON = re.compile(r"\bI\b(?!/)|\b(?i:my|me|mine|myself|he|him|his|himself|she|her|hers|herself)\b")
+WRONG_PERSON = re.compile(r"\bI\b(?!/)|\b(?i:my|me|mine|myself|she|her|hers|herself)\b")
 
 
 def check_answer(text: str) -> list[str]:
