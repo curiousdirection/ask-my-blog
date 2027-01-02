@@ -4,6 +4,8 @@ An AI chat for my blog, [learnitmyway.com](https://learnitmyway.com/). Readers a
 
 <img src="docs/question-box.png" width="300" alt="The question box, as a chat about the URL shortener article. A reader asks: why didn't you use redis? The answer says that David left Redis out of the final design for two reasons, and explains them.">
 
+Accompanying article: [Building an AI chat and evals for my blog](https://learnitmyway.com/ask-my-blog/)
+
 ## Architecture
 
 ![Architecture: the question box calls a Lambda function, which counts the question in DynamoDB, asks a model on Amazon Bedrock, and saves the question and answer in CloudWatch. GitHub Actions deploys the code and the articles.](docs/architecture.svg)
